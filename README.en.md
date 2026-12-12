@@ -31,12 +31,11 @@
   <tr>
     <td width="50%" valign="top">
       <a href="films/before-rain/"><strong>Before the Rain Stops</strong></a><br>
-      <a href="films/before-rain/"><img src="films/before-rain/cover.jpg" width="100%" alt="Before the Rain Stops"></a><br>
+      <a href="films/before-rain/"><img src="assets/before-rain.jpg" width="100%" alt="Before the Rain Stops"></a><br>
       A drop freezes. Rain rises from the streets.
     </td>
     <td width="50%" valign="top">
       <a href="films/knock-back/"><strong>Knock Back</strong></a><br>
-      <a href="films/knock-back/"><img src="films/knock-back/cover.jpg" width="100%" alt="Knock Back"></a><br>
       Three knocks on the ice. An astronaut holds his breath.
     </td>
   </tr>

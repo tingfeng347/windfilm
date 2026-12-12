@@ -31,12 +31,11 @@
   <tr>
     <td width="50%" valign="top">
       <a href="films/before-rain/"><strong>雨停之前</strong></a><br>
-      <a href="films/before-rain/"><img src="films/before-rain/cover.jpg" width="100%" alt="雨停之前"></a><br>
+      <a href="films/before-rain/"><img src="assets/before-rain.jpg" width="100%" alt="雨停之前"></a><br>
       水珠悬在伞沿，整座城市的雨开始向上落。
     </td>
     <td width="50%" valign="top">
       <a href="films/knock-back/"><strong>回敲</strong></a><br>
-      <a href="films/knock-back/"><img src="films/knock-back/cover.jpg" width="100%" alt="回敲"></a><br>
       宇航员敲了三下冰面，屏住呼吸。
     </td>
   </tr>

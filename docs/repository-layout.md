@@ -28,11 +28,13 @@ windfilm/
 │   ├── last-jump/
 │   └── sunrise-mechanic/
 ├── .agents/skills/windfilm/   # Agent 技能、动画和配乐示例
-├── assets/                    # 首页动图与矢量图标
+├── assets/                    # 首页图标、动图和等宽剧照
 ├── tests/                     # 合成场景、接口测试和 Metal 对照
 ├── docs/
 └── .github/workflows/         # 三平台构建
 ```
+
+首页四张图的画幅统一为 256∶135。《雨停之前》和《回敲》的首页剧照分别用第 701 帧和第 186 帧单独渲染，分辨率为 1536 × 810，每帧 12 次采样。影片页保留各自的原始画幅。
 
 ## 加入一部片
 
@@ -120,6 +122,6 @@ python3 tests/compare.py --samples 4
 | --- | --- |
 | Apple M5，Apple Clang，Dawn / Metal | 全新下载 SDK、四部影片构建、全部 10 项 CTest、原生 Metal 对照、带中文和空格的仓库路径、软件及硬件编码 |
 | Ubuntu 24.04 x86-64 容器，GCC 13，Mesa llvmpipe / Vulkan | 固定版本 SDK 的解包目录与离线安装目录、四部影片编译和链接、全部 10 项 CTest、真实画面与动作测量。容器运行在 Apple 芯片 Mac 上，以软件方式执行 Vulkan |
-| Windows x86-64 目标，Zig Clang 和 Windows Dawn 头文件 | 编译四部影片、公共渲染器与 C++ 测试的 COFF 目标文件。MSVC 链接、D3D12 设备和 Windows 编码流程未实测 |
+| Windows x64，MSVC | [GitHub Actions](https://github.com/tingfeng347/windfilm/actions/runs/48961619634) 已完成编译、链接和无需 GPU 的测试。D3D12 实机渲染和 Windows 硬件编码尚未实测。 |
 
 使用相同的 13 个帧号，在两个实际运行的 WebGPU 环境之间逐片对照。宽度 448、每帧 1 次采样时，最大单帧 RGB 平均绝对误差分别为《雨停之前》1.0118、《回敲》0.7782、《最后一次跃迁》0.4311、《日出维修员》0.2656。此处比较的是两个平台的 WebGPU 结果，和上表的原版对照采用相同的误差定义。

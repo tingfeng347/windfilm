@@ -80,17 +80,6 @@ Shot camera(float t,int w,int h,float jx,float jy,float ax,float ay){
         lens=.524f;roll=.078f-.043f*u;near=.32f;
         light=norm(V{-.798f,.543f,-.623f});origin=O;scale=79;extent=186;sunVisible=0;
     }
-#ifdef KEY_ART
-    if(stage==TOWN){
-        at=eye+V{-.075f,.064f,-1}*171;
-        lens=.614f;roll=0;iris=.014f;
-    }
-    if(stage==DECK&&cut==BREATH){
-        jx+=w*.125f;jy-=h*.015f;
-        iris=.0054f;lens=.478f;
-        light=norm(V{.39f,.361f,-.775f});
-    }
-#endif
     V dir=norm(at-eye);
     focus=len(at-eye);
     dir=norm(dir+shake*V{sinf(97*t),cosf(82*t),.33f});

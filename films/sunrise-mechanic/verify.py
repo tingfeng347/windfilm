@@ -7,9 +7,10 @@ import math
 from pathlib import Path
 import re
 import subprocess as sp
+import sys
 
 ROOT = Path(__file__).resolve().parent
-OUT = ROOT / 'out'
+OUT = ROOT.parents[1] / 'out' / ROOT.name
 WORDS = '好了，又是新的一天。'
 TITLE = '日出维修员'
 FRAMES = 720
@@ -161,8 +162,8 @@ def movie(filename,width,height,codec,master):
     assert a['codec_name']=='aac' and a['channels']==2 and int(a['sample_rate'])==SR
     assert c['codec_name']=='mov_text' and c['tags']['language']=='zho'
     assert not c['disposition']['default'] and not c['disposition']['forced']
-    captions=decode(path,'-map','0:s:0','-f','srt').decode('utf-8').strip()
-    assert captions==(ROOT/'zh.srt').read_text().strip() and captions.endswith(WORDS),captions
+    captions=decode(path,'-map','0:s:0','-f','srt').decode('utf-8').strip().replace('\r\n','\n')
+    assert captions==(ROOT/'zh.srt').read_text(encoding='utf-8').strip() and captions.endswith(WORDS),captions
     check_pts(path,Fraction(v['time_base']))
     return {'file':filename,'sha256':digest(path),'bytes':path.stat().st_size,
             'codec':codec,'profile':v['profile'],'colors':'BT.709','pixel_format':v['pix_fmt'],
@@ -176,14 +177,17 @@ if __name__=='__main__':
     ref=pcm(mix)
     info=probe(mix,'-show_streams')['streams'][0]
     assert info['codec_name']=='pcm_s24le' and info['channels']==2 and int(info['sample_rate'])==SR
+    preview = '--preview' in sys.argv
+    if preview:
+        v=probe(OUT/'preview.mp4','-show_streams')['streams'][0]
+        assert abs(v['height']-v['width']*135/256)<=1
+        jobs=[('preview.mp4',v['width'],v['height'],'h264')]
+    else:
+        jobs=[(TITLE+'.mp4',2048,1080,'h264'),(TITLE+'-4K.mp4',4096,2160,'hevc')]
     result={'title':TITLE,'mix':{'format':'PCM 24-bit stereo','samples_per_channel':len(ref)//2,
-              'sample_rate':SR,**check_mix(mix)},'stems':check_stems(ref),'files':[
-        movie(TITLE+'.mp4',2048,1080,'h264',ref),
-        movie(TITLE+'-4K.mp4',4096,2160,'hevc',ref)]}
-    cover=probe(OUT/'cover.jpg','-show_streams')['streams'][0]
-    assert (cover['width'],cover['height'])==(4096,2160)
-    result['cover']={'file':'cover.jpg','width':4096,'height':2160}
+              'sample_rate':SR,**check_mix(mix)},'stems':check_stems(ref),'files':[movie(*job,ref) for job in jobs]}
     text=json.dumps(result,ensure_ascii=False,indent=2)
-    (OUT/'checks.json').write_text(text+'\n')
+    target = 'preview.json' if preview else 'checks.json'
+    (OUT/target).write_text(text+'\n', encoding='utf-8')
     for video in result['files']:
         print(video['file'],video['picture']['decoded_frames'],'frames',video['sound']['integrated_LUFS'],'LUFS')

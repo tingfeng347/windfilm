@@ -181,7 +181,8 @@ void tree(V x,float h,bool near){
     if(near){
         rod(x,p,h*.041f,BARK,7,1,h*.016f);
         for(int j=0;j<6;j++){
-            V v=az(j*2.39f)*h*rnd(.18f,.31f)+Y*h*rnd(-.13,.13);
+            float radius=rnd(.18f,.31f);
+            V v=az(j*2.39f)*h*radius+Y*h*rnd(-.13,.13);
             rod(x+Y*h*.365f,p+v,h*.019f,BARK,5,1,.04f);
         }
     }
@@ -321,7 +322,8 @@ void build(){
         float x=(49+i*31.f+rnd(-3.f,3.f))*side;
         float z=31-32.f*j+rnd(-3.4f,3.4f);
         if(fabsf(x)>(105-z)*.98f||fabsf(z+67)<10||fabsf(z+196)<10)continue;
-        float h=rnd(11,35)+rnd()*(z<-205?64.f:8.f);
+        float h=rnd(11,35);
+        h+=rnd()*(z<-205?64.f:8.f);
         if(z<-225&&rnd()<.14f)h*=1.57f;
         if(side==1&&-x/z<.22f)h*=.48f;
         if(side==1&&z>-205)h*=.83f;

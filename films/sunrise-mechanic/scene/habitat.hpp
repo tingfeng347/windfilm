@@ -34,7 +34,8 @@ void landscape(bool miniature=false){
                 V p=polar(a)*r;
                 float w=rnd(24,104);
                 if(fabs(p.x)<71)continue;
-                orb(p,V{w,rnd(9,48),w*.69f},GRASS,7,rnd(.36,1.52));
+                float height=rnd(9,48);
+                orb(p,V{w,height,w*.69f},GRASS,7,rnd(.36,1.52));
             }
             for(int i=0;i<9;i++)for(int j=0;j<27;j++){
                 float x=(i-4)*57.f;
@@ -79,7 +80,8 @@ void landscape(bool miniature=false){
                     float z=(j-11.f)*84;
                     if(hypotf(x,z)>948||rnd()<.21f)continue;
                     V p={x+rnd(-19,19),0,z+rnd(-19,19)};
-                    float h=rnd(19.f,98.f)+(rnd()<.19?rnd(53,111):0.f);
+                    float h=rnd(19.f,98.f);
+                    if(rnd()<.19)h+=rnd(53,111);
                     float width=rnd(25,61);
                     if(h>108&&rnd()<.428f&&!miniature)town::block(p,width,h,width*.861f,false,true);
                     else{
@@ -108,7 +110,7 @@ void landscape(bool miniature=false){
 void rib(float a,float start,float end,int n,float w){
     V out=polar(a),x=cross(out,Y);
     for(int i=0;i<n;i++){
-        float u=lerp(start,end,float(i)/n),v=lerp(start,end,float(i+1)/n);
+        float u=mixLinear(start,end,float(i)/n),v=mixLinear(start,end,float(i+1)/n);
         V A=dome(a,u,13),B=dome(a,v,13);
         V c=dome(a,u,13+w*2.9f),d=dome(a,v,13+w*2.9f);
         V inward=-norm((A+B)*.5f-centre);
@@ -196,8 +198,8 @@ void lightEngine(){
             V a=mount+Z*(i-1)*23.f;
             V b=top+X*(k*(129.f+i*9.f))+Z*(i-1)*23.f;
             rod(a,b,7,STEEL,12);
-            rod(lerp(a,b,.362f),lerp(a,b,.91f),12.4f,COPPER,14);
-            rod(lerp(a,b,.82f),b,15,IRON,14);
+            rod(mixLinear(a,b,.362f),mixLinear(a,b,.91f),12.4f,COPPER,14);
+            rod(mixLinear(a,b,.82f),b,15,IRON,14);
         }
         for(int j=0;j<3;j++){
             V a=V{k*(184.f+j*7.f),63,-25},b=V{k*(315.f+j*13.f),365,98};

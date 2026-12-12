@@ -40,12 +40,12 @@ float skinZ(float x,float y){
 V onFace(float x,float y,float e=0){return V{x,y,skinZ(x,y)+e};}
 void wrinkle(V a,V b,float bow,float r,float tint=.82f,int m=FURROW){
     strand(18,5,[&](float t){
-        V p=lerp(a,b,t);return onFace(p.x,p.y+bow*sinf(t*Pi),.00014f);
+        V p=mixLinear(a,b,t);return onFace(p.x,p.y+bow*sinf(t*Pi),.00014f);
     },[&](float t){return r*(.04f+.96f*sinf(t*Pi));},m,tint);
 }
 void featuresOfAge(){
     patch(176,129,[&](float a,float v){
-        float u=(a-.5f)*T,y=lerp(-.135f,.16485f,v),x=skull(y)*sinf(u);
+        float u=(a-.5f)*T,y=mixLinear(-.135f,.16485f,v),x=skull(y)*sinf(u);
         return V{x,y,offset(y)+depth(y)*cosf(u)+features(x,y)*ease(.03f,.61f,cosf(u))};
     },SKIN,1,1,true);
     for(int i=0;i<4;i++){
@@ -97,7 +97,7 @@ void featuresOfAge(){
             float a=rnd(.009f,.055f),b=std::min(.081f,a+rnd(.016f,.035f));
             float h=rnd(-.005f,.005f);
             strand(8,4,[&](float u){
-                float q=lerp(a,b,u);
+                float q=mixLinear(a,b,u);
                 return onFace(k*q,.045f+.009f*sinf((q+.006f)*51.f)+h+.0036f*sinf(Pi*u),.0064f+h*.36f+.004f*sinf(Pi*u));
             },[&](float u){return .00136f*(1-u*.96f);},HAIR,rnd(.44f,1.12f));
         }
@@ -110,7 +110,7 @@ void silver(){
     auto cap=[](float u,float v,float extra){
         float a=(u-.5f)*T;
         float bottom=.011f+.103f*powf(sat(cosf(a)*.83f+.27f),1.62f)-.061f*sat(-cosf(a));
-        float y=lerp(bottom,.163f,v);
+        float y=mixLinear(bottom,.163f,v);
         float w=sinf(v*Pi);
         return V{(skull(y)+.008f+extra)*sinf(a),y+.005f+v*v*.009f+.012f*w,
                  offset(y)+(depth(y)+.0075f+.007f*w+extra)*cosf(a)};
@@ -129,12 +129,13 @@ void silver(){
         V a=onFace(x,.099f+.02f*(1-fabsf(x/.081f)),.004f);
         if(fabsf(x)>.07f)a.z-=.032f;
         V b=V{x-.021f,.17f+h,a.z+.014f},c=V{x+d,.189f+h,-.041f},end=V{x+d,.127f,-.096f};
-        cord(a,b,c,end,rnd(.00051f,.00154f),HAIR,14,5,rnd(.51f,1.27f),.00013f);
+        float radius=rnd(.00051f,.00154f);
+        cord(a,b,c,end,radius,HAIR,14,5,rnd(.51f,1.27f),.00013f);
     }
     // Sides, beard and goatee, with a silver edge breaking up the silhouette.
     auto jaw=[](float u,float v,float extra){
         float a=(u-.5f)*3.21f;
-        float y=lerp(-.158f+.066f*fabsf(sinf(a)), -.074f+.014f*bell((fabsf(a)-.61f)*4)+.074f*powf(sat(fabsf(a)/1.58f),3.f),v);
+        float y=mixLinear(-.158f+.066f*fabsf(sinf(a)), -.074f+.014f*bell((fabsf(a)-.61f)*4)+.074f*powf(sat(fabsf(a)/1.58f),3.f),v);
         float x=(.071f+.029f*v)*sinf(a);
         float z=.004f+.003f*v+(.092f+.013f*sinf(v*Pi))*cosf(a);
         return V{x,y,z}+(extra-.004f*(1-sinf(Pi*v)))*az(a)-Y*extra*(1-v);

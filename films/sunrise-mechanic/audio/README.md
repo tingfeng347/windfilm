@@ -1,12 +1,12 @@
 # 《日出维修员》声音工程
 
-[完整混音](mix.wav) 是一条 30 秒、48 kHz、24 位立体声 WAV。剪辑时把下面三条轨道从第 0 帧起对齐，保留各自原始音量并相加，就能还原混音。末位量化误差见[检查记录](../out/checks.json)中的 `stems`。
+[完整混音](mix.wav) 是一条 30 秒、48 kHz、24 位立体声 WAV。剪辑时把下面三条轨道从第 0 帧起对齐，保留各自原始音量并相加，就能还原混音。仓库只保留母带和干声。要生成这三条分轨，可按下方命令重建混音。
 
 | 分轨 | 内容 |
 | --- | --- |
-| [音乐](stems/music.wav) | 原创配乐《交班》，钢琴和低弦 |
-| [音效](stems/effects.wav) | 城市、鸟鸣、列车、风、电流、棘轮、箱门、核心、开关和传动机构 |
-| [人声](stems/voice.wav) | 老人的叹息、无线电开合声和最后一句话 |
+| 音乐 `stems/music.wav` | 原创配乐《交班》，钢琴和低弦 |
+| 音效 `stems/effects.wav` | 城市、鸟鸣、列车、风、电流、棘轮、箱门、核心、开关和传动机构 |
+| 人声 `stems/voice.wav` | 老人的叹息、无线电开合声和最后一句话 |
 
 ## 配乐
 
@@ -22,23 +22,27 @@
 
 ## 重建
 
-在工程根目录运行。现成的两条干声已经随工程提供。重新混音需要 uv、FFmpeg、Apple 命令行开发工具和系统音色库。Python 依赖版本写在 [mix.py](mix.py) 开头。
+正常渲染直接使用 [mix.wav](mix.wav)。以下命令从仓库根目录执行，仅用于重新制作声音，**会替换工作区的混音母带**。需要 uv 和 FFmpeg，Python 依赖版本写在 [mix.py](mix.py) 开头。
 
 ```sh
-make sound
+uv run --no-project --script films/sunrise-mechanic/audio/mix.py --stems
 ```
 
-已有 `build/sound/` 预混文件时，可只改平衡和限幅。保留了 `build/picture.mp4` 或 4K 成片时，第二条命令可直接替换两版成片的音轨和字幕。
+Windows 和 Linux 直接使用程序合成的钢琴声部。macOS 默认还会加入系统 General MIDI 钢琴，需要 Apple 命令行开发工具和系统音色库。在 macOS 上加 `--synth-piano` 可以试听其他系统采用的合成方式。两种重混的钢琴音色会有差异，仓库自带的母带在所有系统上相同。
+
+如果 `build/sunrise-mechanic/sound/` 中已有预混文件，可以只调整平衡和限幅。下列第二条命令会复用与当前源码和参数匹配的画面片段，重新加入音轨和字幕。
 
 ```sh
-uv run --no-project --script audio/mix.py --cached --stems
-./render.sh mux
+uv run --no-project --script films/sunrise-mechanic/audio/mix.py --cached --stems
+python3 render.py movie sunrise-mechanic --resume
 ```
 
-只有重新选角时才需要下载语音模型。下列命令把新录音放在 `build/takes/`，不会覆盖工程中的原始录音。不同推理版本或硬件可能产生不同表演。
+## 可选的重新配音
+
+原始叹气和对白都已随仓库提供。以下命令仅供使用 MLX 的 Apple 芯片 Mac 重新选角，会下载模型。请在当前音频目录 `films/sunrise-mechanic/audio/` 执行。新录音位于仓库的 `build/sunrise-mechanic/takes/`，原始录音保持不变。
 
 ```sh
-uv venv --python 3.12 audio/.venv
-uv pip install --python audio/.venv/bin/python -r audio/requirements-voice.txt
-audio/.venv/bin/python -B audio/voice.py 0 6
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r requirements-voice.txt
+.venv/bin/python -B voice.py 0 6
 ```

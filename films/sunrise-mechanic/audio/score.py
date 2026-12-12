@@ -117,14 +117,16 @@ def acoustic(notes):
 
 
 def bed(piano, played):
-    gm = filt(played, 4190, order=2)
-    gm = .67*gm+.33*filt(gm, 1730, order=2)
-    mixed = .376*norm(piano) + .787*norm(gm)
+    mixed = piano
+    if played is not None:
+        gm = filt(played, 4190, order=2)
+        gm = .67*gm+.33*filt(gm, 1730, order=2)
+        mixed = .376*norm(piano) + .787*norm(gm)
     mixed = norm(mixed)*.0284
     return mixed + space(mixed, 617, 3.72, .026, .401, 6550)
 
 
-def compose():
+def compose(synth_piano=False):
     piano, strings = Track(10729), Track(4122)
     # Morning. The upper voice is A – E – F♯ – D. Deliberately leave the final
     # question hanging in the air when the light misses the downbeat.
@@ -149,7 +151,12 @@ def compose():
         (28.922,74,19,1.26)]
     for start, note, amp, pedal in notes:
         key(piano, start, note, amp*.001, pedal)
-    cache('piano', bed(piano.dry, acoustic(notes)))
+    # The authored WAV already includes the macOS GM layer. Other systems
+    # can remix the same notes using the physical string model on its own.
+    use_gm = sys.platform == 'darwin' and not synth_piano
+    if not use_gm:
+        print('Piano: synthesized strings only, without the Apple GM layer')
+    cache('piano', bed(piano.dry, acoustic(notes) if use_gm else None))
 
     if 'piano' in sys.argv: return
     # Slots are onset, held duration, pitch, nominal level, seat, attack, release, bow pressure.

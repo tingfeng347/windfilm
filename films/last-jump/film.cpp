@@ -7,8 +7,8 @@
 #include <vector>
 
 namespace {
-using V = gpt3d::Vec3;
-struct Vertex { gpt3d::Vec4 p, n; };
+using V = windfilm::Vec3;
+struct Vertex { windfilm::Vec4 p, n; };
 static_assert(sizeof(Vertex) == 32);
 std::vector<Vertex> mesh;
 
@@ -26,7 +26,7 @@ void tri(V a,V b,V c,V na,V nb,V nc,int mat,float tone=1) {
 #include "scene/ship.hpp"
 #include "scene/fleet.hpp"
 
-namespace gpt3d {
+namespace windfilm {
 FilmInfo describe() {
     return {"最后一次跃迁",4096,2160,8,false,720,24,714,nullptr,{78,240,360,552,648}};
 }
@@ -100,4 +100,4 @@ void render(Renderer& r) {
         }
     });
 }
-} // namespace gpt3d
+} // namespace windfilm

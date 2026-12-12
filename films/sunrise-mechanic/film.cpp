@@ -8,7 +8,7 @@
 #include "scene/ark.hpp"
 #include <fstream>
 
-namespace gpt3d {
+namespace windfilm {
 namespace {
 // The stencil was rasterized once with the original lettering and instrument markings.
 // (run length, gray value) pairs expand to a 2048 by 2048 R8 texture on every OS.
@@ -99,4 +99,4 @@ void render(Renderer& r) {
         }
     });
 }
-} // namespace gpt3d
+} // namespace windfilm

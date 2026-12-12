@@ -76,22 +76,22 @@ Frame clasp(V p,V x,V up){
 Q orientation(Frame f) {
     V a=f.x, b=f.y, c=f.z;
     float trace=a.x+b.y+c.z;
-    if (trace>0) return gpt3d::normalized(Q{b.z-c.y,c.x-a.z,a.y-b.x,1+trace});
+    if (trace>0) return windfilm::normalized(Q{b.z-c.y,c.x-a.z,a.y-b.x,1+trace});
     if (a.x>b.y && a.x>c.z)
-        return gpt3d::normalized(Q{1+a.x-b.y-c.z,b.x+a.y,c.x+a.z,b.z-c.y});
+        return windfilm::normalized(Q{1+a.x-b.y-c.z,b.x+a.y,c.x+a.z,b.z-c.y});
     if (b.y>c.z)
-        return gpt3d::normalized(Q{b.x+a.y,1+b.y-a.x-c.z,c.y+b.z,c.x-a.z});
-    return gpt3d::normalized(Q{c.x+a.z,c.y+b.z,1+c.z-a.x-b.y,a.y-b.x});
+        return windfilm::normalized(Q{b.x+a.y,1+b.y-a.x-c.z,c.y+b.z,c.x-a.z});
+    return windfilm::normalized(Q{c.x+a.z,c.y+b.z,1+c.z-a.x-b.y,a.y-b.x});
 }
 
 Frame tween(Frame a,Frame b,float t) {
     if (t<=0) return a;
     if (t>=1) return b;
     Q p=orientation(a), r=orientation(b);
-    float d=gpt3d::inner(p,r);
+    float d=windfilm::inner(p,r);
     if (d<0) { r=-r; d=-d; }
     Q q;
-    if (d>.9995f) q=gpt3d::normalized(p*(1-t)+r*t);
+    if (d>.9995f) q=windfilm::normalized(p*(1-t)+r*t);
     else {
         float theta=acosf(d);
         q=(p*sinf((1-t)*theta)+r*sinf(t*theta))/sinf(theta);

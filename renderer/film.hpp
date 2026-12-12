@@ -3,7 +3,7 @@
 #include "gpu.hpp"
 #include <functional>
 
-namespace gpt3d {
+namespace windfilm {
 struct FilmInfo {
     std::string title;
     int width, height, samples;
@@ -52,4 +52,4 @@ private:
 // A film supplies these two functions. The executable owns argument parsing and I/O.
 FilmInfo describe();
 void render(Renderer&);
-} // namespace gpt3d
+} // namespace windfilm

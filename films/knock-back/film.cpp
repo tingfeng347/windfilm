@@ -7,7 +7,7 @@
 #include "scene/fracture.hpp"
 #include "scene/contacts.hpp"
 
-namespace gpt3d {
+namespace windfilm {
 namespace {
 void load(GPU& gpu) {
     // Sound, poses, the contact probe and the final image share one clock in beats.h.
@@ -163,4 +163,4 @@ void render(Renderer& r) {
         }
     });
 }
-} // namespace gpt3d
+} // namespace windfilm

@@ -1,6 +1,6 @@
 #include "film.hpp"
 
-namespace gpt3d {
+namespace windfilm {
 FilmInfo describe() { return {"test",256,128,1,false,3,24,2}; }
 
 void render(Renderer& renderer) {
@@ -28,4 +28,4 @@ void render(Renderer& renderer) {
             renderer.accumulate(renderer.gpu.uniform(Values{float(frame),0,1,1}),{});
     });
 }
-} // namespace gpt3d
+} // namespace windfilm

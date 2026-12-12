@@ -7,8 +7,8 @@ if(TARGET dawn::webgpu_dawn)
     return()
 endif()
 
-option(GPT3D_FETCH_DAWN "Download the pinned Dawn binary SDK if no local SDK was found" ON)
-if(NOT GPT3D_FETCH_DAWN)
+option(WINDFILM_FETCH_DAWN "Download the pinned Dawn binary SDK if no local SDK was found" ON)
+if(NOT WINDFILM_FETCH_DAWN)
     message(FATAL_ERROR "Install Dawn and set CMAKE_PREFIX_PATH to the installation prefix")
 endif()
 
@@ -39,15 +39,15 @@ include(FetchContent)
 if(POLICY CMP0135)
     cmake_policy(SET CMP0135 NEW)
 endif()
-FetchContent_Declare(gpt3d_dawn
+FetchContent_Declare(windfilm_dawn
     URL "https://github.com/google/dawn/releases/download/${release}/Dawn-${revision}-${platform}-Release.tar.gz"
     URL_HASH "SHA256=${hash}"
     TLS_VERIFY ON
 )
-FetchContent_MakeAvailable(gpt3d_dawn)
+FetchContent_MakeAvailable(windfilm_dawn)
 # Dawn's Linux release installs to lib64 even on Debian-style systems.
 find_package(Dawn CONFIG REQUIRED
-    PATHS "${gpt3d_dawn_SOURCE_DIR}"
+    PATHS "${windfilm_dawn_SOURCE_DIR}"
     PATH_SUFFIXES ${dawn_suffixes}
     NO_DEFAULT_PATH
 )

@@ -28,7 +28,7 @@ Measurements glove() {
     return m;
 }
 
-Measurements finger(gpt3d::GPU& gpu) {
+Measurements finger(windfilm::GPU& gpu) {
     // Use the rendered skin vertices, not the control points.
     hand::skin();
     std::vector<V> pad;
@@ -64,7 +64,7 @@ void report(const Measurements& m,int start,float limit) {
     printf("]");
 }
 
-void check(gpt3d::GPU& gpu) {
+void check(windfilm::GPU& gpu) {
     static_assert(OCEAN_CALL+GAP_ONE+GAP_TWO==CUT_BLACK);
     auto calls=glove();
     auto replies=finger(gpu);

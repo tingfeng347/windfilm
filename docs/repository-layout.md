@@ -1,9 +1,9 @@
-# gpt3d 的目录和构建方式
+# WindFilm 的目录和构建方式
 
 日常开发主要进入两个目录。改一部片从 [films/](../films/) 开始，改所有片共用的渲染过程从 [renderer/](../renderer/) 开始。Windows、macOS 和 Linux 使用同一份工程。
 
 ```text
-gpt3d/
+windfilm/
 ├── CMakeLists.txt             # 自动发现影片，每部片单独构建
 ├── render.py                  # list、build、still、movie、verify
 ├── renderer/
@@ -70,7 +70,7 @@ ctest --test-dir build/native -C Release --output-on-failure
 离线使用本地安装的 Dawn 时，先把下面的示例路径换成 SDK 中包含 `DawnConfig.cmake` 的目录。Linux 的预编译包通常放在 `lib64/cmake/Dawn`。之后脚本会复用这份 CMake 缓存。
 
 ```sh
-cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Release -DGPT3D_FETCH_DAWN=OFF -DDawn_DIR=/path/to/lib/cmake/Dawn
+cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Release -DWINDFILM_FETCH_DAWN=OFF -DDawn_DIR=/path/to/lib/cmake/Dawn
 python3 render.py build before-rain
 ```
 
@@ -78,11 +78,8 @@ python3 render.py build before-rain
 
 ## 缓存和交付
 
-以 `git ls-tree -lr HEAD` 中的文件字节数求和，当前快照约 39.6 MiB，其中 WAV 约 33.4 MiB、JPEG 约 5.3 MiB。这个数值不含 Git 历史和下面的本地生成文件。Apple M5 上的单片 Release 可执行文件实测约 9.3–9.6 MiB，含静态链接的 Dawn。不同编译器和平台的产物大小会不同。
-
 - `build/native/` 存放原生程序和构建依赖，`build/reels/<片名>/` 存放正式版的 HEVC 片段和校验信息。`--resume` 会校验片段内容、帧数和来源，新混音与字幕会在合成时重新读取。
 - `out/<片名>/` 存放 PNG、预览、4K 版、兼容版与 JSON 验片报告。画面的原始像素通过管道送入 FFmpeg，无需把整部片的原始帧序列落盘。
-- [忽略规则](../.gitignore)排除上述产物和可选分轨。需要对外发布时，可将 MP4、检查报告和分轨作为 Release 附件，首页只引用仓库中已有的封面。
 - 原版位于 Git 标签 `metal-original`，也可以用提交 `86dde29` 取得。用 `git archive -o metal-original.zip metal-original` 即可导出旧工程及封面制作程序，不影响当前工作区。
 
 ## 画面对照

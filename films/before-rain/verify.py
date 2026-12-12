@@ -4,10 +4,11 @@ from fractions import Fraction
 import json
 from pathlib import Path
 import subprocess as sp
+import sys
 from math import sqrt, log10
 
 root = Path(__file__).resolve().parent
-out = root / 'out'
+out = root.parents[1] / 'out' / root.name
 
 
 def probe(path):
@@ -19,7 +20,7 @@ def probe(path):
 def decode(path, *args):
     video='0:v:0' in args
     cmd=['ffmpeg', '-nostdin', '-xerror', '-v', 'error']
-    if video:
+    if video and sys.platform == 'darwin':
         try:
             return sp.check_output([*cmd,'-hwaccel','videotoolbox','-i',path,*args,'-'])
         except sp.CalledProcessError:
@@ -80,9 +81,16 @@ def check_video(name, width, height, codec):
 
 
 if __name__=='__main__':
+    preview = '--preview' in sys.argv
+    target = 'preview.json' if preview else 'checks.json'
+    if preview:
+        v=probe(out/'preview.mp4')['streams'][0]
+        assert abs(v['height']-v['width']*9/16)<=1
+        jobs=[('preview.mp4',v['width'],v['height'],'h264')]
+    else:
+        jobs=[('雨停之前.mp4',1920,1080,'h264'),('雨停之前-4K.mp4',3840,2160,'hevc')]
     report={'uncompressed_mix':check_audio(root/'audio/mix.wav', True),
-            'files':[check_video('雨停之前.mp4',1920,1080,'h264'),
-                     check_video('雨停之前-4K.mp4',3840,2160,'hevc')]}
+            'files':[check_video(*job) for job in jobs]}
     text=json.dumps(report,indent=2,ensure_ascii=False)
-    (out/'checks.json').write_text(text+'\n')
+    (out/target).write_text(text+'\n', encoding='utf-8')
     print(text)

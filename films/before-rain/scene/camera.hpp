@@ -42,7 +42,7 @@ Shot camera(float t,int w,int h,float jx,float jy,float ax,float ay){
         float u=(t-6)*.2f,k=ease(6,10.9f,t);
         V tip=tipOf(F);
         eye=tip+V{-.245f+.195f*k,-.087f-.021f*sinf(t*1.48f),-.302f+.089f*k};
-        at=lerp(tip,pearl,.59f+.373f*ease(6.33f,8.71f,t))+V{-.025f+.028f*k,.0001f,0};
+        at=mixLinear(tip,pearl,.59f+.373f*ease(6.33f,8.71f,t))+V{-.025f+.028f*k,.0001f,0};
         lens=.249f-.043f*k;iris=.00075f;blur=.0062f;near=.005f;shake=.00031f;
         roll=.12f-.19f*u;
     }else if(stage==ORBIT){
@@ -55,10 +55,10 @@ Shot camera(float t,int w,int h,float jx,float jy,float ax,float ay){
         // Land on the exact incoming camera at frame 408, with matched velocity.
         float blend=ease(15.85f,17,t);
         float dt=t-17;
-        eye=lerp(eye,can+V{.66f*sinf(1.71f*dt)-.6f,-2.55f*cosf(.93f),-2.55f*sinf(.93f)},blend);
-        at=lerp(at,can+V{.045f,.109f*sinf(dt*1.71f)-.418f,0},blend);
-        lens=lerp(lens,.641f,blend);roll=lerp(roll,.12f*sinf(1.73f*dt),blend);
-        iris=lerp(iris,.003f,blend);blur=lerp(blur,.0055f,blend);shake=lerp(shake,.0021f,blend);
+        eye=mixLinear(eye,can+V{.66f*sinf(1.71f*dt)-.6f,-2.55f*cosf(.93f),-2.55f*sinf(.93f)},blend);
+        at=mixLinear(at,can+V{.045f,.109f*sinf(dt*1.71f)-.418f,0},blend);
+        lens=mixLinear(lens,.641f,blend);roll=mixLinear(roll,.12f*sinf(1.73f*dt),blend);
+        iris=mixLinear(iris,.003f,blend);blur=mixLinear(blur,.0055f,blend);shake=mixLinear(shake,.0021f,blend);
     }else{
         float u=t-17,a=ease(17.48f,20.01f,t),b=ease(20.08f,22.94f,t);
         float pitch=.93f+1.65f*a-2.19f*b;
@@ -71,7 +71,7 @@ Shot camera(float t,int w,int h,float jx,float jy,float ax,float ay){
     }
     V dir=norm(at-eye);
     focus=dot(can-F.y*.27f-eye,dir);
-    if(stage==CLOSE)focus=dot(lerp(tipOf(F),pearl,.61f+.39f*ease(6.16f,6.93f,t))-eye,dir);
+    if(stage==CLOSE)focus=dot(mixLinear(tipOf(F),pearl,.61f+.39f*ease(6.16f,6.93f,t))-eye,dir);
     dir=norm(dir+shake*V{sinf(12*t)+.26f*sinf(32*t),cosf(9*t)+.24f*sinf(37*t),.33f});
     V side=norm(cross(dir,Y)),up=cross(side,dir);
     side=cosf(roll)*side+sinf(roll)*up;up=norm(cross(side,dir));

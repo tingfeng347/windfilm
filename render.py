@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Build and render a film from this checkout. Requires Python 3.9 or newer."""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess as sp
+import sys
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parent
+BUILD = ROOT / 'build' / 'native'
+FILMS = ROOT / 'films'
+OUT = ROOT / 'out'
+FFMPEG = ['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-y']
+
+
+def films():
+    return sorted(path.parent.name for path in FILMS.glob('*/film.cpp'))
+
+
+def require(*programs):
+    for program in programs:
+        if not shutil.which(program):
+            raise RuntimeError(f'找不到 {program}，请检查 PATH 和 README 中的环境要求')
+
+
+def build(name):
+    require('cmake')
+    sp.run(['cmake', '-S', ROOT, '-B', BUILD, '-DCMAKE_BUILD_TYPE=Release'], check=True)
+    cmd = ['cmake', '--build', BUILD, '--config', 'Release', '--parallel', '4']
+    sp.run(cmd + (['--target', name] if name else []), check=True)
+
+
+def dimensions(info, width):
+    height = round(width * info['height'] / info['width'] / 2) * 2
+    if not (256 <= width <= 8192 and 120 <= height <= 8192 and width % 2 == 0):
+        raise ValueError('请使用偶数宽度，画幅须在 256×120 到 8192×8192 之间')
+    return width, height
+
+
+class Film:
+    def __init__(self, name):
+        self.source = FILMS / name
+        self.output = OUT / name
+        self.binary = BUILD / 'bin' / (name + ('.exe' if os.name == 'nt' else ''))
+        self.info = json.loads(sp.check_output([self.binary, '--info'], cwd=ROOT))
+        self.output.mkdir(parents=True, exist_ok=True)
+
+    def pipe(self, size, samples, frames, encode, deep=False, master=False):
+        """Stream raw pixels to FFmpeg. A truncated render fails even if FFmpeg succeeds."""
+        w, h = size
+        command = [self.binary, '--width', str(w), '--height', str(h), '--samples', str(samples)]
+        if deep:
+            command.append('--deep')
+        if master:
+            command.append('--master')
+        video = ['-f', 'rawvideo', '-pixel_format', 'rgba64le' if deep else 'bgra',
+                 '-video_size', f'{w}x{h}', '-framerate', str(self.info['fps']), '-i', '-']
+        with sp.Popen(command + frames, cwd=ROOT, stdout=sp.PIPE) as proc:
+            try:
+                sp.run(FFMPEG + video + encode, stdin=proc.stdout, check=True)
+            finally:
+                proc.stdout.close()
+            if proc.wait():
+                raise sp.CalledProcessError(proc.returncode, proc.args)
+
+    def still(self, frames, width, samples):
+        if any(frame < 0 or frame >= self.info['frames'] for frame in frames):
+            raise ValueError(f"帧号范围为 0–{self.info['frames']-1}")
+        frames = list(dict.fromkeys(frames))
+        size = dimensions(self.info, width)
+        requested = [arg for frame in frames for arg in ('--frame', str(frame))]
+        with TemporaryDirectory(dir=self.output) as directory:
+            folder = Path(directory)
+            self.pipe(size, samples, requested, ['-pix_fmt', 'rgb24', folder / '%06d.png'])
+            for index, frame in enumerate(frames, 1):
+                target = self.output / f'{frame}.png'
+                (folder / f'{index:06d}.png').replace(target)
+                print(target)
+
+
+def options(argv):
+    parser = argparse.ArgumentParser(description='gpt3d 离屏渲染')
+    commands = parser.add_subparsers(dest='action', required=True)
+    names = films()
+    commands.add_parser('list', help='列出影片')
+    build_cmd = commands.add_parser('build', help='构建指定影片，省略片名则构建全部')
+    build_cmd.add_argument('name', nargs='?', choices=names)
+    still = commands.add_parser('still', help='渲染一张或多张 PNG')
+    still.add_argument('name', choices=names)
+    still.add_argument('frames', nargs='+', type=int, help='帧号从 0 开始')
+    still.add_argument('--width', type=int, default=1024)
+    still.add_argument('--samples', type=int, default=2)
+    args = parser.parse_args(argv)
+    if hasattr(args, 'samples') and not 1 <= args.samples <= 128:
+        parser.error('采样数须在 1 到 128 之间')
+    return args
+
+
+def main(argv=None):
+    args = options(argv)
+    if args.action == 'list':
+        print(*films(), sep='\n')
+        return
+    if args.action == 'build':
+        build(args.name)
+        return
+    require('ffmpeg')
+    build(args.name)
+    film = Film(args.name)
+    if args.action == 'still':
+        film.still(args.frames, args.width, args.samples)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError, sp.CalledProcessError) as error:
+        sys.exit(f'渲染失败，{error}')

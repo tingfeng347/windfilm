@@ -9,7 +9,7 @@ if(MSVC)
 endif()
 
 include(renderer/dawn.cmake)
-add_library(renderer STATIC renderer/gpu.cpp)
+add_library(renderer STATIC renderer/gpu.cpp renderer/gpu_common.cpp)
 target_include_directories(renderer PUBLIC renderer)
 target_link_libraries(renderer PUBLIC dawn::webgpu_dawn)
 include(CTest)

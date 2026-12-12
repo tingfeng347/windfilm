@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>/*TITLE*/ · WindFilm</title>
+<style>
+:root{color-scheme:dark;--edge:clamp(22px,3.4vw,90px);--accent:#bbf4e7}
+*{box-sizing:border-box}
+body{margin:0;background:#05090e;color:#fff;font:14px system-ui,sans-serif;overflow:hidden;user-select:none}
+canvas,#notice,#overlay{position:fixed;inset:0;width:100%;height:100%}
+canvas{touch-action:none;cursor:grab;object-fit:cover}
+canvas:active{cursor:grabbing}
+#overlay{pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;
+  padding:max(env(safe-area-inset-top),4vh) var(--edge) max(env(safe-area-inset-bottom),5vh);
+  background:linear-gradient(#03091179,transparent 18%,transparent 72%,#030911be);
+  text-shadow:0 1px 8px #0008;visibility:hidden}
+.ready:not(.clean) #overlay{visibility:visible}
+header,footer,nav,.brand,.tools,.details,.hints,.controls{display:flex;align-items:center;gap:14px}
+header,footer{justify-content:space-between}
+footer{align-items:flex-end}
+.brand{gap:11px;font-size:13px;letter-spacing:.21em;font-weight:650}
+.brand svg{width:28px}
+#quality{font:12px ui-monospace,monospace;letter-spacing:.05em;border:1px solid #ffffff75;border-radius:7px;
+  padding:4px 8px;min-height:28px;gap:6px}
+#quality svg{width:12px;height:12px}
+#quality:disabled{cursor:default}
+#quality:disabled svg{display:none}
+button,select{font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:42px;
+  color:inherit;padding:0 16px;cursor:pointer;border:1px solid #ffffff52;border-radius:24px;
+  background:#060d1766;backdrop-filter:blur(16px);pointer-events:auto;touch-action:none;transition:background .2s}
+button:hover,select:hover{background-color:#415366b3}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+select{appearance:none;-webkit-appearance:none;max-width:32vw;text-overflow:ellipsis;letter-spacing:.06em;
+  padding:0 38px 0 19px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1.5 1.75 4.5 4.5 4.5-4.5' fill='none' stroke='white' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 15px center}
+[hidden],.details:empty{display:none!important}
+.controls{flex-direction:column;align-items:flex-end}
+.tools{gap:9px}
+#play{background:var(--accent);color:#061a1b;font-weight:600;min-width:92px}
+#play:hover{background:white}
+#play[aria-label="播放"] .pause,#play[aria-label="暂停"] .play{display:none}
+#play svg{fill:currentColor;stroke:none}
+.first-person canvas{cursor:crosshair}
+.first-person #mode{border-color:var(--accent);color:var(--accent)}
+.first-person .hints .orbit-hint,.first-person .hints .pan-hint{display:none}
+button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65}
+#hide{width:42px;padding:0}
+#zone,#hud{color:var(--accent);letter-spacing:.14em;font-size:12px}
+#hud{font:12px ui-monospace,monospace;letter-spacing:.07em}
+.details:not(:has(span:not(:empty))){display:none}
+.details span:empty{display:none}
+h1{font-size:clamp(27px,2.7vw,56px);letter-spacing:.1em;font-weight:550;line-height:1.45;margin:5px 0 10px}
+.hints{font-size:13px;letter-spacing:.04em;color:#f0f4f9;gap:24px}
+.hints span{display:inline-flex;align-items:center;gap:6px}
+.hints svg{width:17px;height:17px;stroke:var(--accent);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#help:not(:empty){border-left:1px solid #ffffff60;padding-left:20px}
+#action{background:var(--accent);border:0;color:#03151b;font-weight:600;padding:0 22px;min-height:47px}
+#action:not(:disabled):hover{background:#fff}
+#action:disabled{opacity:.75;cursor:wait}
+#touch,.mobile{display:none}
+#notice{pointer-events:none;display:grid;place-content:center;justify-items:center;gap:22px;background:#05090e;
+  padding:10vw;text-align:center;line-height:2;transition:opacity .48s,visibility .48s}
+#notice b{font-size:clamp(21px,2.4vw,38px);letter-spacing:.25em;font-weight:500;animation:appear 1s both}
+#notice small{letter-spacing:.22em;color:var(--accent)}
+#notice:before{content:"";width:34px;height:34px;border:1px solid #bbf4e73b;border-top-color:var(--accent);
+  border-radius:50%;animation:turn 1.2s linear infinite}
+.failed #notice:before{display:none}
+.ready #notice{opacity:0;visibility:hidden}
+.ready header,.ready footer{animation:appear .75s .25s both}
+.ready footer{animation-delay:.46s}
+@keyframes appear{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes turn{to{transform:rotate(1turn)}}
+@media(pointer:coarse){
+  .hints{display:none}.mobile{display:block;font-size:12px;letter-spacing:.06em}
+  #touch{display:flex;gap:4px}#touch button{padding:0;width:40px;min-height:40px}
+  nav{gap:8px}#reset{padding:0;width:42px}#reset span{display:none}
+}
+@media(max-width:1160px){
+  footer{flex-direction:column;align-items:stretch;gap:20px}
+  .controls{align-items:stretch}.tools{flex-wrap:wrap}
+}
+@media(pointer:fine) and (max-width:780px){#help{display:none}.first-person #help{display:inline-flex}}
+@media(pointer:fine) and (max-width:620px){.hints{gap:10px;font-size:11px}.hints svg{display:none}}
+@media(max-width:620px){
+  .brand{font-size:11px;gap:8px}.brand svg{width:23px}
+  header:has(#scenes) .brand{font-size:0;gap:0}
+  header:has(#scenes) #quality{margin-left:8px}
+  select{font-size:12px;padding:0 27px 0 11px;background-position:right 10px center;background-size:10px auto}
+  #scenes{max-width:37vw}
+  nav{gap:6px}#reset{width:42px;padding:0}#reset span{display:none}
+  footer{flex-direction:column;align-items:stretch;gap:22px}
+  .tools{justify-content:space-between;gap:6px;flex-wrap:nowrap}
+  #play{min-width:42px;width:42px;padding:0}#play span{display:none}
+  #shots,#mode{flex:1;min-width:0;max-width:none;width:0}
+  #mode{max-width:128px}
+  #touch{gap:3px}#touch button{width:clamp(31px,9.6vw,40px);min-height:38px}
+  #action{font-size:13px;min-height:40px;padding:0 14px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:370px){header:has(#scenes) .brand>svg{display:none}header:has(#scenes) #quality{margin-left:0}}
+</style>
+<canvas aria-label="/*TITLE*/，可拖动旋转、平移和缩放的三维场景"></canvas>
+<div id="overlay">
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 32 23" fill="currentColor" aria-hidden="true"><path d="M0 20 15 2h6L6 20zm10 0L25 2h7L17 20z"/><path fill="var(--accent)" d="m21 20 9-11v11z"/></svg>
+    WINDFILM <button id="quality"><span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 5h13l-3-3m4 9H2l3 3"/></svg></button>
+  </div>
+  <nav>
+    /*NAVIGATION*/
+    <button id="reset" title="视角复位 (R)" aria-label="视角复位">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg><span>视角复位</span>
+    </button>
+    <button id="hide" title="隐藏界面 (H)，双击画面恢复" aria-label="隐藏界面">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
+  </nav>
+</header>
+<footer>
+  <section>
+    <div class="details"><span id="zone"></span><span id="hud"></span></div>
+    <h1>/*TITLE*/</h1>
+    <div class="hints">
+      <span><svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="10" rx="8" ry="4" transform="rotate(-25 10 10)"/><circle cx="10" cy="10" r="1.2"/></svg><span id="look">拖动环视</span></span>
+      <span class="pan-hint"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h16M10 2v16M5 7l-3 3 3 3m10-6 3 3-3 3M7 5l3-3 3 3m-6 10 3 3 3-3"/></svg>右键拖动平移</span>
+      <span class="orbit-hint"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="1.5" width="12" height="17" rx="6"/><path d="M10 5v4"/></svg>滚轮缩放</span>
+      <span id="help"></span>
+    </div>
+    <span class="mobile" id="mobileHelp">单指环视　双指平移与缩放</span>
+  </section>
+  <div class="controls">
+    <div id="touch"></div>
+    <div class="tools">
+      <button id="play" aria-label="暂停" title="播放或暂停 (空格)">
+        <svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h5v18H5zm9 0h5v18h-5z"/></svg>
+        <svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2l16 10L5 22z"/></svg><span>暂停</span>
+      </button>
+      <select id="shots" aria-label="切换镜头" title="切换镜头"></select>
+      <select id="mode" aria-label="自由探索模式" title="自由探索 · 第一人称 (F)">
+        <option value="orbit">自由环绕</option>
+        <option value="first">第一人称</option>
+      </select>
+      <button id="action" hidden></button>
+    </div>
+  </div>
+</footer>
+</div>
+<div id="notice" role="status"><b>/*TITLE*/</b><small>正在进入场景</small></div>
+<script id="scene" type="text/plain">/*SCENE*/</script>
+/*ASSETS*/
+<script type="module">/*SCRIPT*/</script>
+</html>

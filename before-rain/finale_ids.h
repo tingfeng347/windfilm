@@ -1,0 +1,7 @@
+#ifndef FINALE_MATERIALS
+#define FINALE_MATERIALS
+enum FinaleMaterials {
+    F_HULL = 300, F_BLADES, F_CORE, F_ECLIPSE, F_LUMEN, F_NAV,
+    F_DELTA, F_CITY, F_LANTERN, F_JADE, F_PEGO
+};
+#endif

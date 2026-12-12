@@ -278,7 +278,8 @@ void skyline(int stage){
             float x=i*49.f+rnd(-4,4),z=j*51.f+rnd(-4,4);
             float h=rnd(32,210);
             if(rnd()>.883f)h*=2.12f;
-            skyscraper(V{x,0,z},rnd(27.8,39.4),rnd(29.17,43.87),h,false);
+            float width=rnd(27.8,39.4);
+            skyscraper(V{x,0,z},width,rnd(29.17,43.87),h,false);
         }
     }
 }
@@ -485,7 +486,7 @@ void streetFurniture(){
         for(int j=0;j<5;j++){
             float y=rnd(8.62f,11.82f),h=rnd(1.46f,3.1f);
             V a={-11,y,z+rnd(-1.93f,1.73f)},b={11,y+rnd(-1.02f,1.2f),z+rnd(-1.3f,1.2f)};
-            V c=lerp(a,b,.34f)-Y*h,d=lerp(a,b,.66f)-Y*h;
+            V c=mixLinear(a,b,.34f)-Y*h,d=mixLinear(a,b,.66f)-Y*h;
             cord(a,c,d,b,rnd(.012f,.052f),ST_GRAPHITE,18,5);
             if(j==1)for(int l=0;l<16;l++){
                 V pos=cubic(a,c,d,b,(l+.5f)/16);
@@ -506,7 +507,7 @@ void streetFurniture(){
             V u=deck+X*a*5.35f-Y*.36f,v=deck+X*a*10.643f-Y*4.915f;
             beam(u,v,.67f,ST_CASING,Z,1.42f);
             for(int k=0;k<7;k++){
-                V p=lerp(u,v,float(k+1)/8);
+                V p=mixLinear(u,v,float(k+1)/8);
                 box(p+Y*(.283f*k),V{.127f,.61f*(k+1),1.264f},ST_ALLOY);
             }
             beam(u+Z*.742f,v+Z*.742f,.103f,ST_TUBE,Z,.081f,.24f);

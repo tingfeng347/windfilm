@@ -7,7 +7,7 @@ namespace finale {
 inline V clockPoint(float a,float r,float h){return az(a)*r+Y*h;}
 inline void strip(float a,float b,float r,float h,float j,float k,int m,float f=1,int n=1){
     for(int l=0;l<n;l++){
-        float u=lerp(a,b,float(l)/n),v=lerp(a,b,float(l+1)/n);
+        float u=mixLinear(a,b,float(l)/n),v=mixLinear(a,b,float(l+1)/n);
         V normal=norm(az((u+v)*.5f)*(k-h)-Y*(j-r));
         face(clockPoint(u,r,h),clockPoint(v,r,h),clockPoint(v,j,k),clockPoint(u,j,k),normal,m,f);
     }
@@ -15,7 +15,7 @@ inline void strip(float a,float b,float r,float h,float j,float k,int m,float f=
 inline void arc(float a,float b,float r,float h,float j,float k,int m,float f=1,int n=1,float skew=0){
     auto corner=[&](float u,float radius,float y){return clockPoint(u+skew*(radius-r),radius,y);};
     for(int l=0;l<n;l++){
-        float u=lerp(a,b,float(l)/n),v=lerp(a,b,float(l+1)/n);
+        float u=mixLinear(a,b,float(l)/n),v=mixLinear(a,b,float(l+1)/n);
         V e=az((u+v)*.5f);
         V A=corner(u,r,h),B=corner(v,r,h),C=corner(v,j,h),D=corner(u,j,h);
         V shift=Y*(k-h);
@@ -74,15 +74,20 @@ void craft(){
         for(int j=0;j<66;j++){
             float u=rnd(a,b),r=rnd(9.38f,14.86f),w=rnd(.018f,.084f);
             float base=r<10.7f?8.268f:r<11.48f?8.355f:r<12.38f?8.54f:r<13.69f?8.345f:8.50f+.41f*(r-13.69f);
-            float z=rnd(.012f,.174f)*(rnd()<.1f?2:1);
+            float z=rnd(.012f,.174f);
+            if(rnd()<.1f)z*=2;
             V radial=az(u),tan=cross(Y,radial),p=clockPoint(u,r,base);
             box(p-Y*z*.37f,V{w*1.7f,z*1.42f,w},F_BLADES,rnd(.34f,.91f),tan,Y,radial);
-            if(rnd()<.24f)box(p-Y*z*1.1f,V{w*.42f,.009f,.018f},rnd()>.7f?F_LUMEN:F_ECLIPSE,rnd(.34f,2),tan,Y,radial);
+            if(rnd()<.24f){
+                auto material=rnd()>.7f?F_LUMEN:F_ECLIPSE;
+                box(p-Y*z*1.1f,V{w*.42f,.009f,.018f},material,rnd(.34f,2),tan,Y,radial);
+            }
         }
         if(i%4==0){
             float r=i%8==0?10.23f:13.71f;
             for(int j=0;j<28;j++){
-                V p=clockPoint(a+rnd(-.013f,.013f),r+rnd(-.27f,.27f),8.54f);
+                float angle=a+rnd(-.013f,.013f);
+                V p=clockPoint(angle,r+rnd(-.27f,.27f),8.54f);
                 float h=.32f+.79f*sq(rnd()),w=rnd(.009f,.038f);
                 box(p-Y*(h*.5f),V{w,h,w},F_HULL,.68f);
                 if(j%5==0)box(p-Y*h,V{.018f,.014f,.026f},F_ECLIPSE,1.8f);
@@ -181,7 +186,8 @@ void skyline(){
         float x=ix*.165f+rnd(-.038f,.038f),z=iz*.165f+rnd(-.038f,.038f);
         if(fabsf(x)>(32-z)*.94f||rnd()<.33f||fabsf(x-shore(z))<.52f)continue;
         if((sq(x+4.33f)+sq(z-20.46f)<.115f)||(sq(x+2.85f)+sq(z-19.15f)<.078f)||(sq(x+2.08f)+sq(z-18.84f)<.032f))continue;
-        float size=rnd(.031f,.095f),h=rnd(.032f,.14f)+.22f*sq(rnd());
+        float size=rnd(.031f,.095f),h=rnd(.032f,.14f);
+        h+=.22f*sq(rnd());
         h*=.27f+1.2f*sq(noise2(x*.82f,z*.82f));
         if(z>15&&rnd()<.07f)h+=.37f*sq(rnd());
         if(z>17&&fabsf(x)>2.4f&&rnd()<.026f)h+=rnd(.36f,1.03f);
@@ -205,7 +211,8 @@ void skyline(){
         if(x<0&&x>-4.91f&&z>18.1f)continue;
         if(fabsf(x-shore(z))<.63f)continue;
         float h=.34f+.78f*sq(rnd());
-        crown(V{x,0,z},rnd(.11f,.21f),h,i%3,rnd());
+        float radius=rnd(.11f,.21f);
+        crown(V{x,0,z},radius,h,i%3,rnd());
     }
     crown(V{-5.41f,0,20.89f},.248f,1.274f,0,.28f);
     crown(V{-3.86f,0,19.41f},.19f,.743f,1,.77f);

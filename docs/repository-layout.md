@@ -1,15 +1,17 @@
 # WindFilm 的目录和构建方式
 
-日常开发主要进入两个目录。改一部片从 [films/](../films/) 开始，改所有片共用的渲染过程从 [renderer/](../renderer/) 开始。Windows、macOS 和 Linux 使用同一份工程。
+改一部片从 [films/](../films/) 开始。各片共用的渲染接口和视频后端在 [renderer/](../renderer/)，网页导出、播放和交互相机在 [web/](../web/)。Windows、macOS 和 Linux 使用同一份工程。
 
 ```text
 windfilm/
 ├── CMakeLists.txt             # 自动发现影片，每部片单独构建
-├── render.py                  # list、build、still、movie、verify
+├── render.py                  # list、build、still、movie、web、verify
+├── web/                       # C++ 指令记录、分批加载、WebGPU 播放和交互相机
 ├── renderer/
 │   ├── film.hpp               # 影片信息、相机采样与逐帧绘制接口
 │   ├── main.cpp               # 帧号、曝光累积、景深、辉光和输出
 │   ├── gpu.hpp / gpu.cpp      # WebGPU 设备、管线、纹理和读回
+│   ├── gpu_common.cpp         # 双端共用的着色器加载、噪声、纹理绑定和 mip 链
 │   ├── vec.hpp / mesh.hpp     # 向量、坐标变换、几何生成
 │   ├── model.hpp              # 检查网格、上传索引和顶点
 │   ├── shaders/               # 通用 WGSL 与最终像素格式转换
@@ -18,6 +20,7 @@ windfilm/
 ├── films/
 │   ├── before-rain/
 │   │   ├── film.cpp           # 片名、画幅、镜头切点、绘制顺序
+│   │   ├── interaction.json   # 可选的网页镜头名称、代表帧和机位高度
 │   │   ├── scene/             # 摄影机、伞、街道和城市模型
 │   │   ├── shaders/           # 雨幕、折射、街景、色调映射
 │   │   ├── audio/             # 混音母带和可选的声音制作脚本
@@ -28,7 +31,7 @@ windfilm/
 │   ├── last-jump/
 │   └── sunrise-mechanic/
 ├── .agents/skills/windfilm/   # Agent 技能、动画和配乐示例
-├── assets/                    # 首页图标、动图和等宽剧照
+├── assets/                    # 首页图标、混剪、剧照和单文件 HTML 演示
 ├── tests/                     # 合成场景、接口测试和 Metal 对照
 ├── docs/
 └── .github/workflows/         # 三平台构建

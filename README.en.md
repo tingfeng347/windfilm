@@ -5,8 +5,8 @@
 <p align="center"><a href="README.md">中文</a> · English</p>
 
 <p align="center"><strong>WindFilm</strong><br>
-  A lightweight 3D rendering engine for procedural animated shorts.<br>
-  Build scenes, animate characters and choreograph camera moves in C++20. Render each frame with native WebGPU and WGSL, then export 4K 10-bit video.</p>
+  Create <strong>4K video</strong> and an <strong>interactive 3D web page</strong> from the same scene.<br>
+  Build scenes and animate cameras in C++20. Write materials in WGSL. WindFilm handles offline video rendering and real-time drawing in the browser.</p>
 
 <p align="center">
   <a href="https://github.com/tingfeng347/windfilm/actions/workflows/check.yml"><img src="https://github.com/tingfeng347/windfilm/actions/workflows/check.yml/badge.svg?branch=main" alt="Build and test"></a>
@@ -22,32 +22,64 @@
   · 16 seconds · <a href="https://raw.githubusercontent.com/tingfeng347/windfilm/main/assets/WindFilm.webm">Download WebM (4.73 MB)</a>
 </p>
 
+<p align="center">
+  <strong>Interactive 3D demos</strong> · Choose a film below or try the <a href="assets/transit.html">Transit starter (91 KB)</a>.<br>
+  Download the raw HTML from GitHub or open it from your checkout in a WebGPU browser. No engine installation required.
+</p>
+
 <table>
   <tr>
     <td width="50%" valign="top">
       <a href="films/last-jump/"><strong>The Last Jump</strong></a><br>
       <a href="films/last-jump/"><img src="films/last-jump/cover.jpg" width="100%" alt="The Last Jump"></a><br>
-      Someone is waiting beyond the wormhole.
+      Someone is waiting beyond the wormhole.<br>
+      <a href="assets/last-jump.html"><strong>Interactive HTML</strong> · 6.8 MB</a>
     </td>
     <td width="50%" valign="top">
       <a href="films/sunrise-mechanic/"><strong>The Sunrise Mechanic</strong></a><br>
-      The sun goes out. A mechanic reaches for his wrench.
+      The sun goes out. A mechanic reaches for his wrench.<br>
+      <a href="assets/sunrise-mechanic.html"><strong>Interactive HTML</strong> · 45 MB</a>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <a href="films/before-rain/"><strong>Before the Rain Stops</strong></a><br>
       <a href="films/before-rain/"><img src="assets/before-rain.jpg" width="100%" alt="Before the Rain Stops"></a><br>
-      A drop freezes. Rain rises from the streets.
+      A drop freezes. Rain rises from the streets.<br>
+      <a href="assets/before-rain.html"><strong>Interactive HTML</strong> · 26.4 MB</a>
     </td>
     <td width="50%" valign="top">
       <a href="films/knock-back/"><strong>Knock Back</strong></a><br>
-      Three knocks on the ice. An astronaut holds his breath.
+      Three knocks on the ice. An astronaut holds his breath.<br>
+      <a href="assets/knock-back.html"><strong>Interactive HTML</strong> · 83.7 MB</a>
     </td>
   </tr>
 </table>
 
-## How the engine renders a frame
+## Export video and an interactive page from one scene
+
+Run this command from the repository root. On Windows, use `py -3` in place of `python3` if needed.
+
+```sh
+python3 render.py movie last-jump --web
+```
+
+WindFilm uses the same [scene and animation](films/last-jump/film.cpp) and [shaders](films/last-jump/shaders/) for both outputs in `out/last-jump/`.
+
+| Output | Files | Rendering |
+| --- | --- | --- |
+| Video | `最后一次跃迁-4K.mp4` and `最后一次跃迁.mp4` | The [native renderer](renderer/main.cpp) accumulates shutter samples before [encoding](renderer/encode.py) the 4K HEVC master and 1080p H.264 copy. |
+| Interactive page | `web/index.html` | The [web backend](web/export.cpp) captures draw commands and resources for all visible shots. The [WebGPU runtime](web/runtime.js) draws the scene from your current viewpoint. |
+
+In [The Last Jump](assets/last-jump.html), press **Space** to pause, select the gate shot (引力之门), then drag to see the ship from the other side. Press Space again to resume. You can keep moving the camera during playback.
+
+- **Explore** with **F** for first person. Drag to look around, use **WASD** to move and **Q / E** to descend or rise. On a touchscreen, drag with one finger and pan or pinch with two.
+- **Pilot the ship** by selecting 自由驾驶 from the camera menu. Use **W / S** for thrust and reverse, **A / D** to steer and **Space** to jump. The film supplies this [custom interaction](films/last-jump/interaction.js).
+- **Switch resolution** from the default 2K to 4K in the upper left. The page uses one sample at the center of the shutter interval so a paused frame stays still when you release the mouse. Audio and subtitles are included in the video only.
+
+For web output alone, use `python3 render.py web last-jump`. To build the collection with a film selector at `out/web/index.html`, run `python3 render.py web`. See the [WebGPU export guide](web/README.md).
+
+## How the engine renders a video frame
 
 Each film starts in `film.cpp`, which defines the scene, action and camera moves. The engine handles [camera sampling and exposure accumulation](renderer/main.cpp), [GPU render passes](renderer/gpu.cpp) and [video encoding](renderer/encode.py). Through Dawn, the same code prefers Metal on macOS, D3D12 on Windows and Vulkan on Linux.
 
@@ -62,8 +94,6 @@ For a close-up in *Knock Back*, the camera samples 16 moments while the shutter 
 
 ## Render a frame
 
-Run these commands from the repository root. On Windows, use `py -3` in place of `python3` if needed.
-
 ```sh
 python3 render.py list
 python3 render.py still before-rain 227 --width 1024 --samples 2
@@ -74,13 +104,13 @@ Open `out/before-rain/227.png`. Each short runs for 30 seconds at 24 fps, with f
 ## Render a film
 
 ```sh
-python3 render.py movie last-jump --preview --width 448 --samples 1
+python3 render.py movie last-jump --preview --width 448 --samples 1 --web
 python3 render.py verify last-jump --preview
 python3 render.py movie last-jump --resume
 python3 render.py verify last-jump
 ```
 
-The first pair renders and checks a full-length preview. The second pair exports and checks the HEVC master and H.264 copy. Find all three in `out/last-jump/`.
+The first command creates a full-length preview and a standalone web page. Only the preview video uses `--width 448`. The second command checks the preview. The last two export and check the final film. Find all three videos in `out/last-jump/`.
 
 - `--resume` reuses verified segments. Omit `--samples` to keep each shot’s sampling settings.
 - `--compat` rebuilds the 1080p copy from the existing master.
@@ -88,7 +118,7 @@ The first pair renders and checks a full-length preview. The second pair exports
 
 ## Requirements
 
-Use Python 3.9+, CMake 3.22+, a C++20 compiler, FFmpeg with libx264, and ffprobe. The first build uses a local [Dawn SDK](renderer/dawn.cmake) or downloads a pinned binary and verifies its checksum.
+Web export requires Python 3.9+, CMake 3.22+ and a C++20 compiler. Video rendering also needs FFmpeg with libx264 and ffprobe. The first native build uses a local [Dawn SDK](renderer/dawn.cmake) or downloads a pinned binary and verifies its checksum.
 
 | Desktop | Compiler | Preferred graphics backend | HEVC candidates |
 | --- | --- | --- | --- |
@@ -96,12 +126,18 @@ Use Python 3.9+, CMake 3.22+, a C++20 compiler, FFmpeg with libx264, and ffprobe
 | Windows x64 | MSVC with Desktop development with C++ | D3D12 | NVENC, Quick Sync, AMF |
 | Linux x86-64 | GCC or Clang | Vulkan | NVENC, Quick Sync, VAAPI, AMF |
 
-Automatic export tests the available encoders at the film’s resolution, frame rate and bit depth. Install libx265 as a fallback if hardware encoding is unavailable.
+WindFilm supports 4K 10-bit video. Automatic export tests the available encoders at the film’s resolution, frame rate and bit depth. Install libx265 as a fallback if hardware encoding is unavailable.
 
-## Make a new film
+## Create a new scene with an agent
 
-Start with [the animated example](.agents/skills/windfilm/assets/film.cpp) in `films/<id>/film.cpp`. The build discovers it automatically. See the [project layout](docs/repository-layout.md) for the scene and shader interfaces.
+An agent writes the scene, materials, animation and any custom interactions. The engine supplies the HTML, resource packaging, WebGPU renderer, playback and camera controls for every film.
+
+Start with [Transit](assets/transit.html). Pause and click 提亮暗面 to brighten the unlit side of the planet in the same frame.
+
+1. Copy [`film.cpp`](.agents/skills/windfilm/assets/film.cpp) into `films/<id>/film.cpp` and adapt the scene, materials and camera moves. Bind the camera with `gpu.camera(shot)` to enable orbit and first-person controls.
+2. Optionally add [`interaction.js`](.agents/skills/windfilm/assets/interaction.js) for custom actions or [`interaction.json`](films/last-jump/interaction.json) to name shots and select their representative frames when paused.
+3. Run `python3 render.py movie <id> --web`. The engine discovers the new film automatically. See the [project layout](docs/repository-layout.md) and [web guide](web/README.md).
 
 To use the [WindFilm agent skill](.agents/skills/windfilm/SKILL.md), open the checkout in a compatible agent and try this prompt.
 
-> Use $windfilm to make an eight-second orbital flyby with a stereo score. Check a preview, then export and verify the 4K master and 1080p copy.
+> Use $windfilm to make an eight-second orbital flyby with a stereo score for the video. Add a button to brighten the planet’s dark side in the browser. Use one scene to generate a 4K master, a 1080p copy and an interactive HTML file. Verify the videos and test the camera and brightness controls in the browser.

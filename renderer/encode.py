@@ -2,6 +2,7 @@
 import hashlib
 import json
 import mmap
+from fractions import Fraction
 from pathlib import Path
 import struct
 import subprocess as sp
@@ -15,6 +16,12 @@ BT709 = ['-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt7
 COLOR = 'setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709'
 AVC = ['-c:v', 'libx264', '-crf', '14', '-preset', 'fast', '-g', '48']
 AAC = ['-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-ac', '2']
+NATIVE_HEVC = {
+    'darwin': ('hevc_videotoolbox',),
+    'win32': ('hevc_nvenc', 'hevc_qsv', 'hevc_amf'),
+    'linux': ('hevc_nvenc', 'hevc_qsv', 'hevc_vaapi', 'hevc_amf'),
+}
+ENCODERS = ('auto', 'libx265', *sorted(set().union(*NATIVE_HEVC.values())))
 
 
 def children(mp4, start, end, target):
@@ -61,6 +68,7 @@ def check_frames(path, frames):
         raise ValueError(f'{path} 视频不完整，应有 {frames} 帧')
     if any(stream.get(key) != 'bt709' for key in ('color_space', 'color_transfer', 'color_primaries')):
         raise ValueError(f'{path} 缺少 BT.709 色彩标记')
+    return stream
 
 
 def tracks(film, master):
@@ -89,9 +97,10 @@ def publish(film, temp, name):
     print(target, flush=True)
 
 
-def convert(fmt):
+def convert(fmt, upload=False):
+    tail = ',hwupload' if upload else ''
     return ['-vf', 'scale=in_range=full:out_color_matrix=bt709:out_range=tv:'
-            f'flags=bicubic+accurate_rnd+full_chroma_int,format={fmt},setsar=1,{COLOR}', *BT709]
+            f'flags=bicubic+accurate_rnd+full_chroma_int,format={fmt},setsar=1,{COLOR}{tail}', *BT709]
 
 
 def preview(film, size, samples):
@@ -102,20 +111,66 @@ def preview(film, size, samples):
         publish(film, dest, dest.name)
 
 
-def hevc(requested, deep):
-    encoders = sp.check_output(['ffmpeg', '-hide_banner', '-encoders'])
-    codec = requested
-    if codec == 'auto':
-        hardware = sys.platform == 'darwin' and b'hevc_videotoolbox' in encoders
-        codec = 'hevc_videotoolbox' if hardware else 'libx265'
-    if codec.encode() not in encoders:
-        raise RuntimeError(f'当前 FFmpeg 缺少 {codec} 编码器')
-    use_hw = codec == 'hevc_videotoolbox'
-    fmt = ('p010le' if use_hw else 'yuv420p10le') if deep else 'yuv420p'
-    quality = (['-b:v', '106M', '-maxrate', '150M'] if use_hw else
-               ['-crf', '15', '-preset', 'fast', '-x265-params', 'log-level=error'])
-    return (convert(fmt) + ['-an', '-c:v', codec, '-profile:v', 'main10' if deep else 'main',
-                            '-tag:v', 'hvc1', '-g', '48', '-video_track_timescale', '24000'] + quality)
+def hevc_options(codec, deep, device=None):
+    if codec == 'libx265':
+        fmt = 'yuv420p10le' if deep else 'yuv420p'
+        quality = ['-crf', '15', '-preset', 'fast', '-x265-params', 'log-level=error']
+    else:
+        fmt = 'p010le' if deep else 'nv12'
+        quality = ['-b:v', '106M', '-maxrate', '150M', '-bufsize', '212M']
+        quality += {'hevc_nvenc': ['-preset', 'p6', '-tune', 'hq'],
+                    'hevc_qsv': ['-preset', 'slow'],
+                    'hevc_amf': ['-quality', 'quality']}.get(codec, [])
+    setup = ['-vaapi_device', str(device)] if device else []
+    return (setup + convert(fmt, upload=bool(device)) +
+            ['-an', '-c:v', codec, '-profile:v', 'main10' if deep else 'main',
+             '-tag:v', 'hvc1', '-g', '48', '-video_track_timescale', '24000'] + quality)
+
+
+def test_encoder(settings, info):
+    # A compiled-in hardware encoder can still reject this driver, resolution or bit depth.
+    width, height, fps = info['width'], info['height'], info['fps']
+    pix = 'rgba64le' if info['deep'] else 'bgra'
+    source = f'color=black:s={width}x{height}:r={fps},format={pix}'
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / 'probe.mp4'
+        sp.run(FFMPEG + ['-f', 'lavfi', '-i', source, '-frames:v', '3', *settings, path],
+               check=True, stderr=sp.PIPE, timeout=45)
+        v = check_frames(path, 3)
+        if (v['codec_name'] != 'hevc' or (v['width'], v['height']) != (width, height)
+                or v['pix_fmt'] != ('yuv420p10le' if info['deep'] else 'yuv420p')
+                or Fraction(v['avg_frame_rate']) != fps):
+            raise ValueError('试编码的编码格式、画幅、位深或帧率不匹配')
+
+
+def hevc(requested, info):
+    output = sp.check_output(['ffmpeg', '-hide_banner', '-encoders'])
+    available = {fields[1].decode('ascii') for line in output.splitlines()
+                 if len(fields := line.split()) >= 2 and fields[0].startswith(b'V')}
+    candidates = (*NATIVE_HEVC.get(sys.platform, ()), 'libx265') if requested == 'auto' else (requested,)
+    errors = []
+    for codec in candidates:
+        if codec not in available:
+            continue
+        devices = [None]
+        if codec == 'hevc_vaapi':
+            devices = sorted(Path('/dev/dri').glob('renderD*'))
+            if not devices:
+                errors.append('hevc_vaapi 未找到 /dev/dri/renderD*')
+        for device in devices:
+            settings = hevc_options(codec, info['deep'], device)
+            try:
+                test_encoder(settings, info)
+            except (sp.CalledProcessError, sp.TimeoutExpired, ValueError) as exc:
+                detail = getattr(exc, 'stderr', None)
+                reason = detail.decode(errors='replace').strip()[:400] if detail else str(exc)
+                errors.append(f'{codec} {device or ""} {reason}')
+                print(f'{codec} 试编码失败，{reason}', file=sys.stderr)
+                continue
+            print(f'HEVC {codec} {device or ""}'.rstrip(), flush=True)
+            return settings
+    detail = '\n'.join(errors) or 'FFmpeg 未提供相应的编码器'
+    raise RuntimeError(f'无法使用 {", ".join(candidates)} 导出，{detail}')
 
 
 def fingerprint(film, samples, settings):
@@ -157,7 +212,7 @@ def digest(path):
 
 def master(film, args, temp):
     info = film.info
-    settings = hevc(args.encoder, info['deep'])
+    settings = hevc(args.encoder, info)
     key = fingerprint(film, args.samples, settings)
     cache = film.binary.parents[2] / 'reels' / film.source.name
     cache.mkdir(parents=True, exist_ok=True)

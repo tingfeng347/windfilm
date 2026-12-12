@@ -1,0 +1,30 @@
+{
+  "rate": 48000,
+  "samples": 1440000,
+  "cue_frames": {
+    "HUMAN_CALL": [
+      198,
+      211,
+      231
+    ],
+    "OCEAN_CALL": [
+      679,
+      692,
+      712
+    ]
+  },
+  "digital_silence_samples": [
+    480000,
+    632000
+  ],
+  "peak_dbfs": -2.485,
+  "stereo_correlation": 0.9859,
+  "rms_dbfs": [
+    -27.5,
+    -25.56,
+    -200.0,
+    -27.61,
+    -25.4,
+    -22.24
+  ]
+}

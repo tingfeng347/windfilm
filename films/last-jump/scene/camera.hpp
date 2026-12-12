@@ -1,7 +1,8 @@
+#include <numbers>
 // World units are 40 m.  The camera travels in the ship's inertial frame.
-using Q = simd_float4;
-V unit(V a){return simd_normalize(a);}
-V crossV(V a,V b){return simd_cross(a,b);}
+using Q = gpt3d::Vec4;
+V unit(V a){return gpt3d::normalized(a);}
+V crossV(V a,V b){return gpt3d::crossProduct(a,b);}
 float ease(float a,float b,float t){float x=std::clamp((t-a)/(b-a),0.f,1.f);return x*x*(3-2*x);}
 Q pack(V v,float w){return {v.x,v.y,v.z,w};}
 struct Shot{ Q eye, right, up, ahead, light, lx, ly, info, time; };
@@ -37,7 +38,7 @@ Shot camera(float t, int width, int height, float jx, float jy){
         shake=.0015f*ease(10.3f,12.f,t);
     }else if(t<23){
         float a=(t-15)/8;
-        float s=std::sin(float(M_PI)*a);
+        float s=std::sin(float(std::numbers::pi)*a);
         p={s*(22*std::sin(a*6.f+.72f)),15.5f+8*std::sin(7*a),136-33*s+32*ease(.57f,1.f,a)};
         dir=V{0,7-5*s,-19+37*s}-p;
         tilt=.025f+.17f*std::sin(a*7.85f);

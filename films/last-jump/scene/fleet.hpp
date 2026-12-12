@@ -1,7 +1,8 @@
+#include <numbers>
 // The waiting fleet. Tall split crescents, three nested spines, empty luminous hearts.
 void buildFleet(){
     auto profile=[](float t,int side,float stride) -> V {
-        float r=2.4f+stride+6.1f*powf(fmaxf(0,sinf(t*M_PI)),.78f)+3*(t-.5f);
+        float r=2.4f+stride+6.1f*powf(fmaxf(0,sinf(t*std::numbers::pi)),.78f)+3*(t-.5f);
         return {side*r,-17+t*36,(1-t)*7+7*cosf(4.2f*t)};
     };
     auto ribbon=[](V a,V b,float r,float q,int m,float f=1.f){
@@ -16,7 +17,7 @@ void buildFleet(){
     for(int i:{-1,1}){
         for(int s=0;s<15;s++){
             float a=s/15.f,b=(s+1)/15.f;
-            auto r=[](float t){return .03f+powf(fmaxf(0,sinf(M_PI*t)),1.75f)*3.16f;};
+            auto r=[](float t){return .03f+powf(fmaxf(0,sinf(std::numbers::pi*t)),1.75f)*3.16f;};
             V p=profile(a,i,0),q=profile(b,i,0);
             ribbon(p,q,r(a),r(b),s%3==0?20:21);
             if(s>1&&s<14)ribbon(p+V{-.3f*i,0,r(a)},q+V{-.3f*i,0,r(b)},.17f,.19f,22);

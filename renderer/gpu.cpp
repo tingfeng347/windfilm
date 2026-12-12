@@ -13,6 +13,18 @@ namespace windfilm {
 namespace {
 constexpr auto mode = wgpu::CallbackMode::WaitAnyOnly;
 
+constexpr wgpu::BackendType preferredBackend() {
+#if defined(__APPLE__)
+    return wgpu::BackendType::Metal;
+#elif defined(_WIN32)
+    return wgpu::BackendType::D3D12;
+#elif defined(__linux__)
+    return wgpu::BackendType::Vulkan;
+#else
+    return wgpu::BackendType::Undefined;
+#endif
+}
+
 uint32_t pixelSize(Format fmt) {
     switch (fmt) {
         case Format::RGBA16Float:
@@ -43,12 +55,24 @@ GPU::GPU() {
     settings.requiredFeatures = &feature;
     instance = wgpu::CreateInstance(&settings);
     if (!instance) throw std::runtime_error("Could not initialize WebGPU");
-    wgpu::Adapter adapter;
-    wait(instance.RequestAdapter(nullptr, mode, [&](wgpu::RequestAdapterStatus status,
-                wgpu::Adapter a, wgpu::StringView message) {
-        if (status == wgpu::RequestAdapterStatus::Success) adapter = a;
-        else std::cerr << std::string_view(message) << '\n';
-    }));
+    // An offline render can use a discrete GPU even when the display uses the integrated one.
+    auto request = [&](wgpu::BackendType backend) {
+        wgpu::RequestAdapterOptions options{};
+        options.backendType = backend;
+        options.powerPreference = wgpu::PowerPreference::HighPerformance;
+        wgpu::Adapter result;
+        wait(instance.RequestAdapter(&options, mode, [&](wgpu::RequestAdapterStatus status,
+                    wgpu::Adapter a, wgpu::StringView message) {
+            if (status == wgpu::RequestAdapterStatus::Success) result = a;
+            else std::cerr << std::string_view(message) << '\n';
+        }));
+        return result;
+    };
+    auto adapter = request(preferredBackend());
+    if (!adapter && preferredBackend() != wgpu::BackendType::Undefined) {
+        std::cerr << "Native backend unavailable, trying other WebGPU adapters\n";
+        adapter = request(wgpu::BackendType::Undefined);
+    }
     if (!adapter) throw std::runtime_error("No compatible WebGPU adapter");
     wgpu::AdapterInfo info{};
     adapter.GetInfo(&info);

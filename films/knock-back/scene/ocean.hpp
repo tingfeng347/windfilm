@@ -20,7 +20,8 @@ void photophore(){
         strand(54,6,arc,[&](float v){return (.00054f+.0005f*sinf(v*Pi))*(i%2?.39f:1.f);},FIBER,rnd(.27f,.94f));
         for(int j=0;j<27;j++){
             float d=(j+.34f)/27;
-            ball(arc(d),rnd(.00077f,.00155f),EMBER,7,rnd(.25f,1.f));
+            float radius=rnd(.00077f,.00155f);
+            ball(arc(d),radius,EMBER,7,rnd(.25f,1.f));
         }
         float a=u*T,rad=rnd(.122f,.207f);
         V c=bell(u,.54f);
@@ -28,25 +29,30 @@ void photophore(){
         float p=rnd(-1,1);
         auto barb=[&](float t){
             float b=a+.51f*sinf(6*t+p*3)*t;
-            return lerp(c,V{cosf(b)*rad+.129f*t,-l*t+.037f*sinf(4*t+p),sinf(b)*rad*.81f-.21f*t},t);
+            return mixLinear(c,V{cosf(b)*rad+.129f*t,-l*t+.037f*sinf(4*t+p),sinf(b)*rad*.81f-.21f*t},t);
         };
         strand(61,5,barb,[](float t){return .0015f*(1.04f-t);},FIBER,rnd(.16f,.54f));
-        for(int j=0;j<19;j++)ball(barb(rnd()),rnd(.00053f,.0014f),EMBER,6,rnd(.18f,.68f));
+        for(int j=0;j<19;j++){
+            V p=barb(rnd());
+            float radius=rnd(.00053f,.0014f);
+            ball(p,radius,EMBER,6,rnd(.18f,.68f));
+        }
     }
     for(int j=0;j<630;j++){
         V pt=randV();
         if(len(pt)>1)continue;
-        ball(pt*V{.071f,.05f,.052f},rnd(.00053f,.00189f),EMBER,7,rnd(.36f,1.47f));
+        float radius=rnd(.00053f,.00189f);
+        ball(pt*V{.071f,.05f,.052f},radius,EMBER,7,rnd(.36f,1.47f));
     }
 }
 V fin(float u,float v,float side,bool inner=false){
     // Radial combs stretch over a free, scalloped rear edge.
-    float w=v*(1.24f-.24f*v),z=lerp(8.1f,inner?64.f:96.f,w);
+    float w=v*(1.24f-.24f*v),z=mixLinear(8.1f,inner?64.f:96.f,w);
     float front=inner?9.f+73.f*v: -86.f+39.f*sinf(2.12f*v)+67.f*v*v+23.f*v;
-    float trailing=inner?lerp(119.f,84.f,v)+9.f*sinf(v*7):82.f-38.f*sinf(3.08f*v)+6.f*sinf(v*7.9f)-33.f*v;
+    float trailing=inner?mixLinear(119.f,84.f,v)+9.f*sinf(v*7):82.f-38.f*sinf(3.08f*v)+6.f*sinf(v*7.9f)-33.f*v;
     if(!inner)trailing+=6.1f*sinf(v*11.83f+.1f)*sinf(v*Pi)+2.4f*sinf(31*v)*sinf(v*Pi);
-    trailing=lerp(trailing,front,ease(.83f,1.f,v));
-    float x=lerp(front,trailing,u);
+    trailing=mixLinear(trailing,front,ease(.83f,1.f,v));
+    float x=mixLinear(front,trailing,u);
     z+=-5.5f*u+2.6f*sinf(8*u+3*v)*v+.87f*sinf(v*39+4*u)*u*u;
     float y=(inner?-39.f:-22.f)-8.f*v+8.34f*sinf(4.72f*v+u-.4f)
           -17.f*u*u-2.2f*cosf(29*v+1.9f*u)*u+.87f*sinf(11*u+19*v);
@@ -92,7 +98,8 @@ void creature(){
                 }
                 if(i%2)for(int j=0;j<23;j++){
                     float w=(j+rnd(.3f,.86f))/23;
-                    ball(arc(w),rnd(.074f,.271f),EMBER,7,rnd(.24f,1.f));
+                    float radius=rnd(.074f,.271f);
+                    ball(arc(w),radius,EMBER,7,rnd(.24f,1.f));
                 }
             }
             for(int j=0;j<5;j++){
@@ -146,13 +153,17 @@ void creature(){
                 for(float u:{.19f,.66f})strand(112,5,[&](float t){return ribbon(u,t);},
                     [](float t){return .176f*(1.12f-t);},FILAMENT,rnd(.38f,.92f));
             }else strand(120,5,tail,[&](float t){return r*(1.06f-t);},FILAMENT,rnd(.246f,1.12f));
-            if(i%3==0)for(int j=0;j<67;j++)ball(tail(j/67.f),rnd(.072f,.31f),EMBER,6,rnd(.36f,1.04f));
+            if(i%3==0)for(int j=0;j<67;j++){
+                float radius=rnd(.072f,.31f);
+                ball(tail(j/67.f),radius,EMBER,6,rnd(.36f,1.04f));
+            }
         }
     }
     // Pores grouped in luminous constellations, embedded within the skin.
     for(int i=0;i<1902;i++){
         float a=rnd(.01f,.49f),v=rnd(.06f,.95f);
-        ball(flank(a,v),rnd(.044f,.34f),EMBER,7,rnd(.18f,1.21f));
+        float radius=rnd(.044f,.34f);
+        ball(flank(a,v),radius,EMBER,7,rnd(.18f,1.21f));
     }
     for(int j=0;j<16;j++){
         float off=rnd(0,T);
@@ -171,6 +182,6 @@ void build(int take){
 }
 void pose(const Shot &s,Poses &b){
     float t=s.time.x;
-    b.f[lamp]=move(s.lure.xyz)*turn(Y,.96f*t)*turn(X,.219f*sinf(2*t)+.24f)*turn(Z,.197f*cosf(1.57f*t));
+    b.f[lamp]=move(s.lure.xyz())*turn(Y,.96f*t)*turn(X,.219f*sinf(2*t)+.24f)*turn(Z,.197f*cosf(1.57f*t));
 }
 }

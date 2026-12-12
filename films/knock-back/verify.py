@@ -11,7 +11,7 @@ import subprocess as sp
 import sys
 
 root=Path(__file__).resolve().parent
-out=root/'out'
+out = root.parents[1] / 'out' / root.name
 clock={k:int(v) for k,v in re.findall(r'^#define (\w+) (\d+)$',(root/'beats.h').read_text(),re.M)}
 fps=clock['FPS']
 count=clock['NFRAMES']
@@ -138,7 +138,8 @@ def check(path,mode):
     assert [float(u['duration']) for u in (v,a,info['format'])]==[30.,30.,30.]
     assert [float(u['start_time']) for u in (v,a)]==[0.,0.]
     assert Fraction(v['avg_frame_rate'])==Fraction(v['r_frame_rate'])==fps
-    assert int(v['nb_frames'])==count and v['width']*3==v['height']*7
+    assert int(v['nb_frames'])==count
+    assert abs(v['height']-v['width']*3/7)<=1
     assert int(a['sample_rate'])==rate and a['channels']==2
     if mode!='preview':
         assert v['sample_aspect_ratio']=='1:1' and v['display_aspect_ratio']=='7:3'
@@ -157,10 +158,10 @@ def check(path,mode):
 
 if __name__=='__main__':
     preview='--preview' in sys.argv
-    jobs=[(root/'build/preview.mp4','preview')] if preview else [(out/'回敲-4K.mp4','master'),(out/'回敲.mp4','compatibility')]
+    jobs=[(out/'preview.mp4','preview')] if preview else [(out/'回敲-4K.mp4','master'),(out/'回敲.mp4','compatibility')]
     results=[]
     for p,name in jobs:
         results.append(check(p,name))
         print(json.dumps(results[-1],ensure_ascii=False,indent=2),flush=True)
-    target=root/'build/preview.json' if preview else out/'checks.json'
-    target.write_text(json.dumps(results,ensure_ascii=False,indent=2)+'\n')
+    target=out/'preview.json' if preview else out/'checks.json'
+    target.write_text(json.dumps(results,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

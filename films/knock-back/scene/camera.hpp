@@ -58,7 +58,7 @@ inline Shot camera(float ft,int width,int height,float jx,float jy,float ax,floa
         at={.417f-.032f*follow+.177f*push+walk*.5f,.961f-.04f*lower-.352f*follow-.292f*push,.013f+.151f*follow+.026f*push};
         lens=.939f-.19f*follow-.142f*push;
         roll=-.016f+.032f*lower-.046f*follow;
-        V roi=lerp(V{walk+.1f,1.65f,.126f},V{.592f,.26f,.246f},ease(6.23f,8.24f,t));
+        V roi=mixLinear(V{walk+.1f,1.65f,.126f},V{.592f,.26f,.246f},ease(6.23f,8.24f,t));
         focus=dot(roi-eye,norm(at-eye));stopRadius=.0064f; defocus=.012f;
         shake=.00038f+hit*.00125f;near=.016f;
     }else if(take==BENEATH){

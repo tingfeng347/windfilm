@@ -27,6 +27,8 @@ windfilm/
 │   ├── knock-back/
 │   ├── last-jump/
 │   └── sunrise-mechanic/
+├── .agents/skills/windfilm/   # Agent 技能、动画和配乐示例
+├── assets/                    # 首页动图与矢量图标
 ├── tests/                     # 合成场景、接口测试和 Metal 对照
 ├── docs/
 └── .github/workflows/         # 三平台构建
@@ -65,7 +67,7 @@ python3 render.py build
 ctest --test-dir build/native -C Release --output-on-failure
 ```
 
-机器没有可用的图形设备时加 `-LE gpu`。这会跳过真实设备上的纹理、计算和帧输出测试。[GitHub Actions](../.github/workflows/check.yml) 在三种系统上编译所有影片并运行无需 GPU 的测试。Ubuntu 任务还安装 Mesa，逐片实际渲染一帧，并执行可用的动作检查。
+机器没有可用的图形设备时加 `-LE gpu`。这会跳过真实设备上的纹理、计算和帧输出测试。[GitHub Actions](../.github/workflows/check.yml) 在三种系统上编译所有影片并运行无需 GPU 的测试。Ubuntu 任务还会用 Mesa 逐片渲染一帧、执行动作检查，导出带配乐的 Transit 预览并解码，最后用三帧样片检查 HEVC 和 H.264 导出。
 
 离线使用本地安装的 Dawn 时，先把下面的示例路径换成 SDK 中包含 `DawnConfig.cmake` 的目录。Linux 的预编译包通常放在 `lib64/cmake/Dawn`。之后脚本会复用这份 CMake 缓存。
 
@@ -75,6 +77,15 @@ python3 render.py build before-rain
 ```
 
 默认的 SDK 版本和各系统的压缩包校验值在 [dawn.cmake](../renderer/dawn.cmake)。支持的图形后端见 [Dawn 平台说明](https://github.com/google/dawn/blob/main/docs/support.md)，集成方式见 [CMake 示例](https://dawn.googlesource.com/dawn/+/refs/heads/main/docs/quickstart-cmake.md)。
+
+## 选择编码器
+
+[导出模块](../renderer/encode.py)按平台选择候选项。自动模式逐个用影片的画幅、帧率和位深试编码三帧，检查 HEVC、BT.709 和像素格式，选用第一个通过的编码器。支持的命令行名称见 `python3 render.py movie --help`。手动指定时，试编码失败会直接报错。
+
+- macOS 优先使用 `hevc_videotoolbox`。
+- Windows 依次尝试 `hevc_nvenc`、`hevc_qsv`、`hevc_amf`。
+- Linux 依次尝试 `hevc_nvenc`、`hevc_qsv`、`hevc_vaapi`、`hevc_amf`。VAAPI 会逐个尝试 `/dev/dri/renderD*`，通过 [hwupload](https://ffmpeg.org/ffmpeg-codecs.html#VAAPI-encoders) 上传帧。
+- 自动模式下硬件试编码均未通过时，使用 `libx265`。预览和兼容版使用 `libx264`。
 
 ## 缓存和交付
 

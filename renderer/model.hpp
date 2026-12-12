@@ -3,7 +3,7 @@
 #include "mesh.hpp"
 #include <stdexcept>
 
-namespace gpt3d {
+namespace windfilm {
 // Finish the current procedural mesh and release its CPU copy before building another set.
 struct Model {
     Binding vertices;
@@ -40,4 +40,4 @@ struct Model {
     }
     Range range() const { return range(0,count); }
 };
-} // namespace gpt3d
+} // namespace windfilm

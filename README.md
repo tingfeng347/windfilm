@@ -1,4 +1,4 @@
-# gpt3d
+# WindFilm
 
 四部用代码拍摄的科幻短片。每部 30 秒，24 帧/秒。C++ 生成几何、骨骼和镜头轨迹，WGSL 绘制画面，FFmpeg 把渲染结果与混音、字幕合成。点封面可以查看分镜、制作说明和本片的源码。
 
@@ -61,5 +61,3 @@ python3 render.py verify knock-back
 ## 改一部片
 
 从 `films/<片名>/film.cpp` 开始。镜头、几何和动画在 `scene/`，材质和光学效果在 `shaders/`。四部片共用 [renderer/](renderer/) 和 [render.py](render.py)。[目录说明](docs/repository-layout.md)列出了最小影片示例、测试方法和原生 Metal 版本的复现入口。
-
-当前版本的[跟踪文件合计约 39.6 MiB](docs/repository-layout.md#缓存和交付)，包含源码、精选封面、字幕和混音。构建缓存、视频、可选分轨和下载的 SDK 都不会进入 Git。原始的四个独立 macOS 工程保留在 `metal-original` 标签中。

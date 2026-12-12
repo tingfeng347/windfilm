@@ -4,7 +4,7 @@
 #include <iostream>
 #include <stdexcept>
 
-using namespace gpt3d;
+using namespace windfilm;
 
 // Uniform linear light should pass through the nine-tap filter unchanged.
 // Deliberately exercise odd dimensions and padding in GPU -> CPU transfers.

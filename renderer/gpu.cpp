@@ -9,7 +9,7 @@
 #include <stdexcept>
 #include <string_view>
 
-namespace gpt3d {
+namespace windfilm {
 namespace {
 constexpr auto mode = wgpu::CallbackMode::WaitAnyOnly;
 
@@ -336,4 +336,4 @@ std::span<const uint8_t> GPU::read(const Texture& texture) {
     map(staging, bytes, stride, pixels);
     return pixels;
 }
-} // namespace gpt3d
+} // namespace windfilm

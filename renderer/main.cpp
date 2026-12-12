@@ -13,7 +13,7 @@
 #include <io.h>
 #endif
 
-namespace gpt3d {
+namespace windfilm {
 namespace {
 Job arguments(int argc, char** argv, const FilmInfo& info) {
     Job job{info.width, info.height, info.samples};
@@ -143,25 +143,25 @@ void Renderer::frames(const std::function<void(int)>& draw) {
         }
     }
 }
-} // namespace gpt3d
+} // namespace windfilm
 
 int main(int argc, char** argv) try {
-    auto info=gpt3d::describe();
+    auto info=windfilm::describe();
     if (argc==2 && std::string_view(argv[1])=="--info") {
-        gpt3d::printInfo(info);
+        windfilm::printInfo(info);
         return 0;
     }
     if (argc==2 && std::string_view(argv[1])=="--check" && info.check) {
-        gpt3d::GPU gpu;
+        windfilm::GPU gpu;
         info.check(gpu);
         return 0;
     }
-    auto job=gpt3d::arguments(argc,argv,info);
+    auto job=windfilm::arguments(argc,argv,info);
 #ifdef _WIN32
     if (_setmode(_fileno(stdout),_O_BINARY)==-1) throw std::runtime_error("Cannot set binary output");
 #endif
-    gpt3d::Renderer renderer(info,job);
-    gpt3d::render(renderer);
+    windfilm::Renderer renderer(info,job);
+    windfilm::render(renderer);
     return std::fflush(stdout)==0 ? 0 : 1;
 } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

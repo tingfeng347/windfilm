@@ -11,7 +11,7 @@
 #include <type_traits>
 #include <vector>
 
-namespace gpt3d {
+namespace windfilm {
 
 using Format = wgpu::TextureFormat;
 using Buffer = wgpu::Buffer;
@@ -120,4 +120,4 @@ private:
     void wait(wgpu::Future);
     void map(const Buffer& source, size_t bytes, size_t stride, std::span<uint8_t> dest);
 };
-} // namespace gpt3d
+} // namespace windfilm

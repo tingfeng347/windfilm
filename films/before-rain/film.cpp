@@ -4,7 +4,7 @@
 #include "scene/parasol.hpp"
 #include "scene/street.hpp"
 
-namespace gpt3d {
+namespace windfilm {
 namespace {
 struct Set {
     Model model;
@@ -118,4 +118,4 @@ void render(Renderer& r) {
         }
     });
 }
-} // namespace gpt3d
+} // namespace windfilm

@@ -1,8 +1,6 @@
 # 最后一次跃迁
 
-[播放 4K 版](out/最后一次跃迁-4K.mp4) · [播放 H.264 兼容版](out/最后一次跃迁.mp4) · [检查记录](out/checks.json)
-
-[![土星环前，长夜号正对刚刚形成的虫洞](out/cover.jpg)](out/最后一次跃迁.mp4)
+![土星环前，长夜号正对刚刚形成的虫洞](cover.jpg)
 
 全片 30 秒，24 帧/秒，画幅约 1.90∶1。4K 版为 4096 × 2160 HEVC，兼容版为 2048 × 1080 H.264。两版均使用 48 kHz 立体声，带可关闭的简体中文字幕。片名仅出现在封面和文件信息中。
 
@@ -19,25 +17,20 @@
 
 ## 工程
 
-- [摄影机和时间线](camera.hpp) 以飞船为参考系。每个单位代表 40 米，长夜号全长约 4 公里。所有镜头复用[同一套船体几何](ship.hpp)与[材质](surface.metal)。[舰阵](fleet.hpp) 由两翼、每翼 42 排、每排 38 艘组成，共 3,192 艘，画面内可见数量随视角而变。
-- [渲染程序](main.mm) 使用 macOS Metal。阴影由一张直射光深度图与十二个固定方向的环境遮挡采样组成。每帧默认积累 8 个时空样本，再做[辉光与色调映射](optics.metal)。
-- [星球和光环](planets.metal) 根据射线与球面、环面的交点绘制，环影与环带共用同一套密度参数。[星空与虫洞](cosmos.metal) 采用程序化星图、径向透镜映射和多层曲面。引力透镜和空间折叠采用艺术化近似。
+- [摄影机和时间线](scene/camera.hpp) 以飞船为参考系。每个单位代表 40 米，长夜号全长约 4 公里。所有镜头复用[同一套船体几何](scene/ship.hpp)与[材质](shaders/surface.wgsl)。[舰阵](scene/fleet.hpp) 由两翼、每翼 42 排、每排 38 艘组成，共 3,192 艘，画面内可见数量随视角而变。
+- [渲染程序](film.cpp) 通过 WebGPU 离屏绘制。阴影由一张直射光深度图与十二个固定方向的环境遮挡采样组成。每帧默认积累 8 个时空样本，再做[辉光与色调映射](shaders/optics.wgsl)。
+- [星球和光环](shaders/planets.wgsl) 根据射线与球面、环面的交点绘制，环影与环带共用同一套密度参数。[星空与虫洞](shaders/cosmos.wgsl) 采用程序化星图、径向透镜映射和多层曲面。引力透镜和空间折叠采用艺术化近似。
 - [声音工程](audio/README.md) 附合成配乐、音效、Kokoro 中文合成男声、对白干声及重建方法。[字幕文件](zh.srt) 保留原句。片中的星空、行星与舰体均由本工程生成。
 
 ## 重建
 
-在本目录下执行。渲染使用 Apple Silicon Mac、命令行开发工具和含 VideoToolbox、libx264 的 FFmpeg。检查使用 Python 3 标准库。工程自带混音，重渲染画面无需下载语音模型或安装前端依赖。
+在[仓库根目录](../../README.md)执行，结果写入 `out/last-jump/`。工程自带[混音母带](audio/mix.wav)。
 
 ```sh
-make movie
-make cover
-make verify
-```
-
-要查看个别帧，可按 0 起始的帧号执行以下命令，结果写入 `build/`。
-
-```sh
-W=2048 SAMPLES=8 ./still.sh 30 100 200 272 430 610 705
+python3 render.py still last-jump 35 227 437 700 --width 1024 --samples 2
+python3 render.py movie last-jump --preview
+python3 render.py movie last-jump
+python3 render.py verify last-jump
 ```
 
 [检查脚本](verify.py) 解码两版全部视频帧，检查画幅、帧数、帧率、音画长度、字幕、黑场和静音。检查记录中六段 RMS 依次取自 0–5、5–10、10–15、15–23、23.04–27.25、27.4–29.5 秒。静音读数下限设为 −180 dBFS。原始混音从 23.000 到 27.300 秒逐样本为零，AAC 检查在两端留出编码窗口。

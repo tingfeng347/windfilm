@@ -84,10 +84,11 @@ void render(Renderer& r) {
             s.time.w=n;
             Poses p{};
             pose(s,p);
-            auto shot=gpu.uniform(s);
+            auto shot=gpu.camera(s);
             auto poses=gpu.storage(2,&p);
             if (j==0 || (stage!=TOWN && stage!=ARK && j%3==0))
-                gpu.pass({},shadow).draw({"shadow","",Depth::Less},{shot,model.vertices,poses},model.range());
+                gpu.pass({},shadow).draw({"shadow","",Depth::Less},
+                                         {r.job.web ? gpu.uniform(s) : shot,model.vertices,poses},model.range());
             {
                 auto pass=gpu.pass(r.color,r.depth);
                 pass.screen("drawSky",{shot,gpu.repeat,image(0,noise)});

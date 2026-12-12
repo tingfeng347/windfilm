@@ -1,0 +1,12 @@
+{
+  "shots": [
+    {"frame": 0, "title": "掠过舰体"},
+    {"frame": 78, "title": "土星轨道"},
+    {"frame": 120, "title": "引力之门", "still": 156},
+    {"frame": 240, "title": "点火加速"},
+    {"frame": 360, "title": "穿越虫洞"},
+    {"frame": 552, "title": "三星系"},
+    {"frame": 648, "title": "舰阵"}
+  ],
+  "explore": {"frame": 156, "title": "自由驾驶"}
+}

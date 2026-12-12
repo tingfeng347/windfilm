@@ -17,6 +17,11 @@
   <a href=".agents/skills/windfilm/SKILL.md"><img src="https://img.shields.io/badge/Agent%20Skill-windfilm-8659c9?style=flat" alt="Agent Skill · WindFilm"></a>
 </p>
 
+<p align="center">
+  <a href="https://tingfeng347.github.io/windfilm/WindFilm.webm"><strong>▶ Watch the WindFilm reel</strong></a>
+  · 16 seconds · <a href="https://raw.githubusercontent.com/tingfeng347/windfilm/main/assets/WindFilm.webm">Download WebM (4.73 MB)</a>
+</p>
+
 <table>
   <tr>
     <td width="50%" valign="top">

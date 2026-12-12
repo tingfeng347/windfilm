@@ -81,14 +81,16 @@ def master(stems=False):
 
 if __name__=='__main__':
     options=argparse.ArgumentParser(description=__doc__)
-    options.add_argument('--cached',action='store_true',help='reuse premixes in build/sound')
+    source=options.add_mutually_exclusive_group()
+    source.add_argument('--cached',action='store_true',help='reuse cached premixes')
+    source.add_argument('--synth-piano',action='store_true',help='use the physical piano model alone')
     options.add_argument('--stems',action='store_true',help='export music, effects and voice separately')
     args=options.parse_args()
     if not args.cached:
         from score import compose
         from foley import record
         from radio import radio
-        compose()
+        compose(synth_piano=args.synth_piano)
         record()
         radio()
     master(args.stems)

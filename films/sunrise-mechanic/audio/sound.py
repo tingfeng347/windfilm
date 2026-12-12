@@ -7,7 +7,7 @@ import soundfile as sf
 from scipy import signal as dsp
 
 ROOT = Path(__file__).resolve().parent
-WORK = ROOT.parent / "build" / "sound"
+WORK = ROOT.parents[2] / "build" / ROOT.parent.name / "sound"
 SR = 48000
 DURATION = 30
 N = SR * DURATION

@@ -32,7 +32,7 @@ def take(i):
     x=np.concatenate(buffers)
     active=np.flatnonzero(abs(x)>np.max(abs(x))*.012)
     x=x[max(0,active[0]-int(.09*sr)):active[-1]+int(.16*sr)]
-    folder=here.parent/"build"/"takes"
+    folder=here.parents[2]/"build"/here.parent.name/"takes"
     folder.mkdir(exist_ok=True,parents=True)
     print(i, line, round(len(x)/sr,3),flush=True)
     sf.write(folder/f"{i}.wav",x,sr,subtype="PCM_24")

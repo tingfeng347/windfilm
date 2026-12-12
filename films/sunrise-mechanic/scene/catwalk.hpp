@@ -14,7 +14,7 @@ void rail(V a,V b,int count,float height=.99f){
     rod(a+up*.5f,b+up*.5f,.018f,IRON,9);
     beam(a+Y*.076f,b+Y*.076f,.05f,STRIPE,Y,.147f);
     for(int j=0;j<=count;j++){
-        V p=lerp(a,b,float(j)/count);
+        V p=mixLinear(a,b,float(j)/count);
         rod(p,p+up,.031f,CHIP,10);
         disc(p+up*.53f,Y,.034f,.162f,WARNING,10);
         disc(p+Y*.038f,Y,.079f,.088f,IRON,10);
@@ -75,7 +75,7 @@ void deck(){
     // The gap at the lift landing has a breakaway chain below the eyeline.
     for(int i=0;i<37;i++){
         float v=float(i)/36;
-        V c=V{lerp(-1.66f,1.53f,v),.52f-.318f*4*v*(1-v),front};
+        V c=V{mixLinear(-1.66f,1.53f,v),.52f-.318f*4*v*(1-v),front};
         torus(c,i%2?Y:Z,.052f,.0075f,BRASS,12,5);
     }
     for(int j=0;j<2;j++){
@@ -84,7 +84,7 @@ void deck(){
         beam(a,b,.248f,IRON,Z,.138f);
         beam(a-Y*.18f,b-Y*.18f,.13f,RUST,Z,.07f);
         for(int i=1;i<=5;i++){
-            V p=lerp(a,b,float(i)/6);
+            V p=mixLinear(a,b,float(i)/6);
             rod(p,V{p.x,-.24f,p.z},.051f,STEEL,8);
             beam(p,V{p.x+1.16f,-.35f,p.z},.115f,IRON,Z,.084f);
         }
@@ -124,7 +124,7 @@ void lamp(){
     rod(stem,stem+Y*3.196f,.056f,STEEL,18);
     for(float h:{.073f,.84f,1.985f,2.84f,3.13f})flange(stem+Y*h,Y,.064f,BRASS);
     V a=stem+Y*3.186f,b=bulb+Y*.413f;
-    rod(a,b,.049f,IRON,16);rod(a-Y*.433f,lerp(a,b,.58f),.024f,STEEL);
+    rod(a,b,.049f,IRON,16);rod(a-Y*.433f,mixLinear(a,b,.58f),.024f,STEEL);
     cord(a,a-Y*.583f,b-Y*.376f,b,.013f,WIRE);
     rod(b,bulb,.058f,BRASS,16);
     disc(b,Y,.077f,.066f,STEEL,20);

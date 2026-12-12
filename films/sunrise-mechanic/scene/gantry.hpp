@@ -36,7 +36,7 @@ void support(){
         for(int i=0;i<7;i++){
             V a=V{4.47f+i*.91f,-.352f,k*1.19f};
             V b=V{48,26,k*6.24f};
-            cord(a,lerp(a,b,.3f)-Y*.55f,lerp(a,b,.7f)-Y*.55f,b,i%2?.055f:.125f,IRON,22,6);
+            cord(a,mixLinear(a,b,.3f)-Y*.55f,mixLinear(a,b,.7f)-Y*.55f,b,i%2?.055f:.125f,IRON,22,6);
         }
     }
     V main=V{53,0,0};

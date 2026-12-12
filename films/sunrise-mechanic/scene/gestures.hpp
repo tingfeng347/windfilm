@@ -16,8 +16,8 @@ Frame key(float t){
     Frame target=door(t)*move(lock)*turn(Z,wrenchAngle(t));
     if(t<=13.485f)return inHand;
     if(t>=14.5f)return target;
-    V pos=lerp(inHand.o,lock,u)+V{-.019f,.089f,.063f}*sinf(u*Pi)+Z*.099f*(ease(14.10f,14.213f,t)-ease(14.216f,14.483f,t));
-    return move(pos)*turn(X,-Pi*.5f*(1-r))*turn(Z,lerp(Pi-.033f,wrenchAngle(t),r));
+    V pos=mixLinear(inHand.o,lock,u)+V{-.019f,.089f,.063f}*sinf(u*Pi)+Z*.099f*(ease(14.10f,14.213f,t)-ease(14.216f,14.483f,t));
+    return move(pos)*turn(X,-Pi*.5f*(1-r))*turn(Z,mixLinear(Pi-.033f,wrenchAngle(t),r));
 }
 Frame old(float t){
     float a=ease(16.191f,16.489f,t),u=ease(16.366f,16.954f,t),v=ease(16.565f,17.18f,t);
@@ -72,11 +72,35 @@ void hand(int s){
 Frame clasp(V p,V x,V up){
     x=norm(x);V y=axial(up,x);return {x,y,cross(x,y),p};
 }
-Frame tween(Frame a,Frame b,float t){
-    if(t<=0)return a;if(t>=1)return b;
-    simd_float3x3 A={a.x,a.y,a.z},B={b.x,b.y,b.z};
-    auto q=simd_slerp(simd_quaternion(A),simd_quaternion(B),t);
-    return Frame{simd_act(q,X),simd_act(q,Y),simd_act(q,Z),lerp(a.o,b.o,t)};
+// Use the largest quaternion component to avoid division by a near-zero trace.
+Q orientation(Frame f) {
+    V a=f.x, b=f.y, c=f.z;
+    float trace=a.x+b.y+c.z;
+    if (trace>0) return gpt3d::normalized(Q{b.z-c.y,c.x-a.z,a.y-b.x,1+trace});
+    if (a.x>b.y && a.x>c.z)
+        return gpt3d::normalized(Q{1+a.x-b.y-c.z,b.x+a.y,c.x+a.z,b.z-c.y});
+    if (b.y>c.z)
+        return gpt3d::normalized(Q{b.x+a.y,1+b.y-a.x-c.z,c.y+b.z,c.x-a.z});
+    return gpt3d::normalized(Q{c.x+a.z,c.y+b.z,1+c.z-a.x-b.y,a.y-b.x});
+}
+
+Frame tween(Frame a,Frame b,float t) {
+    if (t<=0) return a;
+    if (t>=1) return b;
+    Q p=orientation(a), r=orientation(b);
+    float d=gpt3d::inner(p,r);
+    if (d<0) { r=-r; d=-d; }
+    Q q;
+    if (d>.9995f) q=gpt3d::normalized(p*(1-t)+r*t);
+    else {
+        float theta=acosf(d);
+        q=(p*sinf((1-t)*theta)+r*sinf(t*theta))/sinf(theta);
+    }
+    auto rotate=[&](V v) {
+        V u=q.xyz();
+        return v+2*cross(u,cross(u,v)+v*q.w);
+    };
+    return {rotate(X),rotate(Y),rotate(Z),mixLinear(a.o,b.o,t)};
 }
 void glove(int s,Frame G,float closed,Poses &p){
     p[palmId(s)]=G;

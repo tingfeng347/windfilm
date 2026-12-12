@@ -22,6 +22,9 @@ struct Job {
     bool master = false;
     bool deep = false;
     std::vector<int> frames;
+    bool interactive = false;
+    bool web = false;
+    int explore = -1;
 };
 
 // A sample specifies a shutter offset, a subpixel shift and an aperture point.
@@ -42,6 +45,7 @@ public:
     void frames(const std::function<void(int)>& draw);
     void accumulate(const Binding& shot, Bindings extra);
     bool focus = false;
+    bool interactive = false;
 private:
     Texture layers[2], focused, bloom, output;
     Binding lastShot;

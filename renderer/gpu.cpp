@@ -3,13 +3,18 @@
 #include <bit>
 #include <cstdlib>
 #include <cstring>
-#include <fstream>
 #include <iostream>
-#include <random>
 #include <stdexcept>
 #include <string_view>
 
 namespace windfilm {
+Pass::~Pass() { pass.End(); }
+
+Binding GPU::bindBuffer(uint32_t slot, Data kind, const void* data, size_t bytes) {
+    auto usage = kind == Data::Storage ? wgpu::BufferUsage::Storage : wgpu::BufferUsage::Uniform;
+    return nativeBuffer(slot, usage, data, bytes);
+}
+
 namespace {
 constexpr auto mode = wgpu::CallbackMode::WaitAnyOnly;
 
@@ -34,12 +39,6 @@ uint32_t pixelSize(Format fmt) {
         case Format::R8Unorm: return 1;
         default: throw std::invalid_argument("No transfer layout for this texture format");
     }
-}
-
-std::string loadText(const std::filesystem::path& path) {
-    std::ifstream input(path);
-    if (!input) throw std::runtime_error("Cannot read shader " + path.string());
-    return std::string(std::istreambuf_iterator<char>(input), {}) + "\n";
 }
 } // namespace
 
@@ -114,12 +113,6 @@ GPU::GPU() {
     commands = device.CreateCommandEncoder();
 }
 
-void GPU::load(const std::filesystem::path& directory, std::initializer_list<std::string> files,
-               std::string source) {
-    for (const auto& file : files) source += loadText(directory / (file + ".wgsl"));
-    loadSource(source + loadText("renderer/shaders/output.wgsl"));
-}
-
 void GPU::loadSource(const std::string& filmSource) {
     const auto text = loadText("renderer/shaders/common.wgsl") + filmSource;
     wgpu::ShaderSourceWGSL code{};
@@ -151,15 +144,6 @@ void GPU::upload(const Texture& t, const void* data, size_t bytes) {
     device.GetQueue().WriteTexture(&to, data, bytes, &layout, &size);
 }
 
-Texture GPU::noise(uint32_t seed) {
-    auto result = texture(512, 512, Format::RGBA8Unorm);
-    std::mt19937 generator(seed);
-    std::vector<uint32_t> values(512*512);
-    for (auto& value : values) value = generator();
-    upload(result, values.data(), values.size()*sizeof(uint32_t));
-    return result;
-}
-
 Target::Target(const Texture& texture, uint32_t mip, uint32_t layer) : format(texture.GetFormat()) {
     wgpu::TextureViewDescriptor d{};
     d.dimension = wgpu::TextureViewDimension::e2D;
@@ -169,16 +153,6 @@ Target::Target(const Texture& texture, uint32_t mip, uint32_t layer) : format(te
     d.arrayLayerCount = 1;
     view = texture.CreateView(&d);
 }
-
-Binding sampled(uint32_t slot, const Texture& texture) {
-    Binding b{};
-    b.binding = slot;
-    b.textureView = texture.CreateView();
-    return b;
-}
-
-Binding image(uint32_t index, const Texture& texture) { return sampled(8 + index, texture); }
-Binding depthMap(uint32_t index, const Texture& texture) { return sampled(20 + index, texture); }
 
 Buffer GPU::buffer(wgpu::BufferUsage usage, const void* data, size_t size) {
     wgpu::BufferDescriptor d{};
@@ -195,7 +169,7 @@ Buffer GPU::buffer(wgpu::BufferUsage usage, const void* data, size_t size) {
     return result;
 }
 
-Binding GPU::bindBuffer(uint32_t slot, wgpu::BufferUsage usage, const void* data, size_t size) {
+Binding GPU::nativeBuffer(uint32_t slot, wgpu::BufferUsage usage, const void* data, size_t size) {
     Binding b{};
     b.binding = slot;
     b.buffer = buffer(usage, data, size);
@@ -286,16 +260,6 @@ void Pass::drawBound(const Pipeline& spec, std::span<const Binding> inputs, cons
     }
 }
 
-void GPU::mipmaps(const Texture& texture, const Texture& bloomSource) {
-    // Separate views prevent sampling the level that is currently being written.
-    for (uint32_t level = bloomSource ? 0 : 1; level < texture.GetMipLevelCount(); ++level) {
-        Binding input{};
-        input.binding = 8;
-        input.textureView = level ? Target(texture, level - 1).view : bloomSource.CreateView();
-        pass(Target(texture, level)).screen(bloomSource ? "downsample" : "mipmap", {clamp, input});
-    }
-}
-
 void GPU::compute(const std::string& kernel, Bindings inputs, uint32_t outputSlot,
                   std::span<float> output, uint32_t groupsX, uint32_t groupsY) {
     if (!groupsX || !groupsY || output.empty()) throw std::invalid_argument("Empty compute pass");
@@ -304,7 +268,7 @@ void GPU::compute(const std::string& kernel, Bindings inputs, uint32_t outputSlo
     desc.compute.entryPoint = kernel.c_str();
     auto pipeline = device.CreateComputePipeline(&desc);
     auto bytes = output.size_bytes();
-    auto result = bindBuffer(outputSlot,wgpu::BufferUsage::Storage | wgpu::BufferUsage::CopySrc,
+    auto result = nativeBuffer(outputSlot,wgpu::BufferUsage::Storage | wgpu::BufferUsage::CopySrc,
                              nullptr,bytes);
     std::vector<Binding> bindings(inputs);
     bindings.push_back(result);

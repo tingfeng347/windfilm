@@ -1,4 +1,5 @@
 #include "film.hpp"
+#include "vec.hpp"
 
 // Copy to films/<new-id>/film.cpp. The camera flies past a backlit planet in 8 seconds.
 namespace windfilm {
@@ -8,7 +9,10 @@ FilmInfo describe() {
 
 void render(Renderer& r) {
     r.gpu.load({}, {}, R"WGSL(
-struct Shot { time: f32, sampleIndex: f32, jitter: vec2f, size: vec2f, pad: vec2f }
+struct Shot {
+    eye: vec4f, right: vec4f, up: vec4f, ahead: vec4f,
+    time: f32, sampleIndex: f32, jitter: vec2f, size: vec2f, light: f32
+}
 @group(0) @binding(0) var<uniform> shot: Shot;
 
 fn hash(v: vec2f) -> f32 {
@@ -24,15 +28,9 @@ fn noise(p: vec2f) -> f32 {
                mix(hash(cell+vec2f(0,1)),hash(cell+1.),t.x),t.y);
 }
 
-fn eye() -> vec3f {
-    return mix(vec3f(-1.24,.42,4.55),vec3f(1.32,.74,3.35),shot.time);
-}
-
 fn ray(pixel: vec2f) -> vec3f {
-    let p = (pixel + shot.jitter - .5*shot.size) / shot.size.y;
-    let forward = normalize(vec3f(.40,0,0) - eye());
-    let right = normalize(cross(forward,vec3f(0,1,0)));
-    return normalize(1.33*forward + p.x*right - p.y*cross(right,forward));
+    let plane = (pixel + shot.jitter - .5*shot.size) * (2.*shot.eye.w/shot.size.x);
+    return normalize(shot.ahead.xyz + plane.x*shot.right.xyz - plane.y*shot.up.xyz);
 }
 
 const sun = normalize(vec3f(.315,.081,-.946));
@@ -52,7 +50,7 @@ struct Surface {
 }
 
 @fragment fn world(@builtin(position) f: vec4f) -> Surface {
-    let o = eye();
+    let o = shot.eye.xyz;
     let d = ray(f.xy);
     let b = dot(o,d);
     let disc = b*b-dot(o,o)+1.;
@@ -88,7 +86,7 @@ struct Surface {
     let xy = vec2u(f.xy);
     var c = textureLoad(tex0,xy,0).rgb;
     // Intersect the equatorial plane. The depth from world hides the far side.
-    let o = eye();
+    let o = shot.eye.xyz;
     let d = ray(f.xy);
     let t = -dot(o,polar)/min(-.00001,dot(d,polar));
     let p = o+t*d;
@@ -109,15 +107,27 @@ fn toneMap(f: vec4f) -> vec4f {
     let uv = f.xy/shot.size;
     let color = textureSample(tex0,linearClamp,uv).rgb;
     let glow = .055*sampleGlow(2,uv).rgb+.12*sampleGlow(5,uv).rgb;
-    return vec4f(film((color+glow)*(1.-.95*dot(uv-.5,uv-.5))),1);
+    return vec4f(film((color+glow)*(1.-.95*dot(uv-.5,uv-.5))*shot.light),1);
 }
 )WGSL");
-    struct Shot { float time, index, x, y, width, height, pad0, pad1; };
+    struct Shot {
+        Vec4 eye, right, up, ahead;
+        float time, index, jitterX, jitterY, width, height, light, padding;
+    };
     r.frames([&](int frame) {
         for (int i = 0; i < r.job.samples; ++i) {
             auto s = cameraSample(i, r.job.samples);
             float t = (frame + .5f + .5f*s.dt) / r.info.frames;
-            auto shot = r.gpu.uniform(Shot{t, float(i), s.x, s.y, float(r.width), float(r.height), 0, 0});
+            auto origin = Vec3{-1.24f,.42f,4.55f} + Vec3{2.56f,.32f,-1.2f}*t;
+            auto target = Vec3{.40f,0,0} - origin;
+            auto forward = normalized(target);
+            auto right = normalized(crossProduct(forward, Vec3{0,1,0}));
+            auto pack = [](Vec3 vector, float value) { return Vec4{vector.x,vector.y,vector.z,value}; };
+            float aspect = float(r.height)/r.width;
+            auto shot = r.gpu.camera(Shot{
+                pack(origin,.5f/(1.33f*aspect)), pack(right,aspect),
+                pack(crossProduct(right,forward),0), pack(forward,length(target)),
+                t, float(i), s.x, s.y, float(r.width), float(r.height), 1, 0});
             r.gpu.pass(r.color, r.depth).screen("world", {shot}, Depth::Write);
             r.accumulate(shot, {});
         }

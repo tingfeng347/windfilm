@@ -5,8 +5,8 @@
 <p align="center">中文 · <a href="README.en.md">English</a></p>
 
 <p align="center"><strong>WindFilm</strong><br>
-  一款专为程序化动画短片设计的轻量级 3D 渲染引擎。<br>
-  用 C++20 构建场景、驱动角色和编排镜头，用原生 WebGPU 与 WGSL 逐帧渲染，支持 4K 10 位视频输出。</p>
+  用同一份 3D 场景生成 <strong>4K 视频</strong>和<strong>可交互的 3D 网页</strong>。<br>
+  用 C++20 编排场景、动画和镜头，用 WGSL 编写材质。WindFilm 负责离线渲染和浏览器中的实时绘制。</p>
 
 <p align="center">
   <a href="https://github.com/tingfeng347/windfilm/actions/workflows/check.yml"><img src="https://github.com/tingfeng347/windfilm/actions/workflows/check.yml/badge.svg?branch=main" alt="Build and test"></a>
@@ -22,34 +22,66 @@
   · 16 秒 · <a href="https://raw.githubusercontent.com/tingfeng347/windfilm/42442ae90f3a0b2486d347892de134927449b69f/assets/WindFilm.webm">下载 WebM (4.73 MB)</a>
 </p>
 
+<p align="center">
+  <strong>3D 交互演示</strong> · 从下方四部影片中任选一部，或试试 <a href="assets/transit.html">Transit 入门示例（91 KB）</a>。<br>
+  在 GitHub 文件页下载原始 HTML，用支持 WebGPU 的浏览器打开。克隆仓库后也可直接打开，无需安装引擎。
+</p>
+
 <table>
   <tr>
     <td width="50%" valign="top">
       <a href="films/last-jump/"><strong>最后一次跃迁</strong></a><br>
       <a href="films/last-jump/"><img src="films/last-jump/cover.jpg" width="100%" alt="最后一次跃迁"></a><br>
-      穿过虫洞后，有人在等他们。
+      穿过虫洞后，有人在等他们。<br>
+      <a href="assets/last-jump.html"><strong>交互演示 HTML</strong> · 6.8 MB</a>
     </td>
     <td width="50%" valign="top">
       <a href="films/sunrise-mechanic/"><strong>日出维修员</strong></a><br>
       <a href="films/sunrise-mechanic/"><img src="films/sunrise-mechanic/cover.jpg" width="100%" alt="日出维修员"></a><br>
-      太阳闪了两下，灭了。老人拿起扳手。
+      太阳闪了两下，灭了。老人拿起扳手。<br>
+      <a href="assets/sunrise-mechanic.html"><strong>交互演示 HTML</strong> · 45 MB</a>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <a href="films/before-rain/"><strong>雨停之前</strong></a><br>
       <a href="films/before-rain/"><img src="assets/before-rain.jpg" width="100%" alt="雨停之前"></a><br>
-      水珠悬在伞沿，整座城市的雨开始向上落。
+      水珠悬在伞沿，整座城市的雨开始向上落。<br>
+      <a href="assets/before-rain.html"><strong>交互演示 HTML</strong> · 26.4 MB</a>
     </td>
     <td width="50%" valign="top">
       <a href="films/knock-back/"><strong>回敲</strong></a><br>
       <a href="films/knock-back/"><img src="assets/knock-back.jpg" width="100%" alt="回敲"></a><br>
-      宇航员敲了三下冰面，屏住呼吸。
+      宇航员敲了三下冰面，屏住呼吸。<br>
+      <a href="assets/knock-back.html"><strong>交互演示 HTML</strong> · 83.7 MB</a>
     </td>
   </tr>
 </table>
 
-## 引擎如何渲染一帧
+## 用同一份场景生成视频和网页
+
+在仓库根目录执行下面的命令，Windows 可将 `python3` 换成 `py -3`。
+
+```sh
+python3 render.py movie last-jump --web
+```
+
+引擎读取同一份[场景和动画](films/last-jump/film.cpp)与[着色器](films/last-jump/shaders/)，在 `out/last-jump/` 中生成两种输出。
+
+| 输出 | 文件 | 渲染方式 |
+| --- | --- | --- |
+| 视频 | `最后一次跃迁-4K.mp4`、`最后一次跃迁.mp4` | [原生渲染器](renderer/main.cpp)累积多个快门样本，再[编码](renderer/encode.py)为 4K HEVC 和 1080p H.264。 |
+| 交互网页 | `web/index.html` | [网页后端](web/export.cpp)记录绘制指令和资源，[WebGPU 运行时](web/runtime.js)按当前视角实时绘制。单个 HTML 包含整部片的可见镜头。 |
+
+在[《最后一次跃迁》演示](assets/last-jump.html)里，按 **空格** 暂停，选择「引力之门」，拖动鼠标绕到飞船另一侧。再按空格继续播放，仍然可以移动视角。
+
+- **自由探索**　按 **F** 切换第一人称，拖动转头，**WASD** 移动，**Q / E** 升降。触屏支持单指环视、双指平移和缩放。
+- **自由驾驶**　在视角菜单选择「自由驾驶」，用 **W / S** 推进或倒车，**A / D** 转向，按空格启动跃迁。这是该片的[自定义交互](films/last-jump/interaction.js)。
+- **画质**　默认 2K，点左上角可切至 4K。网页每帧只采样快门中点，暂停拖动后松手，画面保持在最后的视角。音轨和字幕保留在视频中。
+
+只需网页时，`python3 render.py web last-jump` 导出单片，`python3 render.py web` 生成可切换全部影片的 `out/web/index.html`。详见[网页导出与交互接口](web/README.md)。
+
+## 引擎如何渲染一帧视频
 
 每部短片都从 `film.cpp` 开始。影片定义场景、动作和镜头，引擎负责[相机采样与曝光累积](renderer/main.cpp)、[GPU 渲染管线](renderer/gpu.cpp)和[视频编码](renderer/encode.py)。同一套代码通过 Dawn 在 macOS、Windows 和 Linux 上分别优先使用 Metal、D3D12 和 Vulkan。
 
@@ -64,8 +96,6 @@
 
 ## 先看一帧
 
-在仓库根目录执行。Windows 可将 `python3` 换成 `py -3`。
-
 ```sh
 python3 render.py list
 python3 render.py still before-rain 227 --width 1024 --samples 2
@@ -76,13 +106,13 @@ python3 render.py still before-rain 227 --width 1024 --samples 2
 ## 输出整片
 
 ```sh
-python3 render.py movie last-jump --preview --width 448 --samples 1
+python3 render.py movie last-jump --preview --width 448 --samples 1 --web
 python3 render.py verify last-jump --preview
 python3 render.py movie last-jump --resume
 python3 render.py verify last-jump
 ```
 
-前两条命令生成并检查全片预览，后两条导出并检查 4K HEVC 母版和 1080p H.264 兼容版。三个视频都在 `out/last-jump/`。
+第一条命令同时生成全片预览和交互网页，`--width 448` 只影响预览视频。第二条检查预览视频，后两条导出并检查正式成片。三个视频都在 `out/last-jump/`。
 
 - `--resume` 复用校验通过的片段。省略 `--samples` 可保留各镜头的采样设置。
 - `--compat` 从已有母版重新生成 1080p 兼容版。
@@ -90,7 +120,7 @@ python3 render.py verify last-jump
 
 ## 运行环境
 
-准备 Python 3.9+、CMake 3.22+、支持 C++20 的编译器、带 libx264 的 FFmpeg 和 ffprobe。首次构建会查找本机的 [Dawn SDK](renderer/dawn.cmake)，没有时自动下载指定版本并校验。
+只导出网页需要 Python 3.9+、CMake 3.22+ 和支持 C++20 的编译器。渲染视频还需要带 libx264 的 FFmpeg 和 ffprobe。首次原生构建会查找本机的 [Dawn SDK](renderer/dawn.cmake)，没有时自动下载指定版本并校验。
 
 | 系统 | 编译器 | 优先使用的图形后端 | HEVC 硬件编码 |
 | --- | --- | --- | --- |
@@ -98,12 +128,18 @@ python3 render.py verify last-jump
 | Windows x64 | MSVC，安装「使用 C++ 的桌面开发」 | D3D12 | NVENC、Quick Sync、AMF |
 | Linux x86-64 | GCC 或 Clang | Vulkan | NVENC、Quick Sync、VAAPI、AMF |
 
-自动导出会按影片的画幅、帧率和位深试编码。硬件编码不可用时，需使用带 libx265 的 FFmpeg。
+引擎支持 4K 10 位视频输出，自动导出会按影片的画幅、帧率和位深试编码。硬件编码不可用时，需使用带 libx265 的 FFmpeg。
 
-## 拍一部新片
+## 让 Agent 创作新场景
 
-将[动画示例](.agents/skills/windfilm/assets/film.cpp)复制到 `films/<片名>/film.cpp`，构建时会自动发现。镜头、场景和着色器的写法见[目录说明](docs/repository-layout.md)。
+Agent 只需编写场景、材质、动画和作品特有的交互逻辑。引擎统一提供 HTML、资源打包、WebGPU 渲染、播放控制和交互相机，每部片都能复用。
+
+可以从 [Transit 演示](assets/transit.html)开始。暂停后点「提亮暗面」，观察同一帧里的行星背光面。
+
+1. 把 [`film.cpp`](.agents/skills/windfilm/assets/film.cpp) 复制到 `films/<片名>/film.cpp`，修改场景、材质和镜头。用 `gpu.camera(shot)` 绑定相机，即可获得环绕和第一人称控制。
+2. 需要专属动作时，添加 [`interaction.js`](.agents/skills/windfilm/assets/interaction.js)。需要自定义镜头名称和暂停选镜头的落点时，添加 [`interaction.json`](films/last-jump/interaction.json)。两个文件均可省略。
+3. 运行 `python3 render.py movie <片名> --web`。引擎会自动发现新片，具体接口见[目录说明](docs/repository-layout.md)和[网页指南](web/README.md)。
 
 在支持[项目技能](.agents/skills/windfilm/SKILL.md)的 Agent 中打开仓库，可以这样说。
 
-> 用 $windfilm 拍一段 8 秒的行星飞越镜头，配上立体声音乐。先检查预览，再导出并验证 4K 母版和 1080p 兼容版。
+> 用 $windfilm 拍一段 8 秒的行星飞越镜头，给视频配上立体声音乐。在网页里加一个切换背光面亮度的按钮。用同一份场景生成 4K 视频、1080p 兼容版和交互 HTML。检查成片，再验证网页里的相机控制和亮度切换。

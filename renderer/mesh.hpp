@@ -8,16 +8,16 @@
 #include <vector>
 #include <initializer_list>
 #include <random>
-using V = gpt3d::Vec3;
-using Q = gpt3d::Vec4;
+using V = windfilm::Vec3;
+using Q = windfilm::Vec4;
 struct UV { float x,y; };
 constexpr float Pi=3.14159265358979323846f,T=2*Pi;
 const V O{0,0,0}, X{1,0,0},Y{0,1,0},Z{0,0,1};
 inline Q q(V v,float f=0){return {v.x,v.y,v.z,f};}
-inline float len(V a){return gpt3d::length(a);}
-inline float dot(V a,V b){return gpt3d::inner(a,b);}
-inline V cross(V a,V b){return gpt3d::crossProduct(a,b);}
-inline V norm(V a){return dot(a,a)<1.e-18f ? Y : gpt3d::normalized(a);}
+inline float len(V a){return windfilm::length(a);}
+inline float dot(V a,V b){return windfilm::inner(a,b);}
+inline V cross(V a,V b){return windfilm::crossProduct(a,b);}
+inline V norm(V a){return dot(a,a)<1.e-18f ? Y : windfilm::normalized(a);}
 inline V axial(V ref,V axis){return norm(ref-axis*dot(ref,axis));}
 inline V radial(float a){return X*cosf(a)+Y*sinf(a);}
 inline V az(float a){return X*sinf(a)+Z*cosf(a);}
@@ -173,7 +173,7 @@ inline void rounded(V p,V size,float r,int m,float f=1,int n=2){
         auto step=[&](int i,float l){return i<=n?-l+r*i/n:l-r*(2*n+1-i)/n;};
         for(int i=0;i<=2*n+1;i++)for(int j=0;j<=2*n+1;j++){
             V v=O;v[w]=side*h[w];v[a]=step(i,h[a]);v[b]=step(j,h[b]);
-            V c=gpt3d::clampPoint(v,-h+r,h-r);V normal=norm(v-c);
+            V c=windfilm::clampPoint(v,-h+r,h-r);V normal=norm(v-c);
             int k=point(p+c+r*normal,normal,m,f);
             if(i*j)quad(k-2*n-3,k-1,k,k-2*n-2);
         }

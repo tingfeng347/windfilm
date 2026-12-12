@@ -103,7 +103,7 @@ def verify(film, preview):
 
 
 def options(argv):
-    parser = argparse.ArgumentParser(description='gpt3d 离屏渲染')
+    parser = argparse.ArgumentParser(description='WindFilm 离屏渲染')
     commands = parser.add_subparsers(dest='action', required=True)
     names = films()
     commands.add_parser('list', help='列出影片')

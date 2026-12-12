@@ -1,6 +1,6 @@
 #pragma once
 // 长夜号 · longitudinal coordinates follow the keel, fore to aft.
-// V is gpt3d::Vec3. The renderer provides tri(position × 3, normal × 3, material, tint).
+// V is windfilm::Vec3. The renderer provides tri(position × 3, normal × 3, material, tint).
 #include <cmath>
 #include <algorithm>
 #include <cstdint>
@@ -11,13 +11,13 @@ const V X={1,0,0}, Y={0,1,0}, Z={0,0,1};
 constexpr float tau=6.28318530718f;
 static uint32_t state;
 inline float rnd(){ state=1664525u*state+1013904223u; return float(state>>8)/16777216.f; }
-inline float dist(V a){return gpt3d::length(a);}
-inline V unit(V a){return gpt3d::normalized(a);}
+inline float dist(V a){return windfilm::length(a);}
+inline V unit(V a){return windfilm::normalized(a);}
 inline V ring(float a){return X*cosf(a)+Y*sinf(a);}
 inline V blend(V a,V b,float t){return a+(b-a)*t;}
 inline void face(V a,V b,V c,V d,V normal,int m,float f=1){
-    V n=unit(gpt3d::crossProduct(c-a,d-b));
-    if(gpt3d::inner(n,normal)<0){ n=-n; std::swap(b,d); }
+    V n=unit(windfilm::crossProduct(c-a,d-b));
+    if(windfilm::inner(n,normal)<0){ n=-n; std::swap(b,d); }
     tri(a,b,c,n,n,n,m,f); tri(c,d,a,n,n,n,m,f);
 }
 inline void slab(V a,V b,V c,V d,V up,float h,int m,float f=1,int edge=-1){
@@ -37,7 +37,7 @@ inline void box(V p,V s,int m,float f=1,V x=X,V y=Y,V z=Z){
 }
 // Closed tubing, with independently adjustable radii and smooth side normals.
 inline void tube(V a,V b,float r,int m,int N=8,float f=1,float endR=-1){
-    V k=unit(b-a),i=unit(gpt3d::crossProduct(k,fabsf(k.y)>.9f?Z:Y)),j=gpt3d::crossProduct(k,i);
+    V k=unit(b-a),i=unit(windfilm::crossProduct(k,fabsf(k.y)>.9f?Z:Y)),j=windfilm::crossProduct(k,i);
     if(endR<0)endR=r;
     V u=i, slope=k*((r-endR)/dist(b-a));
     for(int s=1;s<=N;s++){
@@ -51,7 +51,7 @@ inline void tube(V a,V b,float r,int m,int N=8,float f=1,float endR=-1){
     }
 }
 inline void girder(V a,V b,float w,int m,V ref=Y){
-    V z=unit(b-a), x=unit(gpt3d::crossProduct(ref,z)), y=gpt3d::crossProduct(z,x);
+    V z=unit(b-a), x=unit(windfilm::crossProduct(ref,z)), y=windfilm::crossProduct(z,x);
     box((a+b)*.5f,V{w,w,dist(b-a)},m,1,x,y,z);
 }
 inline void aerial(V a,float h,float r){
@@ -71,10 +71,10 @@ struct Section{
 };
 // Gasketed trapezoidal plates with asymmetric inset hardware.
 inline void plate(V a,V b,V c,V d,V n,int mat,float h,float density){
-    V u=unit(b-a+c-d), v=unit(gpt3d::crossProduct(n,u));
-    if(gpt3d::inner(v,d-a)<0)v=-v;
+    V u=unit(b-a+c-d), v=unit(windfilm::crossProduct(n,u));
+    if(windfilm::inner(v,d-a)<0)v=-v;
     V p=(a+b+c+d)*.25f+n*h;
-    float w=std::min(dist(a-b),dist(c-d)), l=fabsf(gpt3d::inner(d-a,v));
+    float w=std::min(dist(a-b),dist(c-d)), l=fabsf(windfilm::inner(d-a,v));
     slab(a,b,c,d,n,h,mat,.75f+.35f*rnd(),mat==0?1:mat);
     auto fit=[&](float i,float j,float x,float z,float ht,int m,float f=1){
         box(p+u*(w*i)+v*(l*j)+n*(ht*.47f),V{w*x,ht,l*z},m,f,u,n,v);
@@ -117,7 +117,7 @@ inline void hull(std::initializer_list<Section> nodes,int mat,float grid=0,float
         auto q=p+1;
         for(int k=0;k<8;k++){
             V a=p->pt(k),b=p->pt(k+1),c=q->pt(k+1),d=q->pt(k);
-            V n=unit(gpt3d::crossProduct(c-a,d-b));
+            V n=unit(windfilm::crossProduct(c-a,d-b));
             face(a,b,c,d,n,grid>0?2:mat);
             if(grid<=0)continue;
             float w=.5f*(dist(a-b)+dist(c-d)),l=.5f*(dist(d-a)+dist(c-b));
@@ -313,7 +313,7 @@ inline void outrigger(float s){
             tube(p+Y*.44f,p+Y*.49f,.5,3,16);
             for(int k=0;k<8;k++){
                 V t=X*cosf(k*tau/8)+Z*sinf(k*tau/8);
-                box(p+Y*.51f+t*.43f,V{.07,.04,.16},k%2?7:1,1,t,Y,gpt3d::crossProduct(t,Y));
+                box(p+Y*.51f+t*.43f,V{.07,.04,.16},k%2?7:1,1,t,Y,windfilm::crossProduct(t,Y));
             }
         }else for(int k=0;k<15;k++){
             box(p+Z*((k-7)*.245f)+Y*.23f,V{1.4,.21,.17},2);
@@ -393,7 +393,7 @@ inline void motor(int id){
     }
     for(int i=0;i<24;i++){
         float a=i*tau/24;
-        V n=ring(a),u=gpt3d::crossProduct(Z,n);
+        V n=ring(a),u=windfilm::crossProduct(Z,n);
         auto cover=[&](float z,float end,float w,float r,float h,int m,float tone=1){
             box(p+n*r+Z*(.5f*(z+end)),V{w,h,end-z},m,tone,u,n,Z);
         };
@@ -429,9 +429,9 @@ inline void motor(int id){
         cover(44.48,44.69,.71,4.51,.13,i%4?2:7);
         // Individual fluted leaves with inset cooling channels.
         for(int sign:{-1,1}){
-            V m=ring(a+sign*tau/96),t=gpt3d::crossProduct(Z,m);
+            V m=ring(a+sign*tau/96),t=windfilm::crossProduct(Z,m);
             V A=p+m*3.79f+Z*44.49f,B=p+m*4.15f+Z*49.39f;
-            V k=unit(B-A),h=unit(gpt3d::crossProduct(t,k));
+            V k=unit(B-A),h=unit(windfilm::crossProduct(t,k));
             box((A+B)*.5f,V{.454,.35,dist(B-A)},i%3?1:2,.85f+.22f*rnd(),t,h,k);
             box((A+B)*.5f+h*.235f,V{.073,.28,dist(B-A)*.93f},2,1,t,h,k);
             box(B+Z*.126f,V{.463,.59,.37},1,1,t,m,Z);
@@ -452,7 +452,7 @@ inline void auxiliary(V p){
             {42.2,1.51,0},{42.6,1.51,2},{42.6,1.21,4},{42.5,.97,3},{42.34,.83,3}},32);
     tube(b,b+Z*.35f,.86,9,32,.43);
     for(int i=0;i<14;i++){
-        V n=ring(i*tau/14),u=gpt3d::crossProduct(Z,n);
+        V n=ring(i*tau/14),u=windfilm::crossProduct(Z,n);
         box(p+n*1.48f+Z*38.43f,V{.51,.49,2.4},i%4?1:4,1,u,n,Z);
         box(p+n*1.38f+Z*41.19f,V{.22,.37,2.29},2,1,u,n,Z);
     }
@@ -464,7 +464,7 @@ inline void auxiliary(V p){
 inline void fins(float s){
     V root=V{s*14.76f,-1.26,37.5};
     for(int i=-1;i<=1;i++){
-        V n=unit(X*s+Y*(1.6f*i)),u=gpt3d::crossProduct(Z,n);
+        V n=unit(X*s+Y*(1.6f*i)),u=windfilm::crossProduct(Z,n);
         V a=root+n*.54f-Z*4,b=root+n*4.35f+Z*(i==0?1.f:-.15f);
         V c=b+Z*7.76f,d=root-X*s+Z*6.48f;
         a-=X*(s*1.37f);
@@ -488,7 +488,7 @@ inline void gallery(float s){
     // seats in a bracket, with two lateral paths dropping into the plating.
     V A={4.033f*s,1.821f,-46.4},B={5.818f*s,2.918f,-33},C={6.501f*s,3.681f,-24};
     auto span=[&](V a,V b,float width,int count){
-        V z=unit(b-a), x=unit(gpt3d::crossProduct(V{s,1,0},z))*s,y=unit(gpt3d::crossProduct(z,x))*s;
+        V z=unit(b-a), x=unit(windfilm::crossProduct(V{s,1,0},z))*s,y=unit(windfilm::crossProduct(z,x))*s;
         V p=(a+b)*.5f;
         float l=dist(a-b);
         box(p+y*.103f,V{width,.25,l+.01f},2,.88f,x,y,z);
@@ -528,7 +528,7 @@ inline void gallery(float s){
     };
     span(A,B,.844f,13); span(B,C,1.512f,9);
     // An identification plaque with an embossed chevron and the hull number 07.
-    V p=V{3.34f*s,4.445,-29.87},z=unit(V{0,.115,1}),y=gpt3d::crossProduct(z,X),x=X;
+    V p=V{3.34f*s,4.445,-29.87},z=unit(V{0,.115,1}),y=windfilm::crossProduct(z,X),x=X;
     box(p,V{2.05,.44,2.71},1,1,x,y,z);
     box(p+y*.235f,V{1.944,.047,2.587},0,1,x,y,z);
     p+=y*.26f;

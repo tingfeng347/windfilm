@@ -5,7 +5,7 @@
 namespace plates {
 constexpr int D=4096;
 struct Mark {uint8_t rim,voids,spray,inside;};
-using P=gpt3d::Vec2;
+using P=windfilm::Vec2;
 std::vector<Mark> texels;
 // Round the same way with or without hardware multiply-add. A one-texel
 // change to a crack's footprint advances the random stream of every branch.
@@ -48,7 +48,7 @@ void line(P a,P b,float r,float strength,int kind){
     }
 }
 void split(P a,P b,float r,float val,int kind,int depth){
-    float d=gpt3d::length(a-b);
+    float d=windfilm::length(a-b);
     if(d<7.6f||depth>12){line(a,b,r,val,kind);return;}
     P v=b-a;
     P mid=addScaled(a,v,betweenFloats(.38f,.62f));

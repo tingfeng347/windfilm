@@ -1,8 +1,8 @@
 #include <numbers>
 // World units are 40 m.  The camera travels in the ship's inertial frame.
-using Q = gpt3d::Vec4;
-V unit(V a){return gpt3d::normalized(a);}
-V crossV(V a,V b){return gpt3d::crossProduct(a,b);}
+using Q = windfilm::Vec4;
+V unit(V a){return windfilm::normalized(a);}
+V crossV(V a,V b){return windfilm::crossProduct(a,b);}
 float ease(float a,float b,float t){float x=std::clamp((t-a)/(b-a),0.f,1.f);return x*x*(3-2*x);}
 Q pack(V v,float w){return {v.x,v.y,v.z,w};}
 struct Shot{ Q eye, right, up, ahead, light, lx, ly, info, time; };

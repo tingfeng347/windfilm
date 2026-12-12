@@ -4,7 +4,7 @@
 #include <concepts>
 #include <type_traits>
 
-namespace gpt3d {
+namespace windfilm {
 // A vec3 in a transform starts on a 16-byte boundary, including in arrays of bones.
 struct Vec2 {
     static constexpr int components = 2;
@@ -80,4 +80,4 @@ inline Vec3 clampPoint(Vec3 p, Vec3 low, Vec3 high) {
     for (int i=0; i<3; ++i) p[i] = std::clamp(p[i],low[i],high[i]);
     return p;
 }
-} // namespace gpt3d
+} // namespace windfilm

@@ -9,11 +9,13 @@ import subprocess as sp
 import sys
 from tempfile import TemporaryDirectory
 
+from renderer import encode
+
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build' / 'native'
 FILMS = ROOT / 'films'
 OUT = ROOT / 'out'
-FFMPEG = ['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-y']
+FFMPEG = encode.FFMPEG
 
 
 def films():
@@ -81,6 +83,25 @@ class Film:
                 print(target)
 
 
+def verify(film, preview):
+    script = film.source / 'verify.py'
+    if film.info['check']:
+        result = sp.check_output([film.binary, '--check'], cwd=ROOT)
+        json.loads(result)
+        (film.output / 'contacts.json').write_bytes(result)
+    if script.is_file():
+        # The film checks use assertions, even if the parent has PYTHONOPTIMIZE set.
+        cmd = [sys.executable, '-E', '-X', 'utf8', script]
+        sp.run(cmd + (['--preview'] if preview else []), check=True, cwd=ROOT)
+        print(film.output / ('preview.json' if preview else 'checks.json'))
+    else:
+        title = film.info['title']
+        paths = ['preview.mp4'] if preview else [title + '-4K.mp4', title + '.mp4']
+        for path in paths:
+            encode.check_frames(film.output / path, film.info['frames'])
+            print(film.output / path)
+
+
 def options(argv):
     parser = argparse.ArgumentParser(description='gpt3d 离屏渲染')
     commands = parser.add_subparsers(dest='action', required=True)
@@ -93,8 +114,27 @@ def options(argv):
     still.add_argument('frames', nargs='+', type=int, help='帧号从 0 开始')
     still.add_argument('--width', type=int, default=1024)
     still.add_argument('--samples', type=int, default=2)
+    movie = commands.add_parser('movie', help='编码预览或正式成片')
+    movie.add_argument('name', choices=names)
+    mode = movie.add_mutually_exclusive_group()
+    mode.add_argument('--preview', action='store_true', help='生成低分辨率 H.264 预览')
+    mode.add_argument('--resume', action='store_true', help='复用参数和源码都吻合的已完成片段')
+    mode.add_argument('--compat', action='store_true', help='从已有 4K 版重建 1080p 兼容版')
+    movie.add_argument('--samples', type=int, help='为所有镜头指定固定采样数')
+    movie.add_argument('--width', type=int, help='预览宽度，默认 896')
+    movie.add_argument('--encoder', choices=['auto', 'libx265', 'hevc_videotoolbox'], default='auto')
+    check = commands.add_parser('verify', help='解码并检查影片和音轨')
+    check.add_argument('name', choices=names)
+    check.add_argument('--preview', action='store_true', help='只检查预览')
     args = parser.parse_args(argv)
-    if hasattr(args, 'samples') and not 1 <= args.samples <= 128:
+    if args.action == 'movie':
+        if args.width is not None and not args.preview:
+            parser.error('--width 只适用于预览')
+        if args.samples is not None and args.compat:
+            parser.error('--compat 使用现有的 4K 视频，无需设置采样数')
+        if args.encoder != 'auto' and (args.preview or args.compat):
+            parser.error('--encoder 只适用于 4K 版')
+    if getattr(args, 'samples', None) is not None and not 1 <= args.samples <= 128:
         parser.error('采样数须在 1 到 128 之间')
     return args
 
@@ -108,10 +148,19 @@ def main(argv=None):
         build(args.name)
         return
     require('ffmpeg')
+    if args.action != 'still':
+        require('ffprobe')
     build(args.name)
     film = Film(args.name)
     if args.action == 'still':
         film.still(args.frames, args.width, args.samples)
+    elif args.action == 'verify':
+        verify(film, args.preview)
+    elif args.preview:
+        width = args.width if args.width is not None else 896
+        encode.preview(film, dimensions(film.info, width), args.samples or 2)
+    else:
+        encode.movie(film, args)
 
 
 if __name__ == '__main__':

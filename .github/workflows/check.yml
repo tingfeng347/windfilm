@@ -20,6 +20,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Add the agent starter to this test checkout
+        run: |
+          mkdir films/ci-transit
+          cmake -E copy .agents/skills/windfilm/assets/film.cpp films/ci-transit/film.cpp
       - name: Configure and fetch the verified Dawn SDK
         run: cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Release
       - name: Build all films
@@ -30,7 +34,23 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libvulkan1 mesa-vulkan-drivers
+          sudo apt-get install -y --no-install-recommends libvulkan1 mesa-vulkan-drivers ffmpeg
           export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
           mkdir -m 700 -p "$XDG_RUNTIME_DIR"
           ctest --test-dir build/native -C Release -L gpu --output-on-failure --no-tests=error
+      - name: Export and decode the starter with its stereo score
+        if: runner.os == 'Linux'
+        run: |
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
+          python3 .agents/skills/windfilm/assets/score.py films/ci-transit/audio/mix.wav
+          python3 render.py movie ci-transit --preview --width 448 --samples 1
+          python3 render.py verify ci-transit --preview
+          ffmpeg -nostdin -v error -xerror -i out/ci-transit/preview.mp4 -map 0:v:0 -map 0:a:0 -f null -
+      - name: Exercise automatic HEVC selection on a three-frame film
+        if: runner.os == 'Linux'
+        run: |
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
+          mkdir films/ci-colors
+          cp tests/film.cpp films/ci-colors/film.cpp
+          python3 render.py movie ci-colors --resume
+          python3 render.py verify ci-colors

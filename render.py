@@ -107,6 +107,9 @@ def options(argv):
     commands = parser.add_subparsers(dest='action', required=True)
     names = films()
     commands.add_parser('list', help='列出影片')
+    web = commands.add_parser('web', help='导出独立 WebGPU 交互网页')
+    web.add_argument('name', nargs='?', choices=names, help='省略时导出全部影片和场景切换入口')
+    web.add_argument('--width', type=int, help='固定网页渲染宽度，省略时提供 2560 像素宽和原片画幅两档（原片更宽时）')
     build_cmd = commands.add_parser('build', help='构建指定影片，省略片名则构建全部')
     build_cmd.add_argument('name', nargs='?', choices=names)
     still = commands.add_parser('still', help='渲染一张或多张 PNG')
@@ -116,6 +119,7 @@ def options(argv):
     still.add_argument('--samples', type=int, default=2)
     movie = commands.add_parser('movie', help='编码预览或正式成片')
     movie.add_argument('name', choices=names)
+    movie.add_argument('--web', action='store_true', help='同时导出独立 WebGPU 网页')
     mode = movie.add_mutually_exclusive_group()
     mode.add_argument('--preview', action='store_true', help='生成低分辨率 H.264 预览')
     mode.add_argument('--resume', action='store_true', help='复用参数和源码都吻合的已完成片段')
@@ -129,6 +133,8 @@ def options(argv):
     check.add_argument('--preview', action='store_true', help='只检查预览')
     args = parser.parse_args(argv)
     if args.action == 'movie':
+        if args.web and args.compat:
+            parser.error('--compat 只转换已有视频，不能同时导出网页')
         if args.width is not None and not args.preview:
             parser.error('--width 只适用于预览')
         if args.samples is not None and args.compat:
@@ -140,6 +146,15 @@ def options(argv):
     return args
 
 
+def export_web(name, width=None):
+    from web.export import collection, export
+    require('cmake')
+    if name:
+        print(export(FILMS / name, OUT / name / 'web', width, dimensions))
+    else:
+        print(collection([FILMS / item for item in films()], OUT / 'web', width, dimensions))
+
+
 def main(argv=None):
     args = options(argv)
     if args.action == 'list':
@@ -147,6 +162,9 @@ def main(argv=None):
         return
     if args.action == 'build':
         build(args.name)
+        return
+    if args.action == 'web':
+        export_web(args.name, args.width)
         return
     require('ffmpeg')
     if args.action != 'still':
@@ -162,6 +180,8 @@ def main(argv=None):
         encode.preview(film, dimensions(film.info, width), args.samples or 2)
     else:
         encode.movie(film, args)
+    if args.action == 'movie' and args.web:
+        export_web(args.name)
 
 
 if __name__ == '__main__':

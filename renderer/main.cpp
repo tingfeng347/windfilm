@@ -1,4 +1,5 @@
 #include "film.hpp"
+#include <algorithm>
 #include <charconv>
 #include <chrono>
 #include <cmath>
@@ -24,6 +25,7 @@ Job arguments(int argc, char** argv, const FilmInfo& info) {
         std::string_view option = argv[i];
         if (option == "--master") { job.master = true; continue; }
         if (option == "--deep") { job.deep = true; continue; }
+        if (option == "--interactive") { job.interactive = true; continue; }
         if (++i == argc) throw std::invalid_argument("Missing option value");
         std::string_view value = argv[i];
         int n = 0;
@@ -37,6 +39,9 @@ Job arguments(int argc, char** argv, const FilmInfo& info) {
         else if (option == "--frame") job.frames.push_back(n);
         else if (option == "--start") { first = n; range = true; }
         else if (option == "--count") { count = n; range = true; }
+#ifdef WINDFILM_WEB
+        else if (option == "--explore") job.explore = n;
+#endif
         else throw std::invalid_argument("Unknown option: " + std::string(option));
     }
     if (job.width<256 || job.width>8192 || job.height<120 || job.height>8192 ||
@@ -51,10 +56,16 @@ Job arguments(int argc, char** argv, const FilmInfo& info) {
         for (int frame : job.frames)
             if (frame >= info.frames) throw std::invalid_argument("Frame exceeds the timeline");
     }
+    if (job.explore >= 0) {
+        if (job.explore >= std::min(info.cutBlack,info.frames))
+            throw std::invalid_argument("Invalid exploration frame");
+        job.frames.push_back(job.explore);
+    }
     return job;
 }
 
 void writePixels(std::span<const uint8_t> pixels) {
+    if (pixels.empty()) return;
     if (std::fwrite(pixels.data(),1,pixels.size(),stdout) != pixels.size())
         throw std::runtime_error("Frame output failed");
 }
@@ -64,6 +75,7 @@ void printInfo(const FilmInfo& f) {
               << "{\"title\":" << std::quoted(f.title)
               << ",\"width\":" << f.width << ",\"height\":" << f.height
               << ",\"fps\":" << f.fps << ",\"frames\":" << f.frames
+              << ",\"cutBlack\":" << f.cutBlack
               << ",\"samples\":" << f.samples << ",\"deep\":" << f.highDepth
               << ",\"check\":" << (f.check != nullptr)
               << ",\"lossless_audio\":" << f.losslessAudio << ",\"cuts\":[";
@@ -126,11 +138,17 @@ void Renderer::frames(const std::function<void(int)>& draw) {
     std::vector<uint8_t> black;
     size_t done=0;
     for (int frame : job.frames) {
+        interactive = job.interactive || (job.explore >= 0 && done+1 == job.frames.size());
+#ifdef WINDFILM_WEB
+        std::cout << "[\"frame\"," << frame << "]\n";
+#endif
         samples=0;
         focus=false;
         if (frame >= info.cutBlack) {
+#ifndef WINDFILM_WEB
             if (black.empty()) black.resize(size_t(width)*height*(job.deep ? 8 : 4));
             writePixels(black);
+#endif
         } else {
             draw(frame);
             finishFrame();
@@ -157,6 +175,9 @@ int main(int argc, char** argv) try {
         return 0;
     }
     auto job=windfilm::arguments(argc,argv,info);
+#ifdef WINDFILM_WEB
+    job.web = true;
+#endif
 #ifdef _WIN32
     if (_setmode(_fileno(stdout),_O_BINARY)==-1) throw std::runtime_error("Cannot set binary output");
 #endif

@@ -5,7 +5,8 @@
 <p align="center"><a href="README.md">中文</a> · English</p>
 
 <p align="center"><strong>WindFilm</strong><br>
-  Cinema, written in code.</p>
+  A lightweight 3D rendering engine for procedural animated shorts.<br>
+  Build scenes, animate characters and choreograph camera moves in C++20. Render each frame with native WebGPU and WGSL, then export 4K 10-bit video.</p>
 
 <p align="center">
   <a href="https://github.com/tingfeng347/windfilm/actions/workflows/check.yml"><img src="https://github.com/tingfeng347/windfilm/actions/workflows/check.yml/badge.svg?branch=main" alt="Build and test"></a>
@@ -40,6 +41,19 @@
     </td>
   </tr>
 </table>
+
+## How the engine renders a frame
+
+Each film starts in `film.cpp`, which defines the scene, action and camera moves. The engine handles [camera sampling and exposure accumulation](renderer/main.cpp), [GPU render passes](renderer/gpu.cpp) and [video encoding](renderer/encode.py). Through Dawn, the same code prefers Metal on macOS, D3D12 on Windows and Vulkan on Linux.
+
+For a close-up in *Knock Back*, the camera samples 16 moments while the shutter is open. Each sample also shifts the point on the lens and the position within the pixel. The engine accumulates the samples into one frame, then applies [depth of field, bloom and tone mapping](films/knock-back/shaders/optics.wgsl). As the camera moves, the glove blurs during the knock and distant ice ridges fall out of focus.
+
+| Shot | Implementation |
+| --- | --- |
+| Planetary rings in *The Last Jump* | A [WGSL shader](films/last-jump/shaders/planets.wgsl) intersects rays with the planet and its ring plane. The rings and their shadows share a density function. |
+| Hand animation in *The Sunrise Mechanic* | [C++ joint animation](films/sunrise-mechanic/scene/gestures.hpp) coordinates the mechanic’s grip with the position of his tools. |
+| Street reflections in *Before the Rain Stops* | A [mirrored camera](films/before-rain/film.cpp) renders the street from below the water. A [water shader](films/before-rain/shaders/water.wgsl) distorts the reflection with rain ripples. |
+| Knock timing in *Knock Back* | A [compute shader](films/knock-back/shaders/contacts.wgsl) measures the distance from the fingertip to the intended contact point in every frame. |
 
 ## Render a frame
 

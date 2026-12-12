@@ -17,6 +17,11 @@
   <a href=".agents/skills/windfilm/SKILL.md"><img src="https://img.shields.io/badge/Agent%20Skill-windfilm-8659c9?style=flat" alt="Agent Skill · WindFilm"></a>
 </p>
 
+<p align="center">
+  <a href="https://cdn.jsdelivr.net/gh/tingfeng347/windfilm@42442ae/assets/WindFilm.webm"><strong>▶ 播放 WindFilm 混剪</strong></a>
+  · 16 秒 · <a href="https://raw.githubusercontent.com/tingfeng347/windfilm/42442ae90f3a0b2486d347892de134927449b69f/assets/WindFilm.webm">下载 WebM (4.73 MB)</a>
+</p>
+
 <table>
   <tr>
     <td width="50%" valign="top">

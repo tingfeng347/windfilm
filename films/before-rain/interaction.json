@@ -1,0 +1,9 @@
+{
+  "shots": [
+    {"frame": 0, "title": "雨中街口", "floor": 0.06, "still": 102},
+    {"frame": 144, "title": "悬停的水珠", "floor": 0.04},
+    {"frame": 264, "title": "逆流", "floor": 0.06},
+    {"frame": 408, "title": "升空"},
+    {"frame": 576, "title": "云上环舰", "still": 688}
+  ]
+}

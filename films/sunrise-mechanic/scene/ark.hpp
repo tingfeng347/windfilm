@@ -36,7 +36,9 @@ void casing(V a,V b,V c,V d,V n,int m,float height,bool hardware){
     }else if(type<.43f){
         for(int i=0;i<4;i++)for(int j=0;j<2;j++){
             float x=(i-1.5f)*.185f,y=(j-.5f)*.341f;
-            pad(x,y,.164f,.293f,rnd(.06,.291f),rnd()<.44f?STEEL:HULLGRAY,rnd(.51,1.16));
+            float height=rnd(.06,.291f);
+            auto material=rnd()<.44f?STEEL:HULLGRAY;
+            pad(x,y,.164f,.293f,height,material,rnd(.51,1.16));
         }
         if(rnd()<.39f)pad(0,.38f,.789f,.037f,.07f,WARM);
     }else if(type<.63f){
@@ -46,7 +48,10 @@ void casing(V a,V b,V c,V d,V n,int m,float height,bool hardware){
         pad(.16f,-.217f,.218f,.212f,.09f,STEEL);
     }else if(type<.83f){
         pad(0,.088f,.877f,.188f,.067f,INK);
-        for(int i=0;i<6;i++)if(rnd()<.79f)pad((i-2.5f)*.138f,.09f,.097f,.089f,.082f,rnd()>.36f?WARM:COOL,rnd(.42f,1.24f));
+        for(int i=0;i<6;i++)if(rnd()<.79f){
+            auto material=rnd()>.36f?WARM:COOL;
+            pad((i-2.5f)*.138f,.09f,.097f,.089f,.082f,material,rnd(.42f,1.24f));
+        }
     }else{
         pad(.33f,.0f,.061f,.78f,.09f,BRASS);
         pad(-.28f,.0f,.121f,.84f,.14f,STEEL);
@@ -69,7 +74,7 @@ void vessel(std::initializer_list<Section> sections,int mat,float grid,bool deta
             face(a,b,c,d,n,INK);
             float w=std::max(len(b-a),len(c-d)),h=std::max(len(d-a),len(c-b));
             int cols=std::max(1,int(w/grid+.485f)),rows=std::max(1,int(h/grid+.58f));
-            auto get=[&](float u,float v){return lerp(lerp(a,b,u),lerp(d,c,u),v);};
+            auto get=[&](float u,float v){return mixLinear(mixLinear(a,b,u),mixLinear(d,c,u),v);};
             for(int y=0;y<rows;y++)for(int x=0;x<cols;x++){
                 float l=(x+.015f)/cols,r=(x+.985f)/cols,f=(y+.016f)/rows,t=(y+.984f)/rows;
                 int type=mat;

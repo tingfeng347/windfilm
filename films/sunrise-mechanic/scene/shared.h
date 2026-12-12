@@ -4,7 +4,7 @@ enum Surface {
     STEEL, INK, IRON, NICKEL, BRASS, COPPER, IVORY, OLDRED, WARNING, RUBBER, PAINT,
     WARM, COOL, RED, LAMP, STRIPE, SLOTS, PANEL, MESH, LOGO, RUST, WOOD, WHITE,
     // Town
-    STONE, WALL, MINT, WINDOWS, GLASS, SUNGLASS, ROOF, TILE, RIVER, ASPHALT, TRACK, 
+    STONE, WALL, MINT, WINDOWS, GLASS, SUNGLASS, ROOF, TILE, RIVER, ASPHALT, TRACK,
     TREE, BARK, LEAF, BIRD, MOUNTAIN, SNOW, FAR, GRASS, HEADLAMP,
     // Custodian
     SUIT, LEMON, REFLECT, BOOT, SEAM, WOOL, DENIM, GLOVE, KNIT, LEATHER,
@@ -17,7 +17,7 @@ enum Surface {
     CERAMIC, THRUSTER, PLUME, PANE, HABITAT, ARRAY, BEACON, CABLE, VENT, RAD,
 };
 struct Shot {
-    Q eye, right, up, ahead;      // tangent of field angle, aspect, near and focal distance 
+    Q eye, right, up, ahead;      // tangent of field angle, aspect, near and focal distance
     Q light, lx, ly, origin;      // key and orthographic shadow basis
     Q info, time, sun, stage;     // dimensions, shutter, daylight and set
     Q emitter, working, data;    // practical lights and animation data

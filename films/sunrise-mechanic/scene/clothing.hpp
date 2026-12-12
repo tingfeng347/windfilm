@@ -94,7 +94,7 @@ void legs(){
             patch(48,38,[&](float x,float t){
                 float ang=T*x;
                 float w=.111f-.018f*(t+j)+.011f*bell((t-.92f)*11)+.005f*sinf(t*38+ang*2)+.003f*sinf(8*ang+t*8);
-                return lerp(u,v,1.16f*t-.085f)+az(ang)*V{w,w,w*1.09f};
+                return mixLinear(u,v,1.16f*t-.085f)+az(ang)*V{w,w,w*1.09f};
             },j==0?DENIM:WOOL,.88f,-1,true);
         }
         rounded(b+Z*.08f,V{.15f,.181f,.087f},.033f,LEATHER);
@@ -126,7 +126,7 @@ void sleeve(int part,float length,bool lower,int side){
     if(lower)ball(O,.084f,SUIT,24);
     else ball(O,.096f,SUIT,20);
     float start=lower?-.093f:-.231f;
-    patch(52,59,[&](float u,float v){return cloth(u*T,lerp(start,1.046f,v),0);},SUIT,.986f,1,true);
+    patch(52,59,[&](float u,float v){return cloth(u*T,mixLinear(start,1.046f,v),0);},SUIT,.986f,1,true);
     auto stripe=[&](float b,float w,int m,float dx){
         patch(52,8,[&](float u,float v){return cloth(u*T,b+w*(v-.5f),dx);},m,1,1,true);
     };

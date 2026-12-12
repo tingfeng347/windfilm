@@ -1,6 +1,6 @@
 ---
 name: windfilm
-description: Create, edit, render or verify a procedural video in a WindFilm checkout on macOS, Windows or Linux. Use for new C++/WGSL shots, stills, MP4 previews and finished films, including requests to 用 WindFilm 生成视频、制作短片、修改镜头、渲染或验片.
+description: Create, edit, render or verify a WindFilm C++/WGSL scene as video, stills or an interactive WebGPU page. Use for 生成视频、制作短片、3D 网页、交互场景、渲染或验片.
 ---
 
 # WindFilm
@@ -40,6 +40,12 @@ python3 render.py verify last-jump
 - Inspect the PNGs and play or sample the preview. Check time cuts, clipping, flicker and the intended end state. Run the matching verify command after each movie export. A failure may leave an earlier file on disk. Check the process exit status before using it.
 - Keep the film's default sampling for the master. `--samples` overrides per-shot choices. `--width` on a movie is preview-only. Resume an interruption with the same options and `--resume`. To rebuild only the 1080p copy from an existing master use `movie <id> --compat`.
 - Deliver links to the requested files in `out/<id>/`. The preview is `preview.mp4`, the HEVC master is `<title>-4K.mp4`, and the H.264 copy is `<title>.mp4`. Report actual dimensions, duration, audio and checks. Keep generated media and caches out of source commits.
+
+## Interactive WebGPU output
+
+Use `python3 render.py web` for the collection, `web <id>` for a standalone page, or add `--web` to `movie` for both outputs. Use the starter's `gpu.camera(shot)` for main and reflected views. The first four vec4s are eye, right, up and ahead. Set ahead.w to a positive orbit distance. The engine provides full animation playback, pause, orbit, pan, zoom, first-person movement and manual 2K/4K switching. Leave HTML, GPU pipelines, mesh packaging and the render loop to the engine.
+
+Use optional `interaction.json` to name shots, for example `{"shots":[{"frame":0,"title":"街口","still":102}]}`. Include every visible scene. Use [interaction.js](assets/interaction.js) for custom actions. Read [the contract](../../../web/README.md) for optional ground limits and live updates. Verify playback, pause, both camera modes, GPU texture sizes and shot selection in a WebGPU browser. Check that releasing a drag while paused leaves the frame unchanged and preserves the orbit camera's depth of field. Verify video separately.
 
 ## Author a shot
 

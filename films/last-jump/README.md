@@ -4,6 +4,12 @@
 
 全片 30 秒，24 帧/秒，画幅约 1.90∶1。4K 版为 4096 × 2160 HEVC，兼容版为 2048 × 1080 H.264。两版均使用 48 kHz 立体声，带可关闭的简体中文字幕。片名仅出现在封面和文件信息中。
 
+## 进入飞船
+
+下载[交互演示（单文件 HTML）](../../assets/last-jump.html)，用支持 WebGPU 的浏览器打开。按空格暂停，拖动环绕飞船，或按 F 进入第一人称。播放和暂停时都能切换[七个镜头](interaction.json)。
+
+从「自由环绕」菜单选择「自由驾驶」，用 W / S 推进或倒车，A / D 转向，方向键 ↑ / ↓ 控制俯仰，X 停船，空格启动跃迁。切回「自由环绕」后继续原来的镜头。[驾驶逻辑](interaction.js)只处理飞行和跃迁，[网页渲染与相机](../../web/README.md)由引擎提供。
+
 ## 分镜
 
 | 时间 | 摄影与声音 |
@@ -29,8 +35,10 @@
 ```sh
 python3 render.py still last-jump 35 227 437 700 --width 1024 --samples 2
 python3 render.py movie last-jump --preview
-python3 render.py movie last-jump
+python3 render.py movie last-jump --web
 python3 render.py verify last-jump
 ```
+
+加上 `--web` 会同时生成独立网页 `out/last-jump/web/index.html`。只重建网页可运行 `python3 render.py web last-jump`。
 
 [检查脚本](verify.py) 解码两版全部视频帧，检查画幅、帧数、帧率、音画长度、字幕、黑场和静音。检查记录中六段 RMS 依次取自 0–5、5–10、10–15、15–23、23.04–27.25、27.4–29.5 秒。静音读数下限设为 −180 dBFS。原始混音从 23.000 到 27.300 秒逐样本为零，AAC 检查在两端留出编码窗口。

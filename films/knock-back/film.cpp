@@ -105,7 +105,7 @@ void render(Renderer& r) {
             suit::pose(s,pose);
             if (take>=BENEATH) sea::pose(s,pose);
             auto poses=gpu.storage(2,&pose);
-            auto shot=gpu.uniform(s);
+            auto shot=gpu.camera(s);
             auto castShadow=[&](Target target,const Binding& view) {
                 gpu.pass({},target).draw({"shadowVert","",Depth::Less},
                                           {view,eva.vertices,poses},eva.range());
@@ -130,7 +130,7 @@ void render(Renderer& r) {
                     castShadow(Target(ambient,0,k),gpu.uniform(probe));
                 }
             }
-            if (!j || take==LISTEN || take==BENEATH) castShadow(shadow,shot);
+            if (!j || take==LISTEN || take==BENEATH) castShadow(shadow,r.job.web ? gpu.uniform(s) : shot);
             if (!j && take<=BENEATH) {
                 Shot m=s;
                 m.take.w=1;
@@ -143,7 +143,7 @@ void render(Renderer& r) {
                 m.info.z=m.info.w=0;
                 {
                     auto pass=gpu.pass(mirror,mirrorZ);
-                    geometry(pass,gpu.uniform(m));
+                    geometry(pass,gpu.camera(m));
                 }
                 gpu.mipmaps(mirror);
             }

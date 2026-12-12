@@ -32,7 +32,7 @@ FilmInfo describe() {
 }
 
 void render(Renderer& r) {
-    r.load({"common","planets","cosmos","surface","optics"});
+    r.load({"common","planets","cosmos","surface","optics","flight"});
     auto& gpu = r.gpu;
     buildShip();
     auto shipCount = uint32_t(mesh.size());
@@ -80,14 +80,32 @@ void render(Renderer& r) {
             auto s=camera(ft/24,r.width,r.height,sample.x,sample.y);
             s.time.z=j;
             s.time.w=r.job.samples;
-            auto shot=gpu.uniform(s);
-            if (inner(s.light-previousLight,s.light-previousLight)>0) {
+            if (r.interactive) {
+                const V eye{49,31,122}, target{0,7,0};
+                V forward=unit(target-eye), right=unit(crossV(forward,V{0,1,0}));
+                s.eye=pack(eye,.72f);
+                s.right=pack(right,float(r.height)/r.width);
+                s.up=pack(crossV(right,forward),11.9f);
+                s.ahead=pack(forward,length(target-eye));
+                s.time.x=11.9f;
+                s.time.y=s.time.x*24;
+            } else if (r.job.web) {
+                const V eye{s.eye.x,s.eye.y,s.eye.z};
+                s.ahead.w=frame<78 ? 16.f : length(eye-V{0,7,0});
+            }
+            auto shot=gpu.camera(s);
+            if ((r.job.web && j==0) || inner(s.light-previousLight,s.light-previousLight)>0) {
                 gpu.pass({},shadow).draw({"shadow","",Depth::Less},{shot,vertices},{shipCount});
                 previousLight=s.light;
             }
             {
                 auto pass=gpu.pass(r.color,r.depth,false,1);
-                pass.screen("drawSky",{shot,gpu.repeat,gpu.mipRepeat,image(0,noise),image(1,sphere)});
+                if (r.interactive) {
+                    auto flight=gpu.uniform(std::array<Q,2>{Q{0,0,0,9.6f},Q{}},27);
+                    pass.screen("horizon",{shot,gpu.repeat,gpu.mipRepeat,image(0,noise),image(1,sphere),flight});
+                } else {
+                    pass.screen("drawSky",{shot,gpu.repeat,gpu.mipRepeat,image(0,noise),image(1,sphere)});
+                }
                 auto draw=[&](Range range) {
                     pass.draw({"model","material",Depth::Less},
                               {shot,vertices,instances,environment,gpu.repeat,gpu.compare,

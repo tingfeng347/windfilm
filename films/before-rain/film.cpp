@@ -92,11 +92,11 @@ void render(Renderer& r) {
                            image(1,reflection)},model.range(0,count));
             };
             if (stage!=RING && s.eye.y<240 && j==0) {
-                auto view=gpu.uniform(reflected(s,mw,mh));
+                auto view=gpu.camera(reflected(s,mw,mh));
                 auto pass=gpu.pass(mirror,mirrorZ);
                 opaque(pass,view,noise,stage==CLOSE ? set.streetCount : set.opaque);
             }
-            auto shot=gpu.uniform(s);
+            auto shot=gpu.camera(s);
             {
                 auto pass=gpu.pass(r.color,r.depth);
                 opaque(pass,shot,mirror,set.glassStart);

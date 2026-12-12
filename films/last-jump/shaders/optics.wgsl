@@ -27,7 +27,7 @@ fn composite(@builtin(position) f: vec4f) -> @location(0) vec4f {
             let nozzle = projectV(port - shot.eye.xyz, shot);
             let r = 3.4/d;
             let offset = (p - nozzle)/r;
-            let intensity = burn(t, i);
+            let intensity = burn(t, i)*smoothstep(-0.15, 0.25, (shot.eye.z-port.z)/d);
             var jet = projectV(port + vec3f(0.0, 0.0, min(20.0, d*0.42)) - shot.eye.xyz, shot) - nozzle;
             jet /= r;
             let travel = dot(offset, jet)/max(0.0001, dot(jet, jet));

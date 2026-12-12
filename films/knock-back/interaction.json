@@ -1,0 +1,10 @@
+{
+  "floor": 0.05,
+  "shots": [
+    {"frame": 0, "title": "冰原"},
+    {"frame": 120, "title": "俯身敲击", "still": 181},
+    {"frame": 240, "title": "冰下蓝光", "still": 390},
+    {"frame": 408, "title": "升向高空"},
+    {"frame": 576, "title": "来自深处的回应", "still": 689}
+  ]
+}

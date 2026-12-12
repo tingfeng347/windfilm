@@ -122,7 +122,8 @@ def options(argv):
     mode.add_argument('--compat', action='store_true', help='从已有 4K 版重建 1080p 兼容版')
     movie.add_argument('--samples', type=int, help='为所有镜头指定固定采样数')
     movie.add_argument('--width', type=int, help='预览宽度，默认 896')
-    movie.add_argument('--encoder', choices=['auto', 'libx265', 'hevc_videotoolbox'], default='auto')
+    movie.add_argument('--encoder', choices=encode.ENCODERS, default='auto',
+                       help='自动试用本机硬件，无法满足画幅和位深时使用 libx265')
     check = commands.add_parser('verify', help='解码并检查影片和音轨')
     check.add_argument('name', choices=names)
     check.add_argument('--preview', action='store_true', help='只检查预览')

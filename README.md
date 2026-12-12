@@ -5,7 +5,8 @@
 <p align="center">中文 · <a href="README.en.md">English</a></p>
 
 <p align="center"><strong>WindFilm</strong><br>
-  用代码拍电影。</p>
+  一款专为程序化动画短片设计的轻量级 3D 渲染引擎。<br>
+  用 C++20 构建场景、驱动角色和编排镜头，用原生 WebGPU 与 WGSL 逐帧渲染，支持 4K 10 位视频输出。</p>
 
 <p align="center">
   <a href="https://github.com/tingfeng347/windfilm/actions/workflows/check.yml"><img src="https://github.com/tingfeng347/windfilm/actions/workflows/check.yml/badge.svg?branch=main" alt="Build and test"></a>
@@ -42,6 +43,19 @@
     </td>
   </tr>
 </table>
+
+## 引擎如何渲染一帧
+
+每部短片都从 `film.cpp` 开始。影片定义场景、动作和镜头，引擎负责[相机采样与曝光累积](renderer/main.cpp)、[GPU 渲染管线](renderer/gpu.cpp)和[视频编码](renderer/encode.py)。同一套代码通过 Dawn 在 macOS、Windows 和 Linux 上分别优先使用 Metal、D3D12 和 Vulkan。
+
+在《回敲》的近景中，摄影机在快门开启期间选取 16 个时刻，每次都改变光圈上的采样点和像素内的采样位置。引擎将这些样本累积成一帧，再处理[景深、辉光和色调映射](films/knock-back/shaders/optics.wgsl)。手套敲下时的运动模糊和远处冰脊的虚焦都随镜头变化。
+
+| 镜头 | 实现方式 |
+| --- | --- |
+| 《最后一次跃迁》的行星环 | [WGSL 着色器](films/last-jump/shaders/planets.wgsl)计算视线与球面、环面的交点。环带和投在行星上的阴影共用同一套密度参数。 |
+| 《日出维修员》的手部动作 | [C++ 关节动画](films/sunrise-mechanic/scene/gestures.hpp)控制手指姿态，让抓握动作与工具位置配合。 |
+| 《雨停之前》的街道倒影 | [镜像摄影机](films/before-rain/film.cpp)从水面下方绘制街景，[水面着色器](films/before-rain/shaders/water.wgsl)再用雨滴激起的波纹扰动倒影。 |
+| 《回敲》的敲击动作 | [计算着色器](films/knock-back/shaders/contacts.wgsl)逐帧测量指尖与目标接触点的距离，检查敲击时机。 |
 
 ## 先看一帧
 

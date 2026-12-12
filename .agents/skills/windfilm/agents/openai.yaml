@@ -1,0 +1,4 @@
+interface:
+  display_name: "WindFilm"
+  short_description: "Render, edit and verify WindFilm shorts on desktop"
+  default_prompt: "Use $windfilm to render a short film, verify the video and show me the output."

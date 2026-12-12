@@ -1,0 +1,55 @@
+#pragma once
+
+#include "gpu.hpp"
+#include <functional>
+
+namespace gpt3d {
+struct FilmInfo {
+    std::string title;
+    int width, height, samples;
+    bool highDepth = false;
+    int frames = 720;
+    int fps = 24;
+    int cutBlack = 720;
+    void (*check)(GPU&) = nullptr;
+    // Optional internal frame boundaries for resumable encoding.
+    std::vector<int> cuts;
+    bool losslessAudio = false;
+};
+
+struct Job {
+    int width, height, samples;
+    bool master = false;
+    bool deep = false;
+    std::vector<int> frames;
+};
+
+// A sample specifies a shutter offset, a subpixel shift and an aperture point.
+struct Sample {
+    float dt, x, y, lensX, lensY;
+};
+Sample cameraSample(int index, int count);
+
+class Renderer {
+public:
+    Renderer(const FilmInfo&, const Job&);
+    GPU gpu;
+    const FilmInfo& info;
+    const Job& job;
+    const int width, height;
+    Texture color, depth;
+    void load(std::initializer_list<std::string> shaders);
+    void frames(const std::function<void(int)>& draw);
+    void accumulate(const Binding& shot, Bindings extra);
+    bool focus = false;
+private:
+    Texture layers[2], focused, bloom, output;
+    Binding lastShot;
+    int samples = 0;
+    void finishFrame();
+};
+
+// A film supplies these two functions. The executable owns argument parsing and I/O.
+FilmInfo describe();
+void render(Renderer&);
+} // namespace gpt3d

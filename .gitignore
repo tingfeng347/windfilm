@@ -1,0 +1,14 @@
+# Local builds, rendered frames, movie masters and distribution archives
+build/
+out/
+*.mp4
+*.mov
+*.zip
+**/audio/stems/
+
+# Local dependencies, generated voice models and editor files
+.model/
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store

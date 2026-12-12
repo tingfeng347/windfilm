@@ -44,15 +44,15 @@ void pose(const Shot&s,Poses &b){
         float pitch=(.2f*step-.17f)*arc*2.21f;
         V planted=V{side?.27f:-.199f,.1505f,r*.156f};
         float settle=ease(4.956f,5.696f,t);
-        ankle=lerp(ankle,planted,settle);pitch*=1-settle;
+        ankle=mixLinear(ankle,planted,settle);pitch*=1-settle;
         if(side==0){
             float toe=ease(6.47f,7.782f,t)*(1-ease(16.15f,17.72f,t));
             pitch-=1.279f*toe;
-            ankle=lerp(ankle,V{-.309f,.1505f,.182f},k);
+            ankle=mixLinear(ankle,V{-.309f,.1505f,.182f},k);
             ankle.y=std::max(ankle.y,.1505f*cosf(pitch)-.229f*sinf(pitch));
         }else{
             float slide=ease(5.84f,6.78f,t)*(1-ease(17.39f,18.25f,t));
-            ankle=lerp(ankle,V{.425f,.1505f,-.176f},slide);
+            ankle=mixLinear(ankle,V{.425f,.1505f,-.176f},slide);
             ankle.y+=.059f*sinf(slide*Pi);
         }
         V socket=hip+Z*(.118f*r);
@@ -68,12 +68,12 @@ void pose(const Shot&s,Poses &b){
             float after=.23f*relax;
             V w=tracePt+V{-.031f-.039f*compress-.197f*relax,.16095f+height*compress+after,.021f*relax};
             wrist+=X*(.163f*ease(5.45f,6.97f,t)*(1-ease(16,18,t)));
-            wrist=lerp(wrist,w,knockReady);
-            angle=lerp(angle,.104f+.54f*compress+.476f*relax,knockReady);
+            wrist=mixLinear(wrist,w,knockReady);
+            angle=mixLinear(angle,.104f+.54f*compress+.476f*relax,knockReady);
         }else{
             V w=leg.hinge+V{.021f,.142f,-.084f};
             float brace=ease(5.94f,7.22f,t)*(1-ease(16.51f,18.09f,t));
-            wrist=lerp(wrist,w,brace);angle=lerp(angle,.78f,brace);
+            wrist=mixLinear(wrist,w,brace);angle=mixLinear(angle,.78f,brace);
         }
         // Shoulder translation absorbs the last centimetres of reach.
         float reach=len(wrist-shoulder);
@@ -95,8 +95,8 @@ void trim(float z,float radius,float width,int m,float v=1){
 struct Shell{
     float a,b,r0,r1,seed,amount,aspect;
     V at(float u,float v,float offset=0) const{
-        float angle=u*T,x=cosf(angle),y=sinf(angle),h=lerp(a,b,v);
-        float d=lerp(r0,r1,v)+.0037f*sinf(v*Pi);
+        float angle=u*T,x=cosf(angle),y=sinf(angle),h=mixLinear(a,b,v);
+        float d=mixLinear(r0,r1,v)+.0037f*sinf(v*Pi);
         float crease=0;
         float phi=seed+angle;
         for(int i=0;i<9;i++){
@@ -116,7 +116,7 @@ struct Shell{
         patch(n,k,[&](float u,float v){return at(u,v);},m,tone,1,true);
     }
     void strip(float a,float b,int m,float tone=1)const{
-        patch(52,12,[&](float u,float v){return at(u,lerp(a,b,v),.0018f+.0012f*sinf(Pi*v));},m,tone,1,true);
+        patch(52,12,[&](float u,float v){return at(u,mixLinear(a,b,v),.0018f+.0012f*sinf(Pi*v));},m,tone,1,true);
         for(float k:{a,b})strand(59,5,[&](float u){return at(u,k,.0021f);},[](float){return .00168f;},PIPING,tone*.88f);
     }
     void seam(float t,int m,float radius=.0021f)const{
@@ -192,7 +192,7 @@ void helmet(){
     wrap(V{.161f,-.163f,0},V{.06f,.034f,.112f},.009f,SHELL);
     for(int j=0;j<5;j++)box(V{.192f,-.163f,(j-2)*.016f},V{.004f,.016f,.009f},SEAL);
     for(float i:{-1.f,1.f})strand(57,7,[&](float u){
-        float h=lerp(-.55f,1.75f,u);
+        float h=mixLinear(-.55f,1.75f,u);
         return V{-.024f-.19f*cosf(h),.009f+.206f*sinf(h),.063f*i};
     },[](float){return .0035f;},SHELL_EDGE);
 }
@@ -311,8 +311,8 @@ void hand(int offset,float side){
         rod(bend,pad,.0193f,RUBBER,18,1,.0185f);ball(pad,.0185f,RUBBER,18);
         rod(pad,curl,.0184f,SEAL,18);ball(curl,.0178f,RUBBER,18);
         egg(p+Y*(.019f*a),bend+Y*(.015f*a),.0141f,.008f,SHELL,16,.81f);
-        for(int j=0;j<4;j++)disc(lerp(bend,pad,.16f+j*.211f),norm(bend-pad),.0197f,.003f,TREAD,13);
-        for(int j=0;j<3;j++)disc(lerp(p,bend,.283f+j*.183f),norm(bend-p),.0204f,.0031f,PIPING,13);
+        for(int j=0;j<4;j++)disc(mixLinear(bend,pad,.16f+j*.211f),norm(bend-pad),.0197f,.003f,TREAD,13);
+        for(int j=0;j<3;j++)disc(mixLinear(p,bend,.283f+j*.183f),norm(bend-p),.0204f,.0031f,PIPING,13);
     }
     V a0={.051f,-.012f*a,.043f},a1={.073f,-.052f*a,.08f},a2={.039f,-.069f*a,.118f};
     rod(a0,a1,.026f,WEAVE,20);ball(a1,.025f,CREAM,20);rod(a1,a2,.024f,RUBBER,20,.8f,.022f);ball(a2,.022f,RUBBER,20);

@@ -21,7 +21,7 @@ float smoothUnion(float a,float b,float k){
     float h=std::max(k-fabsf(a-b),0.f);return std::min(a,b)-h*h*.25f/k;
 }
 float field(V p){
-    auto oval=[&](V c,V r){V a=(p-c)/r;return (len(a)-1.f)*simd_reduce_min(r);};
+    auto oval=[&](V c,V r){V a=(p-c)/r;return (len(a)-1.f)*std::min({r.x,r.y,r.z});};
     float core=oval(V{31.4f,-4.91f,-3.64f},V{14.13f,4.21f,11.47f});
     core=smoothUnion(core,oval(V{24.91f,-4.03f,-3.93f},V{7.98f,3.27f,11.52f}),2.31f);
     core=smoothUnion(core,oval(V{35.21f,-4.01f,2.73f},V{8.34f,3.72f,5.26f}),2.37f);
@@ -36,7 +36,7 @@ float field(V p){
                 float u=sat(dot(r,v)/dot(v,v));
                 V diff=r-u*v;
                 diff.y*=1.21f;
-                float dist=len(diff)-lerp(finger[i-1].r,finger[i].r,u);
+                float dist=len(diff)-mixLinear(finger[i-1].r,finger[i].r,u);
                 d=smoothUnion(d,dist,.324f);
             }
             core=smoothUnion(core,d,.47f+ease(12,26,p.x)*2.14f);
@@ -71,10 +71,10 @@ void skin(){
                 int b=a+strides[dir];
                 if((dist[b]<0)==(d<0))continue;
                 float t=d/(d-dist[b]);
-                sum+=lerp(corners[c],corners[c+(1<<dir)],t);
+                sum+=mixLinear(corners[c],corners[c+(1<<dir)],t);
                 cnt++;
                 for(int w=0;w<3;w++){
-                    int s=strides[w];n[w]+=lerp(dist[a+s]-dist[a-s],dist[b+s]-dist[b-s],t);
+                    int s=strides[w];n[w]+=mixLinear(dist[a+s]-dist[a-s],dist[b+s]-dist[b-s],t);
                 }
             }
         }
@@ -97,7 +97,7 @@ Node curve(int i,float u){
     auto &f=fingers[i];
     V v=f[x].c,w=f[x+1].c;
     V d=(w-f[std::max(0,x-1)].c)/6.f,e=(f[std::min(6,x+2)].c-v)/6.f;
-    return {cubic(v,v+d,w-e,w,a),lerp(f[x].r,f[x+1].r,a)};
+    return {cubic(v,v+d,w-e,w,a),mixLinear(f[x].r,f[x+1].r,a)};
 }
 void network(int i){
     channel=i+1;
@@ -129,13 +129,14 @@ void network(int i){
             V offset=randV()*V{1.2f,.64f,1.16f};
             auto sprout=[&](float u){
                 float x=std::min(1.f,a+q*u);
-                return lerp(conduit(x),path(x)+offset*sin(Pi*u*.77f),u);
+                return mixLinear(conduit(x),path(x)+offset*sin(Pi*u*.77f),u);
             };
             strand(14,4,sprout,[&](float u){return width*.58f*(1.12f-u);},VESSEL,.68f*strength);
         }
         for(int k=0;k<16;k++){
             float u=rnd(.26f,1);
-            ball(conduit(u),rnd(.032f,.101f),PORE,7,rnd(.19f,1.12f));
+            float radius=rnd(.032f,.101f);
+            ball(conduit(u),radius,PORE,7,rnd(.19f,1.12f));
         }
     }
     // Fine elliptical whorls underneath the translucent surface.
@@ -155,7 +156,8 @@ void network(int i){
         V dir=norm(curve(i,sat(t+.004f)).c-curve(i,sat(t-.004f)).c);
         V off=norm(cross(dir,Y));
         V c=p.c+p.r*(off*.84f*float(side)+Y*.194f);
-        ball(c,rnd(.046f,.134f),PORE,7,rnd(.18f,.82f));
+        float radius=rnd(.046f,.134f);
+        ball(c,radius,PORE,7,rnd(.18f,.82f));
     }
 }
 void build(){
@@ -166,7 +168,8 @@ void build(){
     for(int j=0;j<640;j++){
         float d=rnd(0,T),r=sqrtf(rnd());
         V p=V{31.f+12*r*sinf(d),rnd(-6.f,-2.f),-3.87f+9.2f*r*cosf(d)};
-        ball(p,rnd(.035f,.121f),PORE,7,rnd(.21f,.87f));
+        float radius=rnd(.035f,.121f);
+        ball(p,radius,PORE,7,rnd(.21f,.87f));
     }
 }
 }

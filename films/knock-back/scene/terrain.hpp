@@ -28,12 +28,15 @@ void mountain(float dist,float height,float phase,int n,int m){
 void block(V pos,float w,float h,float d,float tilt,int mat){
     int n=5+int(rnd()*4);
     float chroma=rnd(.54f,1.21f);
-    Scope S(move(pos)*turn(Y,tilt)*turn(X,rnd(-.32f,.32f))*turn(Z,rnd(-.35f,.35f)));
+    float pitch=rnd(-.32f,.32f);
+    Scope S(move(pos)*turn(Y,tilt)*turn(X,pitch)*turn(Z,rnd(-.35f,.35f)));
     V ring[8],rim[8],base[8];V peak{w*rnd(-.28f,.28f),h*rnd(.82f,1.16f),d*rnd(-.34f,.34f)};
     for(int i=0;i<n;i++){
         float a=T*(i+rnd(-.21f,.21f))/n;
         V v=V{w*cosf(a),0,d*sinf(a)}*rnd(.75f,1.16f);
-        ring[i]=v+rnd(.28f,.71f)*h*Y;rim[i]=lerp(ring[i],peak,rnd(.121f,.36f))+Y*h*rnd(.07f,.29f);
+        ring[i]=v+rnd(.28f,.71f)*h*Y;
+        float slope=rnd(.121f,.36f);
+        rim[i]=mixLinear(ring[i],peak,slope)+Y*h*rnd(.07f,.29f);
         base[i]=v*rnd(.8f,1.34f)-Y*h*.91f;
     }
     auto shard=[&](V a,V b,V c,float v){
@@ -60,7 +63,8 @@ void pressure(V a,V b,float width,float height,float warp,int count){
         float u=rnd(),x=rnd(-1,1),s=rnd(.063f,.94f)*height*(.25f+.86f*bell(x*2.4f));
         V p=center(u)+r*x*width;
         if(fabsf(p.z)<.66f&&fabsf(p.x+2)<5.73f)continue;
-        block(p,s*rnd(.42f,1.49f),s*rnd(.34f,1.26f),s*rnd(.27f,1.f),rnd(-.9f,.9f),FLOE);
+        V size{s*rnd(.42f,1.49f),s*rnd(.34f,1.26f),s*rnd(.27f,1.f)};
+        block(p,size.x,size.y,size.z,rnd(-.9f,.9f),FLOE);
     }
 }
 void build(){
@@ -84,7 +88,8 @@ void build(){
         for(int j=0;j<5;j++){
             float s=scale*(j?.32f:.89f)*rnd(.37f,1.05f);
             V p=a+V{rnd(-6,6),0,rnd(-3,3)}*scale;
-            block(p,s*1.19f,s*rnd(.32f,.83f),s*rnd(.58f,1.29f),rnd(0,T),ICE_EDGE);
+            float height=s*rnd(.32f,.83f),depth=s*rnd(.58f,1.29f);
+            block(p,s*1.19f,height,depth,rnd(0,T),ICE_EDGE);
         }
     }
 }

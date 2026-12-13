@@ -14,6 +14,7 @@ struct Vec2 {
 struct alignas(16) Vec3 {
     static constexpr int components = 3;
     float x, y, z;
+    float padding = 0; // Bone buffers are serialized verbatim, including the fourth word.
     constexpr float& operator[](int i) { return i == 0 ? x : i == 1 ? y : z; }
 };
 struct alignas(16) Vec4 {

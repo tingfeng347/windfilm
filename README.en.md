@@ -39,7 +39,7 @@
       <a href="films/sunrise-mechanic/"><strong>The Sunrise Mechanic</strong></a><br>
       <a href="https://tingfeng347.github.io/windfilm/sunrise-mechanic.html"><img src="films/sunrise-mechanic/cover.jpg" width="100%" alt="The Sunrise Mechanic"></a><br>
       The sun goes out. A mechanic reaches for his wrench.<br>
-      <a href="https://tingfeng347.github.io/windfilm/sunrise-mechanic.html"><strong>Launch 3D demo</strong> · 45.1 MB</a>
+      <a href="https://tingfeng347.github.io/windfilm/sunrise-mechanic.html"><strong>Launch 3D demo</strong> · 45 MB</a>
     </td>
   </tr>
   <tr>

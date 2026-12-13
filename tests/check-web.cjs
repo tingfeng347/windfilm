@@ -6,6 +6,20 @@ const {chromium} = require('playwright');
 
 const films = ['before-rain','knock-back','last-jump','sunrise-mechanic'];
 
+async function checkFlight(page, activate) {
+  // The shot picker contains some of the same names even while it is hidden.
+  const zone = name => page.waitForFunction(text => document.getElementById('zone').textContent === text,
+    name,{timeout:45000});
+  await page.selectOption('#mode','special');
+  await zone('土星轨道');
+  await activate();
+  await zone('虫洞航道');
+  await zone('三星系');
+  await activate();
+  await zone('土星轨道');
+  await page.selectOption('#mode','orbit');
+}
+
 function observeGPU() {
   const texture = GPUCanvasContext.prototype.getCurrentTexture;
   const pipeline = GPUDevice.prototype.createRenderPipeline;
@@ -202,12 +216,7 @@ async function inspect(browser, name, cycle) {
     assert.equal(after.aperture-base.aperture,after.draws-base.draws);
   }
   if (explore) {
-    await page.selectOption('#mode','special');
-    await page.keyboard.press('Space');
-    await page.getByText('三星系',{exact:true}).waitFor({state:'attached',timeout:45000});
-    await page.keyboard.press('Space');
-    await page.getByText('土星轨道',{exact:true}).waitFor({state:'attached'});
-    await page.selectOption('#mode','orbit');
+    await checkFlight(page,() => page.keyboard.press('Space'));
   }
   await page.keyboard.press('Space');
   await state('playing');
@@ -249,5 +258,5 @@ async function main() {
   }
 }
 
-module.exports = {compareFrame};
+module.exports = {compareFrame,checkFlight};
 if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });

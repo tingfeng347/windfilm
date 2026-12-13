@@ -23,35 +23,35 @@
 </p>
 
 <p align="center">
-  <strong>Interactive 3D demos</strong> · Choose a film below or try the <a href="assets/transit.html">Transit starter (91 KB)</a>.<br>
-  Download the raw HTML from GitHub or open it from your checkout in a WebGPU browser. No engine installation required.
+  <strong>Interactive 3D demos</strong> · Choose a film below or try the <a href="https://tingfeng347.github.io/windfilm/transit.html">Transit starter (91 KB)</a>.<br>
+  Click a cover to play in a WebGPU browser. For offline use, download the HTML file from <a href="assets/">assets</a>.
 </p>
 
 <table>
   <tr>
     <td width="50%" valign="top">
       <a href="films/last-jump/"><strong>The Last Jump</strong></a><br>
-      <a href="films/last-jump/"><img src="films/last-jump/cover.jpg" width="100%" alt="The Last Jump"></a><br>
+      <a href="https://tingfeng347.github.io/windfilm/last-jump.html"><img src="films/last-jump/cover.jpg" width="100%" alt="The Last Jump"></a><br>
       Someone is waiting beyond the wormhole.<br>
-      <a href="assets/last-jump.html"><strong>Interactive HTML</strong> · 6.8 MB</a>
+      <a href="https://tingfeng347.github.io/windfilm/last-jump.html"><strong>Launch 3D demo</strong> · 6.8 MB</a>
     </td>
     <td width="50%" valign="top">
       <a href="films/sunrise-mechanic/"><strong>The Sunrise Mechanic</strong></a><br>
       The sun goes out. A mechanic reaches for his wrench.<br>
-      <a href="assets/sunrise-mechanic.html"><strong>Interactive HTML</strong> · 45 MB</a>
+      <a href="https://tingfeng347.github.io/windfilm/sunrise-mechanic.html"><strong>Launch 3D demo</strong> · 45 MB</a>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <a href="films/before-rain/"><strong>Before the Rain Stops</strong></a><br>
-      <a href="films/before-rain/"><img src="assets/before-rain.jpg" width="100%" alt="Before the Rain Stops"></a><br>
+      <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><img src="assets/before-rain.jpg" width="100%" alt="Before the Rain Stops"></a><br>
       A drop freezes. Rain rises from the streets.<br>
-      <a href="assets/before-rain.html"><strong>Interactive HTML</strong> · 26.4 MB</a>
+      <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><strong>Launch 3D demo</strong> · 26.4 MB</a>
     </td>
     <td width="50%" valign="top">
       <a href="films/knock-back/"><strong>Knock Back</strong></a><br>
       Three knocks on the ice. An astronaut holds his breath.<br>
-      <a href="assets/knock-back.html"><strong>Interactive HTML</strong> · 83.7 MB</a>
+      <a href="https://tingfeng347.github.io/windfilm/knock-back.html"><strong>Launch 3D demo</strong> · 83.7 MB</a>
     </td>
   </tr>
 </table>
@@ -71,7 +71,7 @@ WindFilm uses the same [scene and animation](films/last-jump/film.cpp) and [shad
 | Video | `最后一次跃迁-4K.mp4` and `最后一次跃迁.mp4` | The [native renderer](renderer/main.cpp) accumulates shutter samples before [encoding](renderer/encode.py) the 4K HEVC master and 1080p H.264 copy. |
 | Interactive page | `web/index.html` | The [web backend](web/export.cpp) captures draw commands and resources for all visible shots. The [WebGPU runtime](web/runtime.js) draws the scene from your current viewpoint. |
 
-In [The Last Jump](assets/last-jump.html), press **Space** to pause, select the gate shot (引力之门), then drag to see the ship from the other side. Press Space again to resume. You can keep moving the camera during playback.
+In [The Last Jump](https://tingfeng347.github.io/windfilm/last-jump.html), press **Space** to pause, select the gate shot (引力之门), then drag to see the ship from the other side. Press Space again to resume. You can keep moving the camera during playback.
 
 - **Explore** with **F** for first person. Drag to look around, use **WASD** to move and **Q / E** to descend or rise. On a touchscreen, drag with one finger and pan or pinch with two.
 - **Pilot the ship** by selecting 自由驾驶 from the camera menu. Use **W / S** for thrust and reverse, **A / D** to steer and **Space** to jump. The film supplies this [custom interaction](films/last-jump/interaction.js).
@@ -132,7 +132,7 @@ WindFilm supports 4K 10-bit video. Automatic export tests the available encoders
 
 An agent writes the scene, materials, animation and any custom interactions. The engine supplies the HTML, resource packaging, WebGPU renderer, playback and camera controls for every film.
 
-Start with [Transit](assets/transit.html). Pause and click 提亮暗面 to brighten the unlit side of the planet in the same frame.
+Start with [Transit](https://tingfeng347.github.io/windfilm/transit.html). Pause and click 提亮暗面 to brighten the unlit side of the planet in the same frame.
 
 1. Copy [`film.cpp`](.agents/skills/windfilm/assets/film.cpp) into `films/<id>/film.cpp` and adapt the scene, materials and camera moves. Bind the camera with `gpu.camera(shot)` to enable orbit and first-person controls.
 2. Optionally add [`interaction.js`](.agents/skills/windfilm/assets/interaction.js) for custom actions or [`interaction.json`](films/last-jump/interaction.json) to name shots and select their representative frames when paused.

@@ -23,7 +23,8 @@ jobs:
           $vs = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -property installationPath
           & "$vs/Common7/Tools/Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
           # Keep the release CRT for Dawn but skip optimization for this compile-only check.
-          cmake -S . -B build/native -G Ninja -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release "-DCMAKE_CXX_FLAGS_RELEASE=/Od /DNDEBUG"
+          cmake -S . -B build/native -G Ninja -DBUILD_TESTING=OFF -DCMAKE_UNITY_BUILD=ON `
+            -DCMAKE_BUILD_TYPE=Release "-DCMAKE_CXX_FLAGS_RELEASE=/Od /DNDEBUG"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $timer = [Diagnostics.Stopwatch]::StartNew()
           cmake --build build/native --target last-jump --parallel 4

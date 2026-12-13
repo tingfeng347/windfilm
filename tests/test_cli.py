@@ -9,9 +9,19 @@ from unittest.mock import patch
 
 import render
 from renderer import encode
+from renderer.build import find_cmake
 
 
 class Commands(unittest.TestCase):
+    @patch('renderer.build.sys.platform', 'win32')
+    @patch('renderer.build.shutil.which', return_value=None)
+    def test_visual_studio_cmake(self, which):
+        with patch.object(Path, 'is_file', return_value=False), self.assertRaisesRegex(RuntimeError, 'Visual Studio'):
+            find_cmake()
+        tool = r'C:\Visual Studio\bin\cmake.exe'
+        with patch.object(Path, 'is_file', return_value=True), patch('renderer.build.sp.check_output', return_value=tool + '\r\n'):
+            self.assertEqual(find_cmake(), tool)
+
     def test_listing_requires_no_build_or_gpu(self):
         output = io.StringIO()
         with patch('render.build') as build, contextlib.redirect_stdout(output):
@@ -60,6 +70,12 @@ class Export(unittest.TestCase):
             for _ in range(2):
                 encode.disable_caption(file)
                 self.assertEqual(file.read_bytes(), box(b'moov', video + track(b'sbtl', False)))
+            for count in (0, 2):
+                data = box(b'moov', video + track(b'sbtl', True) * count)
+                file.write_bytes(data)
+                with self.assertRaisesRegex(ValueError, f'找到 {count} 条'):
+                    encode.disable_caption(file)
+                self.assertEqual(file.read_bytes(), data)
 
     def test_malformed_boxes_are_rejected(self):
         with self.assertRaises(ValueError):

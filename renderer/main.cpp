@@ -26,21 +26,24 @@ Job arguments(int argc, char** argv, const FilmInfo& info) {
         if (option == "--master") { job.master = true; continue; }
         if (option == "--deep") { job.deep = true; continue; }
         if (option == "--interactive") { job.interactive = true; continue; }
-        if (++i == argc) throw std::invalid_argument("Missing option value");
-        std::string_view value = argv[i];
-        int n = 0;
-        auto end = value.data()+value.size();
-        auto result = std::from_chars(value.data(), end, n);
-        if (result.ec != std::errc{} || result.ptr != end || n < 0)
-            throw std::invalid_argument("Expected a nonnegative integer for " + std::string(option));
-        if (option == "--width") job.width = n;
-        else if (option == "--height") job.height = n;
-        else if (option == "--samples") job.samples = n;
-        else if (option == "--frame") job.frames.push_back(n);
-        else if (option == "--start") { first = n; range = true; }
-        else if (option == "--count") { count = n; range = true; }
+        auto number = [&] {
+            if (++i == argc) throw std::invalid_argument("Missing option value for " + std::string(option));
+            std::string_view value = argv[i];
+            int n = 0;
+            auto end = value.data()+value.size();
+            auto result = std::from_chars(value.data(), end, n);
+            if (result.ec != std::errc{} || result.ptr != end || n < 0)
+                throw std::invalid_argument("Expected a nonnegative integer for " + std::string(option));
+            return n;
+        };
+        if (option == "--width") job.width = number();
+        else if (option == "--height") job.height = number();
+        else if (option == "--samples") job.samples = number();
+        else if (option == "--frame") job.frames.push_back(number());
+        else if (option == "--start") { first = number(); range = true; }
+        else if (option == "--count") { count = number(); range = true; }
 #ifdef WINDFILM_WEB
-        else if (option == "--explore") job.explore = n;
+        else if (option == "--explore") job.explore = number();
 #endif
         else throw std::invalid_argument("Unknown option: " + std::string(option));
     }

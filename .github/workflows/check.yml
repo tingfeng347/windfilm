@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest, windows-latest]
+        os: [ubuntu-24.04, macos-latest, windows-2022, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
@@ -30,6 +30,32 @@ jobs:
         run: cmake --build build/native --config Release --parallel 3
       - name: Run tests that need no GPU
         run: ctest --test-dir build/native -C Release -LE gpu --output-on-failure --no-tests=error
+      - name: Check DXC deployment and render with D3D12
+        if: runner.os == 'Windows'
+        run: |
+          foreach ($dll in 'dxcompiler.dll', 'dxil.dll') {
+            if (!(Test-Path "build/native/bin/$dll" -PathType Leaf)) { throw "Missing $dll" }
+          }
+          ctest --test-dir build/native -C Release -L gpu --verbose --no-tests=error
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (!(Select-String -Path build/native/Testing/Temporary/LastTest.log -SimpleMatch 'via D3D12')) {
+            throw 'No D3D12 adapter exercised'
+          }
+      - name: Exercise Windows HEVC selection and decode both exports
+        if: matrix.os == 'windows-latest'
+        run: |
+          choco install ffmpeg -y --no-progress
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory films/ci-colors
+          Copy-Item tests/film.cpp films/ci-colors/film.cpp
+          python render.py movie ci-colors --resume
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python render.py verify ci-colors
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($file in 'test-4K.mp4', 'test.mp4') {
+            ffmpeg -nostdin -v error -xerror -i "out/ci-colors/$file" -f null -
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
       - name: Render test frames with Mesa Vulkan
         if: runner.os == 'Linux'
         run: |

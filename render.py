@@ -10,6 +10,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 from renderer import encode
+from renderer.build import build_release
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build' / 'native'
@@ -29,10 +30,7 @@ def require(*programs):
 
 
 def build(name):
-    require('cmake')
-    sp.run(['cmake', '-S', ROOT, '-B', BUILD, '-DCMAKE_BUILD_TYPE=Release'], check=True)
-    cmd = ['cmake', '--build', BUILD, '--config', 'Release', '--parallel', '4']
-    sp.run(cmd + (['--target', name] if name else []), check=True)
+    build_release(ROOT, BUILD, target=name)
 
 
 def dimensions(info, width):
@@ -148,7 +146,6 @@ def options(argv):
 
 def export_web(name, width=None):
     from web.export import collection, export
-    require('cmake')
     if name:
         print(export(FILMS / name, OUT / name / 'web', width, dimensions))
     else:

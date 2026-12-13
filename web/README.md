@@ -20,6 +20,8 @@ python3 render.py movie before-rain --preview --width 448 --web
 
 要同时支持 WebGL 2，先运行 `python3 render.py build` 获取[项目指定的 Dawn SDK](../renderer/dawn.cmake)，或将环境变量 `WINDFILM_TINT` 指向支持 GLSL 输出的 Tint 可执行文件。[打包器](glsl.py)在构建时把用到的 WGSL 绘制入口转成 GLSL ES 3.0，把按 16 字节对齐的 `vec3f`、`vec4f` 和由它们组成的只读存储数组映射为浮点纹理。找不到 Tint 或场景无法转换时，普通导出仍会生成 WebGPU 单文件。普通导出不依赖混剪视频。
 
+Windows 的两个预编译 SDK 所带的 `tint.exe` 均未启用 GLSL 输出。要在 Windows 导出双后端网页，请将 `WINDFILM_TINT` 指向 `--help` 中 `--format` 支持 `glsl` 的版本。
+
 ## 浏览和探索
 
 进入后自动播放全部可见镜头，跳过片尾纯黑帧并循环。系统启用“减弱动态效果”时从暂停开始。播放和暂停时都能控制视角，不显示时间轴。

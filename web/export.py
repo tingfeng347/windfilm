@@ -12,8 +12,6 @@ import sys
 from tempfile import TemporaryDirectory
 from urllib.parse import quote
 
-from renderer.build import build_release
-
 WEB = Path(__file__).resolve().parent
 ROOT = WEB.parent
 
@@ -181,6 +179,8 @@ def share_setup(master, motion):
 
 
 def prepare(scene):
+    from renderer.build import build_release
+
     build = ROOT / 'build/web' / scene.name
     build_release(WEB, build, f'-Dscene={scene.as_posix()}')
     binary = build / 'bin' / ('capture.exe' if os.name == 'nt' else 'capture')

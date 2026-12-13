@@ -9,7 +9,7 @@ import subprocess as sp
 import sys
 from tempfile import TemporaryDirectory
 
-from renderer import encode
+from renderer import encode, panorama
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build' / 'native'
@@ -58,8 +58,9 @@ class Film:
             command.append('--deep')
         if master:
             command.append('--master')
+        rate = self.info['fps'] * (6 if '--cubemap' in frames else 1)
         video = ['-f', 'rawvideo', '-pixel_format', 'rgba64le' if deep else 'bgra',
-                 '-video_size', f'{w}x{h}', '-framerate', str(self.info['fps']), '-i', '-']
+                 '-video_size', f'{w}x{h}', '-framerate', str(rate), '-i', '-']
         with sp.Popen(command + frames, cwd=ROOT, stdout=sp.PIPE) as proc:
             try:
                 sp.run(FFMPEG + video + encode, stdin=proc.stdout, check=True)
@@ -117,6 +118,13 @@ def options(argv):
     still.add_argument('frames', nargs='+', type=int, help='帧号从 0 开始')
     still.add_argument('--width', type=int, default=1024)
     still.add_argument('--samples', type=int, default=2)
+    sphere = commands.add_parser('panorama', help='导出单目 360° 全景 MP4 或单帧 PNG')
+    sphere.add_argument('name', choices=names)
+    sphere.add_argument('--width', type=int, default=4096, help='等距柱状投影宽度，默认 4096，高度为一半')
+    sphere.add_argument('--samples', type=int, default=1)
+    mode = sphere.add_mutually_exclusive_group()
+    mode.add_argument('--viewer', action='store_true', help='同时生成可离线拖动环视的 HTML 预览')
+    mode.add_argument('--frame', type=int, help='只渲染这一帧的全景 PNG')
     movie = commands.add_parser('movie', help='编码预览或正式成片')
     movie.add_argument('name', choices=names)
     movie.add_argument('--web', action='store_true', help='同时导出独立 WebGPU 网页')
@@ -130,8 +138,12 @@ def options(argv):
                        help='自动试用本机硬件，无法满足画幅和位深时使用 libx265')
     check = commands.add_parser('verify', help='解码并检查影片和音轨')
     check.add_argument('name', choices=names)
-    check.add_argument('--preview', action='store_true', help='只检查预览')
+    checks = check.add_mutually_exclusive_group()
+    checks.add_argument('--panorama', action='store_true', help='验证 360° 全景视频')
+    checks.add_argument('--preview', action='store_true', help='只检查预览')
     args = parser.parse_args(argv)
+    if args.action == 'panorama' and (not 1024 <= args.width <= 8192 or args.width % 8):
+        parser.error('全景宽度须为 1024 至 8192 之间的 8 的倍数')
     if args.action == 'movie':
         if args.web and args.compat:
             parser.error('--compat 只转换已有视频，不能同时导出网页')
@@ -173,8 +185,13 @@ def main(argv=None):
     film = Film(args.name)
     if args.action == 'still':
         film.still(args.frames, args.width, args.samples)
+    elif args.action == 'panorama':
+        panorama.export(film, args.width, args.samples, args.frame, args.viewer)
     elif args.action == 'verify':
-        verify(film, args.preview)
+        if args.panorama:
+            panorama.verify(film)
+        else:
+            verify(film, args.preview)
     elif args.preview:
         width = args.width if args.width is not None else 896
         encode.preview(film, dimensions(film.info, width), args.samples or 2)

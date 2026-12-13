@@ -71,7 +71,7 @@ def check_frames(path, frames):
     return stream
 
 
-def tracks(film, master):
+def tracks(film, master, *, faststart=True):
     inputs, maps = [], ['-map', '0:v:0']
     mix, subs = film.source / 'audio/mix.wav', film.source / 'zh.srt'
     if mix.is_file():
@@ -85,7 +85,10 @@ def tracks(film, master):
                  '-metadata:s:s:0', 'handler_name=简体中文']
         if mix.is_file():
             maps += ['-metadata:s:a:0', 'language=zho']
-    return inputs + maps + ['-metadata', 'title=' + film.info['title'], '-movflags', '+faststart']
+    options = ['-metadata', 'title=' + film.info['title']]
+    if faststart:
+        options += ['-movflags', '+faststart']
+    return inputs + maps + options
 
 
 def publish(film, temp, name):

@@ -123,7 +123,7 @@ WebGPU export requires Python 3.9+, CMake 3.22+ and a C++20 compiler. Include [D
 | Desktop | Compiler | Preferred graphics backend | HEVC candidates |
 | --- | --- | --- | --- |
 | macOS, Apple silicon or Intel | Apple Clang | Metal | VideoToolbox |
-| Windows x64 | MSVC with Desktop development with C++ | D3D12 | NVENC, Quick Sync, AMF |
+| Windows x64 | [VS 2022 17.14 or newer](docs/repository-layout.md#本地构建) with Desktop development with C++, CMake tools and the Windows 11 SDK | D3D12 | NVENC, Quick Sync, AMF |
 | Linux x86-64 | GCC or Clang | Vulkan | NVENC, Quick Sync, VAAPI, AMF |
 
 WindFilm supports 4K 10-bit video. Automatic export tests the available encoders at the film’s resolution, frame rate and bit depth. Install libx265 as a fallback if hardware encoding is unavailable.

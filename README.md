@@ -123,7 +123,7 @@ python3 render.py verify last-jump
 | 系统 | 编译器 | 优先使用的图形后端 | HEVC 硬件编码 |
 | --- | --- | --- | --- |
 | macOS，Apple 芯片或 Intel | Apple Clang | Metal | VideoToolbox |
-| Windows x64 | MSVC，安装「使用 C++ 的桌面开发」 | D3D12 | NVENC、Quick Sync、AMF |
+| Windows x64 | [VS 2022 17.14 或更新版](docs/repository-layout.md#本地构建)，安装「使用 C++ 的桌面开发」、CMake 工具和 Windows 11 SDK | D3D12 | NVENC、Quick Sync、AMF |
 | Linux x86-64 | GCC 或 Clang | Vulkan | NVENC、Quick Sync、VAAPI、AMF |
 
 引擎支持 4K 10 位视频输出，自动导出会按影片的画幅、帧率和位深试编码。硬件编码不可用时，需使用带 libx265 的 FFmpeg。

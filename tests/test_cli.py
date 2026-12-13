@@ -29,6 +29,9 @@ class Commands(unittest.TestCase):
     def test_invalid_combinations(self):
         film = render.films()[0]
         for args in (['build', '../renderer'], ['movie', film, '--preview', '--resume'],
+                     ['panorama', film, '--width', '1025'], ['panorama', film, '--width', '0'],
+                     ['panorama', film, '--viewer', '--frame', '0'],
+                     ['verify', film, '--preview', '--panorama'],
                      ['movie', film, '--width', '512'], ['still', film, '1', '--samples', '0'],
                      ['movie', film, '--samples', '129'], ['movie', film, '--compat', '--samples', '1']):
             with self.subTest(args=args), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):

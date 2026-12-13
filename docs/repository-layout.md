@@ -5,7 +5,7 @@
 ```text
 windfilm/
 ├── CMakeLists.txt             # 自动发现影片，每部片单独构建
-├── render.py                  # list、build、still、movie、web、verify
+├── render.py                  # list、build、still、movie、panorama、web、verify
 ├── web/                       # C++ 指令记录、分批加载、WebGPU 播放和交互相机
 ├── renderer/
 │   ├── film.hpp               # 影片信息、相机采样与逐帧绘制接口
@@ -15,6 +15,7 @@ windfilm/
 │   ├── vec.hpp / mesh.hpp     # 向量、坐标变换、几何生成
 │   ├── model.hpp              # 检查网格、上传索引和顶点
 │   ├── shaders/               # 通用 WGSL 与最终像素格式转换
+│   ├── panorama.py            # 六面拼接、球面元数据和全景检查
 │   ├── encode.py              # FFmpeg 编码、音轨、字幕与分段缓存
 │   └── dawn.cmake             # 本地 SDK 或带校验值的下载
 ├── films/

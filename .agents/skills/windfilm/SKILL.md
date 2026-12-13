@@ -41,6 +41,12 @@ python3 render.py verify last-jump
 - Keep the film's default sampling for the master. `--samples` overrides per-shot choices. `--width` on a movie is preview-only. Resume an interruption with the same options and `--resume`. To rebuild only the 1080p copy from an existing master use `movie <id> --compat`.
 - Deliver links to the requested files in `out/<id>/`. The preview is `preview.mp4`, the HEVC master is `<title>-4K.mp4`, and the H.264 copy is `<title>.mp4`. Report actual dimensions, duration, audio and checks. Keep generated media and caches out of source commits.
 
+## 360° video
+
+Use `python3 render.py panorama <id> --frame <n>` to check a full 2:1 view. Render with `python3 render.py panorama <id> --samples 2` and verify with `python3 render.py verify <id> --panorama`. Deliver `out/<id>/<title>-360.mp4`. Add `--viewer` to the panorama command for an offline `360-preview.html` with a drag-to-look video player. The viewer can look around along the camera path. For free translation use the WebGPU page.
+
+Bind the camera with `gpu.camera(shot)` for every view, including reflections. The engine repeats the same frame for six directions. Evaluate animation from frame time and check the rear hemisphere and poles. Use `windfilmPanorama` in WGSL loaded via `gpu.load` to suppress per-face vignettes or replace screen-space effects with direction-based ones.
+
 ## Interactive WebGPU output
 
 Use `python3 render.py web` for the collection, `web <id>` for a standalone page, or add `--web` to `movie` for both outputs. Use the starter's `gpu.camera(shot)` for main and reflected views. The first four vec4s are eye, right, up and ahead. Set ahead.w to a positive orbit distance. The engine provides full animation playback, pause, orbit, pan, zoom, first-person movement and manual 2K/4K switching. Leave HTML, GPU pipelines, mesh packaging and the render loop to the engine.

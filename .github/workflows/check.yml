@@ -30,17 +30,22 @@ jobs:
         run: cmake --build build/native --config Release --parallel 3
       - name: Run tests that need no GPU
         run: ctest --test-dir build/native -C Release -LE gpu --output-on-failure --no-tests=error
-      - name: Check DXC deployment and render with D3D12
+      - name: Check DXC deployment and D3D12 compute and texture readback
         if: runner.os == 'Windows'
         run: |
           foreach ($dll in 'dxcompiler.dll', 'dxil.dll') {
             if (!(Test-Path "build/native/bin/$dll" -PathType Leaf)) { throw "Missing $dll" }
           }
-          ctest --test-dir build/native -C Release -L gpu --verbose --no-tests=error
+          ctest --test-dir build/native -C Release -L gpu -R '^check-gpu$' --verbose --no-tests=error
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if (!(Select-String -Path build/native/Testing/Temporary/LastTest.log -SimpleMatch 'via D3D12')) {
             throw 'No D3D12 adapter exercised'
           }
+      # Full-film shaders are expensive on software D3D12. Cover all films on
+      # v143 and use the three-frame export for the newer toolset.
+      - name: Render a frame from every film with D3D12
+        if: matrix.os == 'windows-2022'
+        run: ctest --test-dir build/native -C Release -L gpu -R '^check-frames$' --verbose --no-tests=error
       - name: Exercise Windows HEVC selection and decode both exports
         if: matrix.os == 'windows-latest'
         run: |

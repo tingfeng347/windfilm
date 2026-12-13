@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('playwright');
-const {compareFrame} = require('./check-web.cjs');
+const {compareFrame,checkFlight} = require('./check-web.cjs');
 
 const demos = ['last-jump','before-rain','sunrise-mechanic','knock-back','transit'];
 const base = process.env.WINDFILM_SITE || pathToFileURL('assets/').href;
@@ -33,7 +33,7 @@ async function noGraphics(browser) {
 
 async function inspect(browser, name, compare) {
   assert.ok(demos.includes(name),name);
-  const page = await browser.newPage({viewport:{width:1024,height:540},reducedMotion:'reduce'});
+  const page = await browser.newPage({viewport:{width:1024,height:540},reducedMotion:'reduce',hasTouch:true});
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => {
@@ -95,11 +95,7 @@ async function inspect(browser, name, compare) {
   await state();
   assert.equal(await page.locator('canvas').evaluate(element => element.width),size.width);
   if (name === 'last-jump') {
-    await page.selectOption('#mode','special');
-    await page.keyboard.press('Space');
-    await page.getByText('三星系',{exact:true}).waitFor({state:'attached',timeout:60000});
-    await page.keyboard.press('Space');
-    await page.getByText('土星轨道',{exact:true}).waitFor({state:'attached'});
+    await checkFlight(page,() => page.tap('#action'));
   } else if (name === 'transit') {
     await page.getByRole('button',{name:'提亮暗面'}).click();
     await state();

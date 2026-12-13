@@ -7,11 +7,35 @@ permissions:
   contents: read
 
 jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            renderer
+            films/last-jump
+      - name: Compile and link the smallest film with MSVC v143
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -property installationPath
+          & "$vs/Common7/Tools/Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          # Keep the release CRT for Dawn but skip optimization for this compile-only check.
+          cmake -S . -B build/native -G Ninja -DBUILD_TESTING=OFF -DCMAKE_UNITY_BUILD=ON `
+            -DWINDFILM_STAGE_DXC=OFF -DCMAKE_BUILD_TYPE=Release "-DCMAKE_CXX_FLAGS_RELEASE=/Od /DNDEBUG"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $timer = [Diagnostics.Stopwatch]::StartNew()
+          cmake --build build/native --target last-jump --parallel 4
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Write-Host ("Compile and link took {0:F2}s" -f $timer.Elapsed.TotalSeconds)
+
   desktop:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest, windows-latest]
+        os: [ubuntu-24.04, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:

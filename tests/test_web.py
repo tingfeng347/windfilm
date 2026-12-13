@@ -5,6 +5,8 @@ from pathlib import Path
 import re
 import shutil
 import struct
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -20,6 +22,11 @@ def unpack(page, name):
 
 
 class WebExport(unittest.TestCase):
+    def test_direct_script_forwards_to_render(self):
+        script = render.ROOT / 'web/export.py'
+        help_text = subprocess.check_output([sys.executable, '-I', script, '--help'])
+        self.assertIn(b'--width', help_text)
+
     def test_webgl_storage_skips_compute_and_preserves_vec3_padding(self):
         source = """struct Vertex { pos: vec3f, color: vec4f, }
 @binding(1) var<storage, read> vertices: array<Vertex>;

@@ -77,7 +77,7 @@ Windows x64 上可用 `py -3` 代替 `python3`。在 Visual Studio Installer 中
 - MSVC 19.44（VS 2022 17.14）到 19.51 使用 Dawn `v20260423.175430`，19.52 起使用 `v20261210.185708`。两个官方包都校验 SHA-256。旧版工具集也可指定自行编译的 Dawn。
 - 原生构建会从 Windows SDK 选取同一版本的 x64 `dxcompiler.dll` 和 `dxil.dll`，复制到 `build/native/bin`。Windows 10 SDK 19041 的 DXC 无法创建设备。若另有新版 DXC，可先运行 `cmake -S . -B build/native "-DWINDFILM_DXC_DIR=C:/path/to/dxc/bin/x64"`。移动程序时请带上两份 DLL。
 
-机器没有可用的图形设备时加 `-LE gpu`。这会跳过纹理、计算和帧输出测试。[GitHub Actions](../.github/workflows/check.yml) 在三种系统上编译所有影片。Windows 的两套工具链都运行 D3D12 计算和纹理读回测试。VS 2022 用 D3D12 逐片抽帧，Ubuntu 用 Mesa Vulkan 逐片抽帧并导出带配乐的 Transit 预览。Windows 最新镜像和 Ubuntu 都用三帧样片检查 HEVC 和 H.264 导出。托管环境可使用软件适配器和 libx265，硬件编码需在实机另测。
+机器没有可用的图形设备时加 `-LE gpu`。这会跳过纹理、计算和帧输出测试。[GitHub Actions](../.github/workflows/check.yml) 在 Windows 上只用 VS 2022 编译、链接源码量最小的《最后一次跃迁》，关闭优化和测试。Windows D3D12 渲染与硬件编码在本机验证。macOS 和 Ubuntu 构建全部影片并运行无需 GPU 的测试。Ubuntu 还用 Mesa Vulkan 逐片抽帧、检查动作、导出并解码带配乐的 Transit 预览，最后用三帧样片检查 HEVC 和 H.264 导出。
 
 离线使用本地安装的 Dawn 时，先把下面的示例路径换成 SDK 中包含 `DawnConfig.cmake` 的目录。Linux 的预编译包通常放在 `lib64/cmake/Dawn`。之后脚本会复用这份 CMake 缓存。
 

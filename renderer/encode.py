@@ -14,7 +14,6 @@ BT709 = ['-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt7
          '-color_range', 'tv']
 # Keep color information on the filtered frames as well as the container.
 COLOR = 'setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709'
-AVC = ['-c:v', 'libx264', '-crf', '14', '-preset', 'fast', '-g', '48']
 AAC = ['-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-ac', '2']
 NATIVE_HEVC = {
     'darwin': ('hevc_videotoolbox',),
@@ -103,11 +102,20 @@ def convert(fmt, upload=False):
             f'flags=bicubic+accurate_rnd+full_chroma_int,format={fmt},setsar=1,{COLOR}{tail}', *BT709]
 
 
+def avc_options(info):
+    options = ['-c:v', 'libx264', '-crf', '14', '-preset', 'fast', '-g', '48']
+    # Start the black tail independently so inter-frame prediction cannot retain chroma.
+    cut = info['cutBlack']
+    if 0 < cut < info['frames']:
+        options += ['-force_key_frames', f'expr:eq(n,{cut})']
+    return options
+
+
 def preview(film, size, samples):
     with TemporaryDirectory(dir=film.output) as folder:
         dest = Path(folder) / 'preview.mp4'
         film.pipe(size, samples, ['--start', '0', '--count', str(film.info['frames'])],
-                  tracks(film, False) + convert('yuv420p') + AVC + [dest])
+                  tracks(film, False) + convert('yuv420p') + avc_options(film.info) + [dest])
         publish(film, dest, dest.name)
 
 
@@ -220,9 +228,14 @@ def master(film, args, temp):
     if sorted(set(bounds)) != bounds:
         raise ValueError('影片的分段帧号必须严格递增且位于片长内')
     lines = ['ffconcat version 1.0']
+    elapsed_us = 0
     for start, end in zip(bounds, bounds[1:]):
         segment = cache / f'{start:06d}.mp4'
-        lines.append(f"file '{segment.name}'")
+        # MP4 segment durations may be rounded to milliseconds. Round absolute
+        # frame boundaries once at the concat demuxer's microsecond precision.
+        end_us = round(end * 1_000_000 / info['fps'])
+        lines.extend([f"file '{segment.name}'", f'duration {end_us - elapsed_us}us'])
+        elapsed_us = end_us
         if args.resume and reusable(segment, key, end-start):
             print(f'复用第 {start}–{end-1} 帧', flush=True)
             continue
@@ -254,7 +267,7 @@ def movie(film, args):
             master(film, args, temp)
             publish(film, temp, high.name)
         width = 2 * round(info['width'] * 540 / info['height'])
-        scale = f'scale={width}:1080:flags=lanczos,format=yuv420p,setsar=1,{COLOR}'
-        sp.run(FFMPEG + ['-i', high] + tracks(film, False) + ['-vf', scale] + BT709 + AVC +
-               [temp], check=True)
+        scale = f'scale={width}:1080:flags=lanczos+accurate_rnd,format=yuv420p,setsar=1,{COLOR}'
+        sp.run(FFMPEG + ['-i', high] + tracks(film, False) + ['-vf', scale] + BT709 +
+               avc_options(info) + [temp], check=True)
         publish(film, temp, name + '.mp4')

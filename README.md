@@ -38,7 +38,7 @@
     <td width="50%" valign="top">
       <a href="films/sunrise-mechanic/"><strong>日出维修员</strong></a><br>
       太阳闪了两下，灭了。老人拿起扳手。<br>
-      <a href="https://tingfeng347.github.io/windfilm/sunrise-mechanic.html"><strong>在线体验 3D</strong> · 45.1 MB</a>
+      <a href="https://tingfeng347.github.io/windfilm/sunrise-mechanic.html"><strong>在线体验 3D</strong> · 45 MB</a>
     </td>
   </tr>
   <tr>

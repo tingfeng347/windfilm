@@ -24,10 +24,13 @@ fn atlas(@builtin(position) frag: vec4f) -> @location(0) vec4f {
     let holes = clouds(tex0, p*vec2f(32.0, 63.0) + 47.0 + cirrus*1.4, 6);
     let speck = val(tex0, xy);
     let gas = mix(vec3f(0.14, 0.33, 0.66), vec3f(1.0, 0.65, 0.36), smoothstep(-0.13, 0.18, cirrus + dust));
-    let nebula = exp(5.0*dust + 4.0*cirrus + 3.0*holes)*(0.0055*body + 0.013*filament);
+    // The original atlas only shows its central longitudes. Feather its
+    // nonperiodic dust band before the wrap behind a panoramic camera.
+    let seam = select(1.0, 1.0 - smoothstep(2.58, pi, abs(uv.x)), windfilmPanorama);
+    let nebula = seam*exp(5.0*dust + 4.0*cirrus + 3.0*holes)*(0.0055*body + 0.013*filament);
     var bg = vec3f(0.00085, 0.0014, 0.0029) + gas*nebula*(0.75 + 0.55*speck);
-    bg += stellarField(xy, 9.0, 0.86, 0.073)*(0.45 + body*1.7)*(0.48 + speck);
-    bg += stellarField(xy + 17.0, 14.0, 0.82, 0.39)*(0.55 + body*1.4);
+    bg += stellarField(xy, 9.0, 0.86, 0.073)*(0.45 + seam*body*1.7)*(0.48 + speck);
+    bg += stellarField(xy + 17.0, 14.0, 0.82, 0.39)*(0.55 + seam*body*1.4);
     bg += stellarField(xy + 423.0, 34.0, 0.78, 1.15);
     bg += stellarField(xy + 2.0, 72.0, 0.88, 4.15);
     return vec4f(bg, 1.0);
@@ -41,6 +44,7 @@ fn cosmos(sky: texture_2d<f32>, initialD: vec3f, lod: f32) -> vec3f {
 }
 
 fn star(d: vec3f, center: vec3f, radius: f32, hue: vec3f, energy: f32) -> vec3f {
+    if (windfilmPanorama && d.z >= 0.0) { return vec3f(0.0); }
     let p = d.xy/max(0.1, -d.z) - center.xy;
     let r = length(p)/radius;
     let halo = 1.1/(0.65 + r*r) + 0.085*exp(-0.11*r) + 0.011*exp(-0.033*r);
@@ -188,12 +192,24 @@ fn drawSky(@builtin(position) f: vec4f) -> @location(0) vec4f {
         bg += star(rd, vec3f(0.094, 0.054, -1.0), 0.009, vec3f(1.0, 0.57, 0.19), 1.52);
         bg = planet(bg, rd, sat*3.89, normalize(vec3f(-0.19, 1.0, 0.57)), sun, false, t, tex0);
     } else if (t < 15.0) {
-        bg = portal(rd, t, tex1, tex0);
+        if (!windfilmPanorama) {
+            bg = portal(rd, t, tex1, tex0);
+        } else if (rd.z < -0.01) {
+            bg = mix(bg, portal(rd, t, tex1, tex0), smoothstep(0.01, 0.3, -rd.z));
+        }
         if (t < 10.0) {
             bg = planet(bg, rd, normalize(vec3f(-1.31, 0.003, -1.0))*3.89, normalize(vec3f(-0.19, 1.0, 0.57)), normalize(vec3f(0.71, 0.30, -0.64)), false, t, tex0);
         }
     } else if (t < 23.0) {
-        bg = throat(uv, t, tex1, tex0);
+        if (windfilmPanorama) {
+            // Project the entire tunnel once, fading to stars near the rear pole.
+            if (rd.z < 0.96) {
+                let plane = 2.0*rd.xy/(1.0-rd.z);
+                bg = mix(throat(plane, t, tex1, tex0), bg, smoothstep(0.52, 0.96, rd.z));
+            }
+        } else {
+            bg = throat(uv, t, tex1, tex0);
+        }
     } else {
         var d2 = vec3f(rot(rd.xy, -0.75), rd.z);
         {

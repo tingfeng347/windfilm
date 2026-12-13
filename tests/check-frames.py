@@ -38,3 +38,14 @@ for source in sorted(Path('films').glob('*/film.cpp')):
         raise RuntimeError(f'Incomplete pixels from {film.name}')
     if info['check']:
         json.loads(subprocess.check_output([film, '--check']))
+
+# All six views must be rendered at one time, including six copies of black.
+jump = binary.with_name('last-jump' + binary.suffix)
+if jump.exists():
+    faces = subprocess.check_output([jump, '--cubemap', '--width', '256', '--height', '256',
+                                     '--samples', '1', '--frame', '156', '--frame', '719'])
+    face_bytes = 256 * 256 * 4
+    if len(faces) != 12 * face_bytes or any(faces[6*face_bytes:]):
+        raise RuntimeError('Invalid 360 degree frame count or black tail')
+    if len({faces[i*face_bytes:(i+1)*face_bytes] for i in range(6)}) != 6:
+        raise RuntimeError('Repeated camera direction in cubemap')

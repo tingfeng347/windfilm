@@ -140,6 +140,9 @@ public:
 
 private:
     friend class Pass;
+    friend class Renderer;
+    int cubeFace = -1;
+    bool cameraBound = false;
     Binding bindBuffer(uint32_t, Data, const void*, size_t);
 #ifdef WINDFILM_WEB
     uint32_t nextId = 1;

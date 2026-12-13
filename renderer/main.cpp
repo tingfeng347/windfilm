@@ -23,6 +23,9 @@ Job arguments(int argc, char** argv, const FilmInfo& info) {
     int count = 0;
     for (int i=1; i<argc; ++i) {
         std::string_view option = argv[i];
+#ifndef WINDFILM_WEB
+        if (option == "--cubemap") { job.cubemap = true; continue; }
+#endif
         if (option == "--master") { job.master = true; continue; }
         if (option == "--deep") { job.deep = true; continue; }
         if (option == "--interactive") { job.interactive = true; continue; }
@@ -47,6 +50,8 @@ Job arguments(int argc, char** argv, const FilmInfo& info) {
     if (job.width<256 || job.width>8192 || job.height<120 || job.height>8192 ||
         job.samples<1 || job.samples>128)
         throw std::invalid_argument("Invalid render size or sample count");
+    if (job.cubemap && job.width != job.height)
+        throw std::invalid_argument("Cubemap faces must be square");
     if (job.frames.empty()) {
         if (count<1 || count>info.frames || first>info.frames-count)
             throw std::invalid_argument("Provide --frame N or --start N --count N within the timeline");
@@ -104,7 +109,9 @@ Renderer::Renderer(const FilmInfo& info, const Job& job)
       color(gpu.texture(width,height)), depth(gpu.texture(width,height,depthFormat)),
       layers{gpu.texture(width,height),gpu.texture(width,height)},
       bloom(gpu.texture(width/2,height/2,hdr,true)),
-      output(gpu.texture(width,height,job.deep ? Format::RGBA16Uint : Format::BGRA8Unorm)) {}
+      output(gpu.texture(width,height,job.deep ? Format::RGBA16Uint : Format::BGRA8Unorm)) {
+    if (job.cubemap) gpu.cubeFace = 0;
+}
 
 void Renderer::load(std::initializer_list<std::string> shaders) {
     gpu.load(std::filesystem::path(FILM_FOLDER) / "shaders", shaders);
@@ -122,7 +129,7 @@ void Renderer::accumulate(const Binding& shot, Bindings extra) {
 void Renderer::finishFrame() {
     if (samples == 0) throw std::runtime_error("Film did not render any samples");
     auto source=layers[(samples-1)%2];
-    if (focus) {
+    if (focus && !job.cubemap) {
         if (!focused) focused=gpu.texture(width,height);
         gpu.pass(focused).screen("aperture",{lastShot,gpu.clamp,image(0,source)});
         source=focused;
@@ -142,16 +149,22 @@ void Renderer::frames(const std::function<void(int)>& draw) {
 #ifdef WINDFILM_WEB
         std::cout << "[\"frame\"," << frame << "]\n";
 #endif
-        samples=0;
-        focus=false;
-        if (frame >= info.cutBlack) {
+        for (int face = 0; face < (job.cubemap ? 6 : 1); ++face) {
+            samples=0;
+            focus=false;
+            gpu.cubeFace = job.cubemap ? face : -1;
+            gpu.cameraBound = false;
+            if (frame >= info.cutBlack) {
 #ifndef WINDFILM_WEB
-            if (black.empty()) black.resize(size_t(width)*height*(job.deep ? 8 : 4));
-            writePixels(black);
+                if (black.empty()) black.resize(size_t(width)*height*(job.deep ? 8 : 4));
+                writePixels(black);
 #endif
-        } else {
-            draw(frame);
-            finishFrame();
+            } else {
+                draw(frame);
+                if (job.cubemap && !gpu.cameraBound)
+                    throw std::runtime_error("Panorama requires gpu.camera(shot) on every face");
+                finishFrame();
+            }
         }
         ++done;
         if (done==1 || done%24==0 || done==job.frames.size()) {

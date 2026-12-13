@@ -13,6 +13,7 @@ std::string loadText(const std::filesystem::path& path) {
 void GPU::load(const std::filesystem::path& directory, std::initializer_list<std::string> files,
                std::string source) {
     for (const auto& file : files) source += loadText(directory / (file + ".wgsl"));
+    source = std::string("const windfilmPanorama = ") + (cubeFace >= 0 ? "true" : "false") + ";\n" + source;
     loadSource(source + loadText("renderer/shaders/output.wgsl"));
 }
 

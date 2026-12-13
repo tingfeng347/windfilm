@@ -1,5 +1,6 @@
 #include "gpu.hpp"
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cstdlib>
 #include <cstring>
@@ -12,7 +13,27 @@ Pass::~Pass() { pass.End(); }
 
 Binding GPU::bindBuffer(uint32_t slot, Data kind, const void* data, size_t bytes) {
     auto usage = kind == Data::Storage ? wgpu::BufferUsage::Storage : wgpu::BufferUsage::Uniform;
-    return nativeBuffer(slot, usage, data, bytes);
+    if (kind != Data::Camera || cubeFace < 0) return nativeBuffer(slot, usage, data, bytes);
+
+    // FFmpeg c3x2, rludfb. Signed indices refer to right, up and ahead.
+    // Rotate each view in its own basis so reflected cameras follow the main view.
+    static constexpr int axes[6][3] = {
+        {-3, 2, 1}, {3, 2,-1}, {1,-3, 2}, {1, 3,-2}, {1, 2, 3}, {-1, 2,-3}
+    };
+    std::array<float,16> original;
+    std::memcpy(original.data(), data, sizeof(original));
+    auto view = original;
+    view[3] = view[7] = 1.f; // 90 degrees horizontally, square face
+    for (int column = 0; column < 3; ++column) {
+        const int axis = axes[cubeFace][column];
+        for (int i = 0; i < 3; ++i)
+            view[4*(column+1)+i] = original[4*std::abs(axis)+i] * (axis < 0 ? -1.f : 1.f);
+    }
+    std::vector<uint8_t> copy(bytes);
+    std::memcpy(copy.data(), data, bytes);
+    std::memcpy(copy.data(), view.data(), sizeof(view));
+    cameraBound = true;
+    return nativeBuffer(slot, usage, copy.data(), bytes);
 }
 
 namespace {

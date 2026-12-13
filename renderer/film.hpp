@@ -24,6 +24,7 @@ struct Job {
     std::vector<int> frames;
     bool interactive = false;
     bool web = false;
+    bool cubemap = false;
     int explore = -1;
 };
 

@@ -1,13 +1,47 @@
 const $ = id => document.getElementById(id);
-const canvas = document.querySelector('canvas');
+let canvas = document.querySelector('canvas');
 const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
 let stopped = false;
 
+class GraphicsError extends Error {}
+
 function fail(error) {
+  if (stopped) return;
   stopped = true;
   document.body.classList.remove('ready');
+  const notice = $('notice');
+  if (error instanceof GraphicsError) {
+    document.body.classList.add('fallback');
+    canvas.hidden = true;
+    delete canvas.dataset.backend;
+    window.onkeydown = window.onkeyup = null;
+    const hint = window.isSecureContext ? '请检查浏览器的硬件加速设置和显卡驱动。' :
+      '请用 HTTPS 或 localhost 打开。';
+    const message = document.createElement('p');
+    message.textContent = error.message + hint;
+    notice.replaceChildren(notice.querySelector('b'));
+    if (notice.dataset.reel) {
+      const video = document.createElement('video');
+      video.controls = true;
+      video.playsInline = true;
+      video.setAttribute('aria-label','WindFilm 混剪');
+      const label = document.createElement('small');
+      label.textContent = 'WindFilm 混剪 · 16 秒';
+      video.onerror = () => {
+        video.remove();
+        label.textContent = '混剪视频暂时无法加载';
+      };
+      notice.append(video,label);
+      video.src = notice.dataset.reel;
+    }
+    const retry = document.createElement('button');
+    retry.textContent = '重试 3D';
+    retry.onclick = () => location.reload();
+    notice.append(message,retry);
+    return;
+  }
   document.body.classList.add('failed');
-  $('notice').textContent = error.message || String(error);
+  notice.textContent = error.message || String(error);
   console.error(error);
 }
 
@@ -85,52 +119,65 @@ function recordingStore(scene) {
   return {setup:profile => load(profile.initial), frame};
 }
 
-async function renderer(scene, store) {
-  const adapter = await navigator.gpu?.requestAdapter({powerPreference:'high-performance'});
-  if (!adapter) throw Error('没有可用的 WebGPU 设备。请启用硬件加速，通过 localhost 或 HTTPS 打开。');
-  const device = await adapter.requestDevice();
-  device.onuncapturederror = event => fail(event.error);
-  device.lost.then(() => fail(Error('图形设备连接中断，请刷新页面。')));
-  const context = canvas.getContext('webgpu');
-  const display = navigator.gpu.getPreferredCanvasFormat();
-  context.configure({device, format:display, alphaMode:'opaque'});
-  const module = device.createShaderModule({code:scene.shader});
-  const info = await module.getCompilationInfo();
-  for (const message of info.messages) {
-    if (message.type === 'error') throw Error(`WGSL ${message.lineNum}: ${message.message}`);
+async function renderer(scene, store, retry) {
+  let draw, failure;
+  let device = await requestDevice();
+  if (device) {
+    const lost = error => {
+      if (!device || failure || stopped) return;
+      failure = error;
+      retry();
+    };
+    device.onuncapturederror = event => lost(event.error);
+    device.lost.then(() => lost(Error('图形设备连接中断。')));
+    try {
+      canvas.dataset.backend = 'webgpu';
+      draw = await playback(scene,store,await webGPU(scene,device));
+    } catch (error) {
+      failure = error;
+    }
   }
-  const samplers = {};
-  for (const slot of [4,5,6,7,17]) {
-    const wrap = slot === 5 || slot === 17 ? 'repeat' : 'clamp-to-edge';
-    samplers[slot] = device.createSampler({minFilter:'linear', magFilter:'linear',
-      addressModeU:wrap, addressModeV:wrap, mipmapFilter:slot >= 7 ? 'linear' : 'nearest',
-      compare:slot === 6 ? 'less-equal' : undefined});
+  if (!device || failure) return useGL();
+  return async (...args) => {
+    if (!device) return draw(...args);
+    if (!failure) {
+      try {
+        await draw(...args);
+        if (!failure) return;
+      } catch (error) {
+        failure = error;
+      }
+    }
+    draw = await useGL();
+    return draw(...args);
+  };
+
+  async function useGL() {
+    if (device) {
+      device.destroy();
+      device = null;
+      console.warn(failure);
+    }
+    if (!$('glsl')) throw failure || new GraphicsError('当前浏览器未提供可用的 WebGPU 设备。');
+    if (failure) {
+      // Once a canvas has a WebGPU context it cannot switch to WebGL in place.
+      const replacement = canvas.cloneNode();
+      canvas.replaceWith(replacement);
+      canvas = replacement;
+      retry(true);
+    }
+    const backend = webGL(await readJSON('glsl'));
+    canvas.dataset.backend = 'webgl2';
+    return playback(scene,store,backend);
   }
-  const formats = [null,'rgba16float','depth32float','bgra8unorm','rgba8unorm','r8unorm','rgba16uint'];
-  const pipelines = new Map(), buffers = new Map(), layers = new Map(), depthCache = new Map();
-  const blend = {srcFactor:'one', dstFactor:'one'};
-  function view({views,textures},[id, mip, layer]) {
-    const key = `${id}:${mip}:${layer}`;
-    if (!views.has(key)) views.set(key, textures.get(id).createView(mip < 0 ? {} : {
-      dimension:'2d', baseMipLevel:mip, mipLevelCount:1, baseArrayLayer:layer, arrayLayerCount:1
-    }));
-    return views.get(key);
-  }
-  function pipeline(vertex, fragment, depth, additive, strip, format, hasDepth) {
-    const key = JSON.stringify([vertex,fragment,depth,additive,strip,format,hasDepth]);
-    if (!pipelines.has(key)) pipelines.set(key, device.createRenderPipeline({
-      layout:'auto', vertex:{module, entryPoint:vertex},
-      primitive:{topology:strip ? 'triangle-strip' : 'triangle-list'},
-      fragment:fragment ? {module, entryPoint:fragment, targets:[{format,
-        blend:additive ? {color:blend, alpha:blend} : undefined}]} : undefined,
-      depthStencil:hasDepth ? {format:'depth32float', depthWriteEnabled:depth !== 0,
-        depthCompare:['always','less','greater','always'][depth]} : undefined
-    }));
-    return pipelines.get(key);
-  }
+}
+
+async function playback(scene, store, backend) {
+  const buffers = new Map(), layers = new Map(), depthCache = new Map();
   async function execute(layer, commands, assets, update, camera) {
     const {profile,textures} = layer;
-    const encoder = device.createCommandEncoder();
+    const target = ([id,mip,slice]) => id ? [textures.get(id),mip,slice] : null;
+    backend.begin();
     const output = commands.at(-1)?.[0] === 'present' ? commands.at(-1)[1] : null;
     const used = new Set();
     function buffer(id) {
@@ -138,7 +185,7 @@ async function renderer(scene, store) {
       const key = [kind,slot,block,offset,size].join(':');
       const fresh = !buffers.has(key);
       const type = kind === 'CAMERA' ? 'UNIFORM' : kind;
-      if (fresh) buffers.set(key,{dynamic, resource:device.createBuffer({size,usage:GPUBufferUsage[type] | GPUBufferUsage.COPY_DST})});
+      if (fresh) buffers.set(key,{dynamic, resource:backend.buffer(type,size)});
       const {resource} = buffers.get(key);
       const editable = (camera && kind === 'CAMERA') || (dynamic && update && type === 'UNIFORM');
       if (!used.has(key) && (fresh || editable)) {
@@ -149,12 +196,12 @@ async function renderer(scene, store) {
           update?.(slot, values);
           if (kind === 'CAMERA') camera.apply(values, profile.lenses[id]);
         }
-        device.queue.writeBuffer(resource,0,bytes);
+        resource.write(bytes);
       }
       used.add(key);
       return resource;
     }
-    let pass, format, hasDepth, depthKey, depthCommand, skip = false;
+    let depthKey, depthCommand, skip = false;
     let focusTarget, sharp;
     for (const command of commands) {
       if (skip) {
@@ -164,15 +211,10 @@ async function renderer(scene, store) {
       const [op,...args] = command;
       if (op === 'texture') {
         const [id,width,height,layers,mipLevelCount,type] = args;
-        if (id === profile.screen) continue;
-        textures.set(id, device.createTexture({size:[width,height,layers],format:formats[type],mipLevelCount,
-          usage:GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING |
-            (type === 2 ? 0 : GPUTextureUsage.COPY_DST)}));
+        textures.set(id,id === profile.screen ? null : backend.texture(width,height,layers,mipLevelCount,type));
       } else if (op === 'upload') {
         const [id,offset,size,block] = args;
-        const texture = textures.get(id);
-        device.queue.writeTexture({texture}, new Uint8Array(assets.get(block),offset,size),
-          {bytesPerRow:size/texture.height},[texture.width,texture.height]);
+        backend.upload(textures.get(id),new Uint8Array(assets.get(block),offset,size));
       } else if (op === 'pass') {
         const [color,depth,keep,clear,focusSource] = args;
         if (camera?.first && focusSource) {
@@ -181,11 +223,8 @@ async function renderer(scene, store) {
           skip = true;
           continue;
         }
-        const screen = color[0] === output;
-        format = screen ? display : textures.get(color[0])?.format;
-        hasDepth = Boolean(depth[0]);
         depthCommand = null;
-        if (hasDepth) {
+        if (depth[0]) {
           depthKey = depth.join(':');
           if (!color[0] && !keep && !update) {
             if (depthCache.get(depthKey) === command) {
@@ -196,42 +235,31 @@ async function renderer(scene, store) {
           }
           depthCache.delete(depthKey);
         }
-        pass = encoder.beginRenderPass({
-          colorAttachments:color[0] ? [{view:screen ? context.getCurrentTexture().createView() : view(layer,color),
-            loadOp:'clear',storeOp:'store'}] : [],
-          depthStencilAttachment:hasDepth ? {view:view(layer,depth),depthClearValue:clear,
-            depthLoadOp:keep ? 'load' : 'clear',depthStoreOp:'store'} : undefined
-        });
+        backend.pass(target(color),target(depth),keep,clear,color[0] === output);
       } else if (op === 'draw') {
-        const [vertex,fragment,depth,additive,strip,count,instances,first,indices,...bindings] = args;
-        if (depthCommand && bindings.some(([,id]) => !id || profile.buffers[id][0] === 'CAMERA'))
-          depthCommand = null;
-        const program = pipeline(vertex,fragment,depth,additive,strip,format,hasDepth);
-        pass.setPipeline(program);
-        if (bindings.length) pass.setBindGroup(0,device.createBindGroup({layout:program.getBindGroupLayout(0),
-          entries:bindings.map(([binding,id,target]) => ({binding,
-            resource:id ? {buffer:buffer(id)} : target[0] ? view(layer,target[0] === focusTarget ? sharp : target) : samplers[binding]}))}));
-        if (indices) {
-          pass.setIndexBuffer(buffer(indices),'uint32');
-          pass.drawIndexed(count,instances,first);
-        } else pass.draw(count,instances,first);
+        const indices = command[9];
+        const bindings = command.slice(10).map(([slot,id,view]) => {
+          if (!id || profile.buffers[id][0] === 'CAMERA') depthCommand = null;
+          return [slot,id ? buffer(id) : null,target(view[0] === focusTarget ? sharp : view)];
+        });
+        backend.draw(command,indices ? buffer(indices) : null,bindings);
       } else if (op === 'end') {
-        pass.end();
+        backend.end();
         if (depthCommand) depthCache.set(depthKey,depthCommand);
       }
       else if (op !== 'present') throw Error(`未知绘制指令：${op}`);
     }
-    device.queue.submit([encoder.finish()]);
+    const submitted = backend.submit();
     if (output) for (const [id,{resource,dynamic}] of buffers) {
       if (!used.has(id) && dynamic) {
         resource.destroy();
         buffers.delete(id);
       }
     }
-    await device.queue.onSubmittedWorkDone();
+    await submitted;
   }
   async function prepare(profile) {
-    const layer = {profile,textures:new Map(),views:new Map()};
+    const layer = {profile,textures:new Map()};
     if (profile.sharedTextures) {
       const live = layers.get(scene.motion);
       for (const id of profile.sharedTextures) layer.textures.set(id,live.textures.get(id));

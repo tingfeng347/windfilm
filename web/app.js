@@ -5,7 +5,8 @@ async function start() {
   canvas.height = profile.height;
   $('quality').disabled = !scene.motion;
   const store = recordingStore(scene);
-  const execute = await renderer(scene,store);
+  let recover;
+  const execute = await renderer(scene,store,replace => recover?.(replace));
   const camera = new OrbitCamera(scene.shots[0].floor);
   const keys = new Set(), pressed = new Set(), released = new Set();
   const moveKeys = new Set(['w','a','s','d','q','e','shift']);
@@ -209,12 +210,21 @@ async function start() {
     interact();
   };
   $('reset').onclick = reset;
-  $('hide').onclick = canvas.ondblclick = () => document.body.classList.toggle('clean');
+  $('hide').onclick = () => document.body.classList.toggle('clean');
   $('action').onclick = () => { controls.action?.(); interact(); };
   document.addEventListener('click',event => {
     if (event.detail && event.target instanceof Element) event.target.closest('button')?.blur();
   });
-  attachGestures(camera,() => camera.first ? {} : controls,interact);
+  let clearPointers;
+  function bindCanvas() {
+    canvas.ondblclick = $('hide').onclick;
+    clearPointers = attachGestures(camera,() => camera.first ? {} : controls,interact);
+  }
+  bindCanvas();
+  recover = replace => {
+    if (replace) bindCanvas();
+    interact();
+  };
   window.onkeydown = event => {
     if (event.metaKey || event.ctrlKey || event.altKey || event.target instanceof HTMLSelectElement) return;
     const name = event.key.toLowerCase();
@@ -254,6 +264,7 @@ async function start() {
     if (keys.has(name)) key(name,false);
   };
   window.onblur = () => {
+    clearPointers();
     if (!keys.size) return;
     clearKeys();
     interact();

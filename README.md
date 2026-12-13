@@ -23,8 +23,8 @@
 </p>
 
 <p align="center">
-  <strong>3D 交互演示</strong> · 从下方四部影片中任选一部，或试试 <a href="https://tingfeng347.github.io/windfilm/transit.html">Transit 入门示例（91 KB）</a>。<br>
-  用支持 WebGPU 的浏览器点击封面即可在线体验。离线使用可从 <a href="assets/">assets</a> 下载对应的 HTML。
+  <strong>3D 交互演示</strong> · 从下方四部影片中任选一部，或试试 <a href="https://tingfeng347.github.io/windfilm/transit.html">Transit 入门示例（109 KB）</a>。<br>
+  点击封面即可体验。演示优先用 WebGPU，不可用时自动切换至 WebGL 2。离线使用可从 <a href="assets/">assets</a> 下载对应的 HTML。
 </p>
 
 <table>
@@ -39,7 +39,7 @@
       <a href="films/sunrise-mechanic/"><strong>日出维修员</strong></a><br>
       <a href="https://tingfeng347.github.io/windfilm/sunrise-mechanic.html"><img src="films/sunrise-mechanic/cover.jpg" width="100%" alt="日出维修员"></a><br>
       太阳闪了两下，灭了。老人拿起扳手。<br>
-      <a href="https://tingfeng347.github.io/windfilm/sunrise-mechanic.html"><strong>在线体验 3D</strong> · 45 MB</a>
+      <a href="https://tingfeng347.github.io/windfilm/sunrise-mechanic.html"><strong>在线体验 3D</strong> · 45.1 MB</a>
     </td>
   </tr>
   <tr>
@@ -47,13 +47,13 @@
       <a href="films/before-rain/"><strong>雨停之前</strong></a><br>
       <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><img src="assets/before-rain.jpg" width="100%" alt="雨停之前"></a><br>
       水珠悬在伞沿，整座城市的雨开始向上落。<br>
-      <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><strong>在线体验 3D</strong> · 26.4 MB</a>
+      <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><strong>在线体验 3D</strong> · 26.5 MB</a>
     </td>
     <td width="50%" valign="top">
       <a href="films/knock-back/"><strong>回敲</strong></a><br>
       <a href="https://tingfeng347.github.io/windfilm/knock-back.html"><img src="assets/knock-back.jpg" width="100%" alt="回敲"></a><br>
       宇航员敲了三下冰面，屏住呼吸。<br>
-      <a href="https://tingfeng347.github.io/windfilm/knock-back.html"><strong>在线体验 3D</strong> · 83.7 MB</a>
+      <a href="https://tingfeng347.github.io/windfilm/knock-back.html"><strong>在线体验 3D</strong> · 83.8 MB</a>
     </td>
   </tr>
 </table>
@@ -71,7 +71,7 @@ python3 render.py movie last-jump --web
 | 输出 | 文件 | 渲染方式 |
 | --- | --- | --- |
 | 视频 | `最后一次跃迁-4K.mp4`、`最后一次跃迁.mp4` | [原生渲染器](renderer/main.cpp)累积多个快门样本，再[编码](renderer/encode.py)为 4K HEVC 和 1080p H.264。 |
-| 交互网页 | `web/index.html` | [网页后端](web/export.cpp)记录绘制指令和资源，[WebGPU 运行时](web/runtime.js)按当前视角实时绘制。单个 HTML 包含整部片的可见镜头。 |
+| 交互网页 | `web/index.html` | [网页后端](web/export.cpp)记录绘制指令和资源，[网页运行时](web/runtime.js)按当前视角实时绘制。单个 HTML 包含整部片的可见镜头。 |
 
 在[《最后一次跃迁》演示](https://tingfeng347.github.io/windfilm/last-jump.html)里，按 **空格** 暂停，选择「引力之门」，拖动鼠标绕到飞船另一侧。再按空格继续播放，仍然可以移动视角。
 
@@ -120,7 +120,7 @@ python3 render.py verify last-jump
 
 ## 运行环境
 
-只导出网页需要 Python 3.9+、CMake 3.22+ 和支持 C++20 的编译器。渲染视频还需要带 libx264 的 FFmpeg 和 ffprobe。首次原生构建会查找本机的 [Dawn SDK](renderer/dawn.cmake)，没有时自动下载指定版本并校验。
+导出 WebGPU 网页需要 Python 3.9+、CMake 3.22+ 和支持 C++20 的编译器。要同时支持 WebGL 2，还需 [Dawn Tint](web/README.md)。渲染视频还需要带 libx264 的 FFmpeg 和 ffprobe。首次原生构建会查找本机的 [Dawn SDK](renderer/dawn.cmake)，没有时自动下载指定版本并校验。
 
 | 系统 | 编译器 | 优先使用的图形后端 | HEVC 硬件编码 |
 | --- | --- | --- | --- |
@@ -132,7 +132,7 @@ python3 render.py verify last-jump
 
 ## 让 Agent 创作新场景
 
-Agent 只需编写场景、材质、动画和作品特有的交互逻辑。引擎统一提供 HTML、资源打包、WebGPU 渲染、播放控制和交互相机，每部片都能复用。
+Agent 只需编写场景、材质、动画和作品特有的交互逻辑。引擎统一提供 HTML、资源打包、浏览器渲染、播放控制和交互相机，每部片都能复用。
 
 可以从 [Transit 演示](https://tingfeng347.github.io/windfilm/transit.html)开始。暂停后点「提亮暗面」，观察同一帧里的行星背光面。
 

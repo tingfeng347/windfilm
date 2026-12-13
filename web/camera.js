@@ -153,5 +153,5 @@ function attachGestures(camera, getControls, interact) {
     else camera.zoom(Math.exp(clamp(delta*(event.ctrlKey ? .01 : .001),-.5,.5)));
     interact();
   };
-  window.addEventListener('blur', () => pointers.clear());
+  return () => pointers.clear();
 }

@@ -77,7 +77,7 @@ Windows x64 上可用 `py -3` 代替 `python3`。在 Visual Studio Installer 中
 - MSVC 19.44（VS 2022 17.14）到 19.51 使用 Dawn `v20260423.175430`，19.52 起使用 `v20261210.185708`。两个官方包都校验 SHA-256。旧版工具集也可指定自行编译的 Dawn。
 - 原生构建会从 Windows SDK 选取同一版本的 x64 `dxcompiler.dll` 和 `dxil.dll`，复制到 `build/native/bin`。Windows 10 SDK 19041 的 DXC 无法创建设备。若另有新版 DXC，可先运行 `cmake -S . -B build/native "-DWINDFILM_DXC_DIR=C:/path/to/dxc/bin/x64"`。移动程序时请带上两份 DLL。
 
-机器没有可用的图形设备时加 `-LE gpu`。这会跳过纹理、计算和帧输出测试。[GitHub Actions](../.github/workflows/check.yml) 在三种系统上编译所有影片。Windows 的两套工具链运行 D3D12 测试，Ubuntu 用 Mesa Vulkan 运行相同测试并导出带配乐的 Transit 预览。Windows 最新镜像和 Ubuntu 都用三帧样片检查 HEVC 和 H.264 导出。托管环境可使用软件适配器和 libx265，硬件编码需在实机另测。
+机器没有可用的图形设备时加 `-LE gpu`。这会跳过纹理、计算和帧输出测试。[GitHub Actions](../.github/workflows/check.yml) 在三种系统上编译所有影片。Windows 的两套工具链都运行 D3D12 计算和纹理读回测试。VS 2022 用 D3D12 逐片抽帧，Ubuntu 用 Mesa Vulkan 逐片抽帧并导出带配乐的 Transit 预览。Windows 最新镜像和 Ubuntu 都用三帧样片检查 HEVC 和 H.264 导出。托管环境可使用软件适配器和 libx265，硬件编码需在实机另测。
 
 离线使用本地安装的 Dawn 时，先把下面的示例路径换成 SDK 中包含 `DawnConfig.cmake` 的目录。Linux 的预编译包通常放在 `lib64/cmake/Dawn`。之后脚本会复用这份 CMake 缓存。
 
@@ -130,6 +130,6 @@ python3 tests/compare.py --samples 4
 | --- | --- |
 | Apple M5，Apple Clang，Dawn / Metal | 全新下载 SDK、四部影片构建、全部 10 项 CTest、原生 Metal 对照、带中文和空格的仓库路径、软件及硬件编码 |
 | Ubuntu 24.04 x86-64 容器，GCC 13，Mesa llvmpipe / Vulkan | 固定版本 SDK 的解包目录与离线安装目录、四部影片编译和链接、全部 10 项 CTest、真实画面与动作测量。容器运行在 Apple 芯片 Mac 上，以软件方式执行 Vulkan |
-| Windows 11 x64，MSVC 19.44，SDK 10.0.26100.0，RTX 3050 Ti Laptop GPU | 四部影片编译、链接与 D3D12 抽帧，全部 12 项 CTest。《最后一次跃迁》以每帧 1 次采样导出 H.264 预览和 4096 × 2160 HEVC（NVENC） |
+| Windows 11 x64，MSVC 19.44，SDK 10.0.26100.0，RTX 3050 Ti Laptop GPU | 四部影片编译、链接与 D3D12 抽帧，全部 12 项 CTest。《最后一次跃迁》预览、默认采样的 4096 × 2160 HEVC（NVENC）和 1080p H.264 均通过验片。其他三部各取三帧，以原画幅和位深通过 NVENC 编码及解码 |
 
 使用相同的 13 个帧号，在两个实际运行的 WebGPU 环境之间逐片对照。宽度 448、每帧 1 次采样时，最大单帧 RGB 平均绝对误差分别为《雨停之前》1.0118、《回敲》0.7782、《最后一次跃迁》0.4311、《日出维修员》0.2656。此处比较的是两个平台的 WebGPU 结果，和上表的原版对照采用相同的误差定义。

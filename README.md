@@ -79,6 +79,20 @@ python3 render.py movie last-jump --web
 
 只需网页时，`python3 render.py web last-jump` 导出单片，`python3 render.py web` 生成可切换全部影片的 `out/web/index.html`。详见[网页导出与交互接口](web/README.md)。
 
+## 导出 360° 全景视频
+
+```sh
+python3 render.py panorama last-jump --frame 156
+python3 render.py panorama last-jump --samples 2 --viewer
+python3 render.py verify last-jump --panorama
+```
+
+第一条命令生成全景静帧 `out/last-jump/156-360.png`。第二条命令从同一份场景渲染 `out/last-jump/最后一次跃迁-360.mp4`，保留原片帧率及已有的混音和字幕。可选的 `--viewer` 还会生成 `360-preview.html`，在浏览器中打开后就能拖动环视。预览视频最大宽度为 2048 像素。第三条检查球面投影、帧数和编码，并解码整片。
+
+[全景导出器](renderer/panorama.py)在同一时刻拍摄六个方向，用 FFmpeg 的 `tile` 和 `v360` 滤镜拼成 2∶1 单目等距柱状投影，写入 H.264 MP4 和球面元数据。默认 4096 × 2048，每面每帧采样一次。用 `--width 2048` 快速试拍，或用 `--samples` 提高采样数。
+
+支持 360° 的播放器允许观众转头，机位沿原片动画移动。需要自主行走时请选择交互网页。新片用 `gpu.camera(shot)` 绑定相机，逐帧绘制必须可以在同一时间重复执行。请检查身后、头顶和脚下的布景，屏幕空间特效可用 WGSL 常量 `windfilmPanorama` 单独处理。全景模式会跳过通用的后期景深。
+
 ## 引擎如何渲染一帧视频
 
 每部短片都从 `film.cpp` 开始。影片定义场景、动作和镜头，引擎负责[相机采样与曝光累积](renderer/main.cpp)、[GPU 渲染管线](renderer/gpu.cpp)和[视频编码](renderer/encode.py)。同一套代码通过 Dawn 在 macOS、Windows 和 Linux 上分别优先使用 Metal、D3D12 和 Vulkan。

@@ -1,6 +1,6 @@
 # WebGPU 交互场景
 
-从[首页](../README.md)下载任意一部影片的 HTML，用支持 WebGPU 的浏览器打开。[《最后一次跃迁》](../assets/last-jump.html)提供七个镜头和自由驾驶。[Transit](../assets/transit.html) 由 [Agent 模板](../.agents/skills/windfilm/assets/film.cpp)生成，演示如何用[一段交互脚本](../.agents/skills/windfilm/assets/interaction.js)改变曝光。
+在支持 WebGPU 的浏览器中点击[首页](../README.md)的影片封面即可在线体验。[《最后一次跃迁》](https://tingfeng347.github.io/windfilm/last-jump.html)提供七个镜头和自由驾驶。[Transit](https://tingfeng347.github.io/windfilm/transit.html) 由 [Agent 模板](../.agents/skills/windfilm/assets/film.cpp)生成，演示如何用[一段交互脚本](../.agents/skills/windfilm/assets/interaction.js)改变曝光。
 
 在仓库根目录运行以下命令。
 

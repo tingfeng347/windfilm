@@ -50,7 +50,9 @@ def disable_caption(path):
             if mp4[handler[0]+8:handler[0]+12] == b'sbtl':
                 header, = children(mp4, *track, b'tkhd')
                 flags.append(header[0]+3)
-        flag, = flags
+        if len(flags) != 1:
+            raise ValueError(f'预期 1 条 MP4 字幕轨道，找到 {len(flags)} 条')
+        flag = flags[0]
         if mp4[flag] not in (2, 3):
             raise ValueError('未知的字幕轨道标记')
         mp4[flag] &= 0xfe

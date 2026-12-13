@@ -179,10 +179,10 @@ def share_setup(master, motion):
 
 
 def prepare(scene):
+    from renderer.build import build_release
+
     build = ROOT / 'build/web' / scene.name
-    sp.run(['cmake', '-S', WEB, '-B', build, '-DCMAKE_BUILD_TYPE=Release',
-            f'-Dscene={scene.as_posix()}'], check=True)
-    sp.run(['cmake', '--build', build, '--config', 'Release', '--parallel', '4'], check=True)
+    build_release(WEB, build, f'-Dscene={scene.as_posix()}')
     binary = build / 'bin' / ('capture.exe' if os.name == 'nt' else 'capture')
     info = json.loads(sp.check_output([binary, '--info'], cwd=ROOT))
     return binary, info

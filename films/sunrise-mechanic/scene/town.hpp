@@ -290,11 +290,44 @@ void flock(float t,Poses &p){
         p[WINGS+i]=move(x)*turn(X,lean)*turn(Y,.19f+.1f*sinf(t+i));
     }
 }
-void build(){
+// The original canal ends just behind the opening camera. Continue its banks
+// and fill the side streets outside the original frustum, using a separate seed.
+void rearDistrict(){
+    seed=937;
+    for(float side:{-1.f,1.f}){
+        V bank={side*26.f,.1f,530};
+        box(bank,V{21.5f,2.1f,760},WALL);
+        box(bank+Y*1.055f,V{11.8f,.12f,760},ASPHALT);
+        box(bank-X*side*10.36f+Y*1.26f,V{.6f,.61f,760},STONE);
+        for(int j=1;j<54;j++){
+            V p={side*18.44f,1.12f,51.f+10.4f*j};
+            if(fabsf(p.z-175)>8 && fabsf(p.z-367)>8)tree(p,rnd(6.4f,10.91f),false);
+        }
+        for(int i=0;i<18;i++)for(int j=-15;j<=24;j++){
+            float x=49+i*31.f,z=31+32.f*j;
+            if(j<=0 && x<(105-z)*.98f+8)continue;
+            float range=hypotf(x,z-45);
+            V p={side*(x+rnd(-2,2)),0,z+rnd(-2,2)};
+            float h=rnd(11,26)+ease(70,470,range)*rnd(2,67);
+            float w=rnd(17,24),d=rnd(18,26);
+            if(range<142)block(p,w,h,d,range<100);
+            else{
+                box(p+Y*(h*.5f),V{w,h,d},WINDOWS,rnd(.6f,1.2f));
+                box(p+Y*h,V{w+1,1,d+1},STONE);
+                box(p+Y*(h+2),V{w*.53f,4,d*.64f},ROOF);
+            }
+        }
+    }
+    bridge(175,7.8f,false);
+    bridge(367,6.2f,false);
+}
+
+void build(bool panoramic){
     mountains();
     seed=720;
-    box(V{0,-1,-535},V{2200,1,1390},GRASS);
-    box(V{0,-.41f,-551},V{31.8f,.59f,1410},RIVER);
+    float extra=panoramic?450.f:0.f;
+    box(V{0,-1,-535+extra},V{2200,1,1390+2*extra},GRASS);
+    box(V{0,-.41f,-551+extra},V{31.8f,.59f,1410+2*extra},RIVER);
     for(float i:{-1.f,1.f}){
         V a={i*26.f,.1f,-400};
         box(a,V{21.5f,2.1f,1100},WALL);
@@ -365,6 +398,7 @@ void build(){
     rod(u+Y*4.91f,u+Y*8.62f,.241f,IRON,10,1,.032f);
     ball(u+Y*7.68f,.337f,BRASS,16);
     train();gulls();
+    if(panoramic)rearDistrict();
 }
 void pose(Shot &s,Poses &p){
     float t=s.time.x;

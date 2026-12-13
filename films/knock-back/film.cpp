@@ -56,7 +56,7 @@ void render(Renderer& r) {
     }
     suit::build();
     auto eva=Model::bake(gpu,bones);
-    terrain::build();
+    terrain::build(r.job.cubemap);
     auto land=Model::bake(gpu,bones);
     Model life{};
     auto ocean=gpu.texture(r.width,r.height,hdr,true);
@@ -96,6 +96,8 @@ void render(Renderer& r) {
         int n=r.job.samples;
         for (int j=0; j<n; ++j) {
             auto a=cameraSample(j,n);
+            // All six faces share the pinhole. Keep temporal and pixel sampling.
+            if (r.job.cubemap) a.lensX=a.lensY=0;
             float ft=frame+.24f+a.dt*(take==ASCENT ? .323f : .458f);
             Shot s=camera(ft,r.width,r.height,a.x,a.y,a.lensX,a.lensY);
             s.time.z=j;
@@ -118,7 +120,7 @@ void render(Renderer& r) {
                                depthMap(3,terrainZ),sampled(25,ambient)},m.range());
                 };
                 draw(eva);
-                if (take!=BENEATH) draw(land);
+                if (take!=BENEATH || r.job.cubemap) draw(land);
             };
             if (!j && useAmbient) {
                 Shot probe=s;

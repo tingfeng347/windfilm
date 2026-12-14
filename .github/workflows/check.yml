@@ -78,3 +78,12 @@ jobs:
           cp tests/film.cpp films/ci-colors/film.cpp
           python3 render.py movie ci-colors --resume
           python3 render.py verify ci-colors
+      - name: Check opt-in panorama export using synthetic frames
+        if: runner.os == 'Linux'
+        run: |
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
+          test -z "$(find out -name '*-360.*' -o -name '360-preview.html')"
+          python3 -m unittest discover -s tests -p test_panorama.py
+          python3 render.py panorama ci-colors --width 1024
+          python3 render.py verify ci-colors --panorama
+          test ! -f out/ci-colors/360-preview.html

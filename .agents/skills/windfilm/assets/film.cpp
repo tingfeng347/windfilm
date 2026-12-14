@@ -107,7 +107,7 @@ fn toneMap(f: vec4f) -> vec4f {
     let uv = f.xy/shot.size;
     let color = textureSample(tex0,linearClamp,uv).rgb;
     let glow = .055*sampleGlow(2,uv).rgb+.12*sampleGlow(5,uv).rgb;
-    return vec4f(film((color+glow)*(1.-.95*dot(uv-.5,uv-.5))*shot.light),1);
+    return vec4f(film((color+glow)*select(1.-.95*dot(uv-.5,uv-.5),1.,windfilmPanorama)*shot.light),1);
 }
 )WGSL");
     struct Shot {
@@ -116,7 +116,7 @@ fn toneMap(f: vec4f) -> vec4f {
     };
     r.frames([&](int frame) {
         for (int i = 0; i < r.job.samples; ++i) {
-            auto s = cameraSample(i, r.job.samples);
+            auto s = r.sample(i, r.job.samples);
             float t = (frame + .5f + .5f*s.dt) / r.info.frames;
             auto origin = Vec3{-1.24f,.42f,4.55f} + Vec3{2.56f,.32f,-1.2f}*t;
             auto target = Vec3{.40f,0,0} - origin;

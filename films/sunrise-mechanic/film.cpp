@@ -29,10 +29,10 @@ Texture labels(GPU& gpu) {
     return atlas;
 }
 
-Model buildScene(GPU& gpu,int stage) {
+Model buildScene(GPU& gpu,int stage,bool panoramic) {
     seed=719;
     switch (stage) {
-        case TOWN: town::build(); break;
+        case TOWN: town::build(panoramic); break;
         case DECK: workshop::build(); break;
         case MACHINE: machine::build(); break;
         case VAULT: vault::build(); break;
@@ -68,7 +68,7 @@ void render(Renderer& r) {
     r.frames([&](int frame) {
         int stage=stageFor((frame+.25f)/24);
         if (stage!=current) {
-            model=buildScene(gpu,stage);
+            model=buildScene(gpu,stage,r.job.cubemap);
             current=stage;
         }
         int n=r.job.samples;
@@ -77,7 +77,7 @@ void render(Renderer& r) {
             if (stage==MACHINE || stage==VAULT) n*=2;
         }
         for (int j=0; j<n; ++j) {
-            auto a=cameraSample(j,n);
+            auto a=r.sample(j,n);
             float ft=frame+.26f+a.dt*.492f;
             Shot s=camera(ft/24,r.width,r.height,a.x,a.y,a.lensX,a.lensY);
             s.time.z=j;

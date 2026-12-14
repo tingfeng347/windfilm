@@ -9,6 +9,7 @@ Work from the checkout containing `render.py`, `CMakeLists.txt`, `films/` and `r
 
 ## Choose the work
 
+- **360° output** is opt-in. Use [windfilm-360](../windfilm-360/SKILL.md) only for an explicit request to create or verify spherical output (3D 全景视频、全景静帧、离线环视预览). Ordinary movies, camera orbits, wide shots and interactive pages skip panorama export.
 - **Existing film.** Run `python3 render.py list`. Match 最后一次跃迁 to `last-jump`, 日出维修员 to `sunrise-mechanic`, 雨停之前 to `before-rain`, 回敲 to `knock-back`. Read its `films/<id>/README.md` for shot timing and `film.cpp` for the actual frame range. The four bundled films are 720 frames at 24 fps.
 - **New film.** Turn the brief into a subject, camera move, lighting change and timeline. Create an unused lowercase, hyphenated `films/<id>/`. Copy [the animated starter](assets/film.cpp) there as `film.cpp` and adapt the title, duration, geometry, materials, camera and sound to the brief. CMake discovers this entry point automatically. Keep the original films intact.
 - **Still or preview only.** Stop at the requested output. For a finished film, use low-cost stills and a preview to catch errors before full rendering.

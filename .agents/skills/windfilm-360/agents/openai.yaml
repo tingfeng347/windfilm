@@ -1,0 +1,4 @@
+interface:
+  display_name: "WindFilm 360°"
+  short_description: "Render and verify requested 360° WindFilm videos"
+  default_prompt: "Use $windfilm-360 to export a 360° video of The Last Jump and verify it."

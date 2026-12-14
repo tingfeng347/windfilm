@@ -73,7 +73,7 @@ void render(Renderer& r) {
         int n=r.job.master && stage==RING ? 10 : r.job.samples;
         r.focus=stage!=RING;
         for (int j=0; j<n; ++j) {
-            auto a=cameraSample(j,n);
+            auto a=r.sample(j,n);
             float ft=frame+.26f+a.dt*.492f;
             Shot s=camera(ft/24,r.width,r.height,a.x,a.y,a.lensX,a.lensY);
             s.time.z=j;

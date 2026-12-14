@@ -63,8 +63,12 @@ def probe(path):
                                        '-show_format', '-show_streams', path]))
 
 
-def check_frames(path, frames):
-    stream = probe(path)['streams'][0]
+def check_frames(path, frames, *, streams=None):
+    if streams is None:
+        streams = probe(path)['streams']
+    if not streams:
+        raise ValueError(f'{path} 缺少视频轨道')
+    stream = streams[0]
     if stream['codec_type'] != 'video' or int(stream.get('nb_frames', 0)) != frames:
         raise ValueError(f'{path} 视频不完整，应有 {frames} 帧')
     if any(stream.get(key) != 'bt709' for key in ('color_space', 'color_transfer', 'color_primaries')):
@@ -72,7 +76,7 @@ def check_frames(path, frames):
     return stream
 
 
-def tracks(film, master):
+def tracks(film, master, *, faststart=True):
     inputs, maps = [], ['-map', '0:v:0']
     mix, subs = film.source / 'audio/mix.wav', film.source / 'zh.srt'
     if mix.is_file():
@@ -86,21 +90,29 @@ def tracks(film, master):
                  '-metadata:s:s:0', 'handler_name=简体中文']
         if mix.is_file():
             maps += ['-metadata:s:a:0', 'language=zho']
-    return inputs + maps + ['-metadata', 'title=' + film.info['title'], '-movflags', '+faststart']
+    options = ['-metadata', 'title=' + film.info['title']]
+    if faststart:
+        options += ['-movflags', '+faststart']
+    return inputs + maps + options
 
 
-def publish(film, temp, name):
-    check_frames(temp, film.info['frames'])
+def publish(film, temp, name, *, validate=None):
     if (film.source / 'zh.srt').is_file():
         disable_caption(temp)
+    if validate is None:
+        check_frames(temp, film.info['frames'])
+    else:
+        validate(film, temp)
     target = film.output / name
     temp.replace(target)
     print(target, flush=True)
+    return target
 
 
-def convert(fmt, upload=False):
+def convert(fmt, upload=False, *, prefilter=''):
+    prefix = prefilter + ',' if prefilter else ''
     tail = ',hwupload' if upload else ''
-    return ['-vf', 'scale=in_range=full:out_color_matrix=bt709:out_range=tv:'
+    return ['-vf', prefix + 'scale=in_range=full:out_color_matrix=bt709:out_range=tv:'
             f'flags=bicubic+accurate_rnd+full_chroma_int,format={fmt},setsar=1,{COLOR}{tail}', *BT709]
 
 

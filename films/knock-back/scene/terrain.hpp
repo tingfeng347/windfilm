@@ -9,9 +9,11 @@ float fb(float x,float z,int k){
     }
     return sum;
 }
-void mountain(float dist,float height,float phase,int n,int m){
-    patch(n,m,[=](float u,float v){
-        float a=(u-.5f)*3.86f;
+void mountain(float dist,float height,float phase,int n,int m,bool panoramic){
+    // Preserve the original angular density when closing the ridge behind the viewer.
+    const float arc=panoramic ? T : 3.86f;
+    patch(panoramic ? int(n*T/3.86f) : n,m,[=](float u,float v){
+        float a=(u-.5f)*arc;
         float x=sinf(a),z=-cosf(a);
         float r=dist*(.77f+.62f*v+.095f*fb(2*x+phase,z+v*1.36f,5));
         float off=phase+v*2.6f, y=fb(x*6+phase,z*6-off,6);
@@ -21,7 +23,7 @@ void mountain(float dist,float height,float phase,int n,int m){
         float s=powf(sinf(sat(v)*3.14159f),.81f);
         float scale=.29f+.53f*ease(.04f,1.31f,fabsf(a-.21f));
         return V{x*r,height*(scale*w*s-.034f),z*r};
-    },ICE_WALL,phase,1);
+    },ICE_WALL,phase,1,panoramic);
 }
 // The margin of a plate is made up of irregular, tilted prismatic ice blocks.
 // A broken lip on their upper edges catches low angle sunlight.
@@ -67,11 +69,11 @@ void pressure(V a,V b,float width,float height,float warp,int count){
         block(p,size.x,size.y,size.z,rnd(-.9f,.9f),FLOE);
     }
 }
-void build(){
+void build(bool panoramic){
     seed=295;
-    mountain(2250,247,7.4f,1330,74);
-    mountain(936,58,5.7f,1014,69);
-    mountain(497,21,1.9f,994,51);
+    mountain(2250,247,7.4f,1330,74,panoramic);
+    mountain(936,58,5.7f,1014,69,panoramic);
+    mountain(497,21,1.9f,994,51,panoramic);
     pressure(V{-123,0,-46},V{89,0,-31},6,1.175f,4.17f,1934);
     pressure(V{-94,0,-8.5f},V{14,0,-18.5f},4,.63f,1.4f,920);
     pressure(V{5.8f,0,-9},V{112,0,5},3.4f,.966f,.94f,812);

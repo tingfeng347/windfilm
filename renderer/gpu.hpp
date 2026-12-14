@@ -140,11 +140,14 @@ public:
 
 private:
     friend class Pass;
+    friend class Renderer;
+    int cubeFace = -1;
     Binding bindBuffer(uint32_t, Data, const void*, size_t);
 #ifdef WINDFILM_WEB
     uint32_t nextId = 1;
     void lens(Buffer, size_t offset, int index, int count);
 #else
+    std::vector<Buffer> faceCameras;
     wgpu::Instance instance;
     wgpu::Device device;
     wgpu::ShaderModule module;

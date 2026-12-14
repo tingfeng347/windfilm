@@ -6,7 +6,7 @@
 
 ## 进入飞船
 
-用支持 WebGPU 的浏览器[在线体验《最后一次跃迁》](https://tingfeng347.github.io/windfilm/last-jump.html)。按空格暂停，拖动环绕飞船，或按 F 进入第一人称。播放和暂停时都能切换[七个镜头](interaction.json)。
+用支持 WebGPU 或 WebGL 2 浮点渲染的浏览器[在线体验《最后一次跃迁》](https://tingfeng347.github.io/windfilm/last-jump.html)。按空格暂停，拖动环绕飞船，或按 F 进入第一人称。播放和暂停时都能切换[七个镜头](interaction.json)。
 
 从「自由环绕」菜单选择「自由驾驶」，用 W / S 推进或倒车，A / D 转向，方向键 ↑ / ↓ 控制俯仰，X 停船，空格启动跃迁。切回「自由环绕」后继续原来的镜头。[驾驶逻辑](interaction.js)只处理飞行和跃迁，[网页渲染与相机](../../web/README.md)由引擎提供。
 

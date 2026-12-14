@@ -1,6 +1,8 @@
-# WebGPU 交互场景
+# 浏览器交互场景
 
-在支持 WebGPU 的浏览器中点击[首页](../README.md)的影片封面即可在线体验。[《最后一次跃迁》](https://tingfeng347.github.io/windfilm/last-jump.html)提供七个镜头和自由驾驶。[Transit](https://tingfeng347.github.io/windfilm/transit.html) 由 [Agent 模板](../.agents/skills/windfilm/assets/film.cpp)生成，演示如何用[一段交互脚本](../.agents/skills/windfilm/assets/interaction.js)改变曝光。
+点击[首页](../README.md)的影片封面即可在线体验。[《最后一次跃迁》](https://tingfeng347.github.io/windfilm/last-jump.html)提供七个镜头和自由驾驶。[Transit](https://tingfeng347.github.io/windfilm/transit.html) 由 [Agent 模板](../.agents/skills/windfilm/assets/film.cpp)生成，演示如何用[一段交互脚本](../.agents/skills/windfilm/assets/interaction.js)改变曝光。
+
+五个演示优先使用 [WebGPU](webgpu.js)。浏览器没有提供可用设备，或播放时设备断开，页面会尝试用 [WebGL 2](webgl.js) 继续绘制，保留镜头、视角和交互。WebGL 2 需要支持浮点颜色附件。两种方式都不可用时，在线演示才会加载 16 秒的 [WindFilm 混剪](../assets/WindFilm.webm)，并提供重试按钮。
 
 在仓库根目录运行以下命令。
 
@@ -14,7 +16,11 @@ python3 render.py movie before-rain --preview --width 448 --web
 - `web <id>` 只导出一部片，交付单文件 `out/<id>/web/index.html` 即可。影片的所有可见帧、模型、材质和脚本都在文件内。
 - `movie <id> --web` 同时生成视频和独立网页。视频预览的宽度和快门采样数不会传给网页。用 `web <id> --width 1920` 可单独指定固定宽度，此时没有第二档画质。
 
-导出网页只需 Python 3.9+、CMake 3.22+ 和 C++20 编译器。用支持 WebGPU 和 gzip 解压的浏览器打开。若浏览器限制本地文件，可运行 `python3 -m http.server 8000 --bind 127.0.0.1 --directory out/web`，再打开 [localhost:8000](http://localhost:8000/)。线上部署使用 HTTPS。
+导出 WebGPU 网页只需 Python 3.9+、CMake 3.22+ 和 C++20 编译器。浏览器需要支持 gzip 解压。若浏览器限制本地文件，可运行 `python3 -m http.server 8000 --bind 127.0.0.1 --directory out/web`，再打开 [localhost:8000](http://localhost:8000/)。线上部署使用 HTTPS。
+
+要同时支持 WebGL 2，先运行 `python3 render.py build` 获取[项目指定的 Dawn SDK](../renderer/dawn.cmake)，或将环境变量 `WINDFILM_TINT` 指向支持 GLSL 输出的 Tint 可执行文件。[打包器](glsl.py)在构建时把用到的 WGSL 绘制入口转成 GLSL ES 3.0，把按 16 字节对齐的 `vec3f`、`vec4f` 和由它们组成的只读存储数组映射为浮点纹理。找不到 Tint 或场景无法转换时，普通导出仍会生成 WebGPU 单文件。普通导出不依赖混剪视频。
+
+Windows 的两个预编译 SDK 所带的 `tint.exe` 均未启用 GLSL 输出。要在 Windows 导出双后端网页，请将 `WINDFILM_TINT` 指向 `--help` 中 `--format` 支持 `glsl` 的版本。
 
 ## 浏览和探索
 
@@ -88,7 +94,7 @@ C++ 的相机参数以四个连续的 `Vec4` 开头，WGSL 对应四个 `vec4f`�
 
 ## 画质与性能
 
-[记录后端](export.cpp)运行影片 C++，将绘制指令和资源交给[打包器](export.py)。[浏览器](runtime.js)按需解压当前和下一批帧，通过 WebGPU 重新绘制几何、反射、材质和调色。相同模型和纹理在两档之间复用。打包器对大型索引和顶点缓冲尝试按字节位置分组，再用 gzip 压缩。节省超过 5% 时才采用分组布局，浏览器在上传 GPU 前还原原始字节。
+[记录后端](export.cpp)运行影片 C++，将绘制指令和资源交给[打包器](export.py)。[浏览器](runtime.js)按需解压当前和下一批帧，用同一组绘制指令重绘几何、反射、材质和调色。相同模型和纹理在两档之间复用。打包器对大型索引和顶点缓冲尝试按字节位置分组，再用 gzip 压缩。节省超过 5% 时才采用分组布局，浏览器在上传 GPU 前还原原始字节。
 
 - 宽于 2560 像素的影片默认以 2560 像素宽播放，保持影片画幅。可手动切换到母版像素尺寸。播放、拖动、松手都不会自动切换画质。
 - 网页每帧使用快门中心的一个样本。暂停后，同样的帧与视角始终对应同一时刻，不叠加相邻时刻的动作。离线成片仍使用原来的多样本快门和编码流程。
@@ -97,7 +103,7 @@ C++ 的相机参数以四个连续的 `Vec4` 开头，WGSL 对应四个 `vec4f`�
 
 ## 验证
 
-要更新中英文 README 链接的五个演示，在仓库根目录运行 `python3 -m web.demos`。[生成脚本](demos.py)会从四部影片和 Agent 模板重新导出 `assets/` 下的独立 HTML。日常导出仍写入 `out/`。
+要更新中英文 README 链接的五个演示，在仓库根目录运行 `python3 -m web.demos`。[生成脚本](demos.py)要求 Tint 编译成功才会替换 `assets/` 下的 HTML。部署时把 `WindFilm.webm` 放在这些页面旁边。日常导出仍写入 `out/`。
 
 `ctest --test-dir build/native -C Release --output-on-failure` 包括无 GPU 的网页打包测试。浏览器端回归另需可用的 Chrome WebGPU、Node、Playwright 和 FFmpeg。在仓库根目录运行以下命令。
 
@@ -107,6 +113,9 @@ python3 render.py web
 python3 render.py web before-rain
 node tests/check-web.cjs before-rain
 node tests/check-web.cjs --cycle
+node tests/check-fallback.cjs --compare
 ```
 
 不指定片名的交互检查要求四部片的独立页都已生成。检查会比较同一帧的浏览器截图与原生单样本 RGB、松手前后的截图，以及实际 GPU 纹理尺寸。循环测试使用合集页面逐片检查所有镜头。
+
+`node tests/check-fallback.cjs` 用 Chrome 和 Playwright 检查五个演示的 WebGL 2 交互及无图形设备时的混剪播放。加 `--compare` 会对照四部影片每个镜头的原生单样本画面，需要已构建的原生程序和 FFmpeg。可设置 `WINDFILM_SITE=https://tingfeng347.github.io/windfilm/` 检查线上版本。

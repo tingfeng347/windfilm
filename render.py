@@ -9,7 +9,8 @@ import subprocess as sp
 import sys
 from tempfile import TemporaryDirectory
 
-from renderer import encode, panorama
+from renderer import encode
+from renderer.build import build_release
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build' / 'native'
@@ -29,10 +30,7 @@ def require(*programs):
 
 
 def build(name):
-    require('cmake')
-    sp.run(['cmake', '-S', ROOT, '-B', BUILD, '-DCMAKE_BUILD_TYPE=Release'], check=True)
-    cmd = ['cmake', '--build', BUILD, '--config', 'Release', '--parallel', '4']
-    sp.run(cmd + (['--target', name] if name else []), check=True)
+    build_release(ROOT, BUILD, target=name)
 
 
 def dimensions(info, width):
@@ -160,7 +158,6 @@ def options(argv):
 
 def export_web(name, width=None):
     from web.export import collection, export
-    require('cmake')
     if name:
         print(export(FILMS / name, OUT / name / 'web', width, dimensions))
     else:
@@ -186,9 +183,11 @@ def main(argv=None):
     if args.action == 'still':
         film.still(args.frames, args.width, args.samples)
     elif args.action == 'panorama':
+        from renderer import panorama
         panorama.export(film, args.width, args.samples, args.frame, args.viewer)
     elif args.action == 'verify':
         if args.panorama:
+            from renderer import panorama
             panorama.verify(film)
         else:
             verify(film, args.preview)

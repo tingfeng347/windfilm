@@ -32,7 +32,7 @@ class Panorama(unittest.TestCase):
         colors = [(255,0,0), (0,255,0), (0,0,255), (255,255,0), (255,0,255), (0,255,255)]
 
         class Cube:
-            info = dict(title='Sphere', frames=3, fps=24)
+            info = dict(title='Sphere', frames=3, fps=24, cutBlack=3)
 
             def pipe(self, size, samples, frames, output):
                 self.args = size, samples, frames

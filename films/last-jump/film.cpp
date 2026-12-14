@@ -75,7 +75,7 @@ void render(Renderer& r) {
     Q previousLight{};
     r.frames([&](int frame) {
         for (int j=0; j<r.job.samples; ++j) {
-            auto sample=cameraSample(j,r.job.samples);
+            auto sample=r.sample(j,r.job.samples);
             float ft=frame+.24f+sample.dt*(frame<78?.34f:.46f);
             auto s=camera(ft/24,r.width,r.height,sample.x,sample.y);
             s.time.z=j;

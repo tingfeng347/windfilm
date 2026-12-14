@@ -136,7 +136,8 @@ fn glazing(initialColor: vec3f, dir: vec3f, D: f32, pos: vec2f, s: Shot) -> vec3
         let l = (-b - sqrt(det))/k;
         let z = D/dot(dir, s.ahead.xyz);
         let u = at + d*l;
-        if (u.y > 0.0 && l < z) {
+        // The line also hits the dome when the ray points away from the ark.
+        if (l > 0.0 && u.y > 0.0 && l < z) {
             let N = normalize(u/radii);
             let R = reflect(dir, N);
             let fresnel = pow(saturate(1.0 + dot(dir, N)), 2.75);

@@ -77,9 +77,7 @@ void render(Renderer& r) {
             if (stage==MACHINE || stage==VAULT) n*=2;
         }
         for (int j=0; j<n; ++j) {
-            auto a=cameraSample(j,n);
-            // All six faces share the pinhole. Keep temporal and pixel sampling.
-            if (r.job.cubemap) a.lensX=a.lensY=0;
+            auto a=r.sample(j,n);
             float ft=frame+.26f+a.dt*.492f;
             Shot s=camera(ft/24,r.width,r.height,a.x,a.y,a.lensX,a.lensY);
             s.time.z=j;

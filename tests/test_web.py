@@ -185,7 +185,9 @@ gl_FragDepth = clamp(z, uintBitsToFloat(tint_immediates[0u]), uintBitsToFloat(ti
             self.assertEqual(commands[-1][0], 'present')
             composite = next(command for command in commands if command[:3] == ['draw','screen','composite'])
             buffer = scene['buffers'][str(composite[10][1])]
-            self.assertEqual(struct.unpack_from('<4f', assets, buffer[2]), (index, 0, 1, 1))
+            self.assertEqual(buffer[0], 'CAMERA')
+            # The test scene's color follows the four camera vectors.
+            self.assertEqual(struct.unpack_from('<4f', assets, buffer[2] + 64), (index, 0, 1, 1))
 
     @unittest.skipUnless(shutil.which('cmake'), 'requires CMake and C++20')
     def test_starter_has_full_animation_and_two_pixel_sizes(self):

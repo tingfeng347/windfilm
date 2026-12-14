@@ -42,6 +42,12 @@ public:
     const Job& job;
     const int width, height;
     Texture color, depth;
+    Sample sample(int index, int count) const {
+        auto point = cameraSample(index, count);
+        // Each face must use the same pinhole. Keep shutter and pixel jitter.
+        if (job.cubemap) point.lensX = point.lensY = 0;
+        return point;
+    }
     void load(std::initializer_list<std::string> shaders);
     void frames(const std::function<void(int)>& draw);
     void accumulate(const Binding& shot, Bindings extra);

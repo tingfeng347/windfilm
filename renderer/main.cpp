@@ -121,6 +121,12 @@ void Renderer::load(std::initializer_list<std::string> shaders) {
 }
 
 void Renderer::accumulate(const Binding& shot, Bindings extra) {
+#ifndef WINDFILM_WEB
+    // A reflection may have its own camera. Check the actual composite binding.
+    if (job.cubemap && std::none_of(gpu.faceCameras.begin(), gpu.faceCameras.end(),
+            [&](const Buffer& camera) { return camera.Get() == shot.buffer.Get(); }))
+        throw std::runtime_error("Panorama requires gpu.camera(shot) for each accumulated sample on the current face");
+#endif
     // Each new shutter sample reads the previous running average.
     std::vector<Binding> inputs{shot, image(0,color), depthMap(1,depth), image(2,layers[1-samples%2])};
     inputs.insert(inputs.end(),extra);
@@ -156,7 +162,9 @@ void Renderer::frames(const std::function<void(int)>& draw) {
             samples=0;
             focus=false;
             gpu.cubeFace = job.cubemap ? face : -1;
-            gpu.cameraBound = false;
+#ifndef WINDFILM_WEB
+            gpu.faceCameras.clear();
+#endif
             if (frame >= info.cutBlack) {
 #ifndef WINDFILM_WEB
                 if (black.empty()) black.resize(size_t(width)*height*(job.deep ? 8 : 4));
@@ -164,8 +172,6 @@ void Renderer::frames(const std::function<void(int)>& draw) {
 #endif
             } else {
                 draw(frame);
-                if (job.cubemap && !gpu.cameraBound)
-                    throw std::runtime_error("Panorama requires gpu.camera(shot) on every face");
                 finishFrame();
             }
         }

@@ -49,7 +49,7 @@ fn toneMap(f: vec4f) -> vec4f {
     let t = shot.time.x;
     var uv = f.xy/shot.info.xy;
     let lens = uv - 0.5;
-    let radial = select(dot(lens, lens), 0.0, windfilmPanorama);
+    let radial = lensRadiusSquared(lens);
     if (!windfilmPanorama && shot.stage.x != f32(RING) && shot.stage.x != f32(CLOSE)) {
         // Water on the optical flat. Separate slow gravity paths from rain in the scene.
         let t0 = hardRain(t);
@@ -93,5 +93,5 @@ fn toneMap(f: vec4f) -> vec4f {
     c = film(c*0.986);
     c = (c - 0.021)*1.023;
     let grain = (hash21(f.xy + fract(t)*317.0) + hash21(f.xy*1.35 + fract(t)*91.0) - 1.0)*(0.018 + 0.018*c.g);
-    return vec4f(saturate(c + grain*select(1.0, 0.35, windfilmPanorama))*(1.0 - step(29.58, t)), 1.0);
+    return vec4f(saturate(c + filmGrain(grain))*(1.0 - step(29.58, t)), 1.0);
 }

@@ -79,6 +79,22 @@ In [The Last Jump](https://tingfeng347.github.io/windfilm/last-jump.html), press
 
 For web output alone, use `python3 render.py web last-jump`. To build the collection with a film selector at `out/web/index.html`, run `python3 render.py web`. See the [web export guide](web/README.md).
 
+## Export a 360° video
+
+`movie`, `still` and `web` skip panorama export by default. For a 360° film, try “Use `$windfilm-360` to export The Last Jump as a 360° video with an offline viewer.” The [panorama skill](.agents/skills/windfilm-360/SKILL.md) applies only to explicit requests for spherical output or verification. You can also run the commands below independently.
+
+```sh
+python3 render.py panorama last-jump --frame 156
+python3 render.py panorama last-jump --samples 2 --viewer
+python3 render.py verify last-jump --panorama
+```
+
+The first command renders a spherical still, `out/last-jump/156-360.png`. The second produces `out/last-jump/最后一次跃迁-360.mp4` with the original frame rate and any mix and subtitles. The optional `--viewer` also creates `360-preview.html` for offline viewing in a WebGL 2 browser, with the embedded video capped at 2048 pixels wide. The last command checks the projection, frame count, duration, audio, subtitles and codec, then decodes the film.
+
+The [exporter](renderer/panorama.py) renders six synchronized views. FFmpeg’s `tile` and `v360` filters combine them into a monoscopic 2:1 equirectangular H.264 MP4 with spherical metadata. The offline viewer template and packager are in [web/](web/). The default is 4096 × 2048 at one sample per face per frame. Try `--width 2048` for a preview or raise `--samples` for higher quality.
+
+In a 360° player, viewers can look around as the camera follows the film. Use the interactive page for free movement. Bind the camera with `gpu.camera(shot)`, make drawing repeatable at the same frame time, and check the scenery behind, above and below the viewer. Use the WGSL constant `windfilmPanorama` for screen-space effects. Panorama export skips the shared depth-of-field pass.
+
 ## How the engine renders a video frame
 
 Each film starts in `film.cpp`, which defines the scene, action and camera moves. The engine handles [camera sampling and exposure accumulation](renderer/main.cpp), [GPU render passes](renderer/gpu.cpp) and [video encoding](renderer/encode.py). Through Dawn, the same code prefers Metal on macOS, D3D12 on Windows and Vulkan on Linux.

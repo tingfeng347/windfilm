@@ -32,9 +32,8 @@ fn F_horizon(x: f32, t: f32) -> vec3f {
     return mix(vec3f(0.012, 0.044, 0.071), vec3f(0.106, 0.028, 0.036), sq(p)*0.63) + F_blue*(0.109*g(x*3.6) + F_stormLight(t)*0.045);
 }
 
-fn finalSky(d: vec3f, s: Shot, n: texture_2d<f32>) -> vec3f {
+fn stormAt(xy: vec2f, s: Shot, n: texture_2d<f32>) -> vec3f {
     let t = s.time.x - 24.0;
-    let xy = vec2f(atan2(d.x, -d.z), asin(d.y));
     let h = xy.y;
     let base = F_horizon(xy.x, s.time.x);
     if (h < -0.011) {
@@ -64,6 +63,17 @@ fn finalSky(d: vec3f, s: Shot, n: texture_2d<f32>) -> vec3f {
     over *= mix(vec3f(0.91, 0.98, 1.0), vec3f(1.72, 0.82, 0.51), dusk*0.58);
     over += vec3f(0.41, 0.157, 0.056)*blow*g(length((xy - vec2f(0.51, 0.25))*4.0));
     return mix(base, over, smoothstep(-0.032, 0.099, h));
+}
+
+// Crossfade the two ends of the non-periodic storm field across the rear meridian.
+fn finalSky(d: vec3f, s: Shot, n: texture_2d<f32>) -> vec3f {
+    let xy = vec2f(atan2(d.x, -d.z), asin(d.y));
+    let color = stormAt(xy, s, n);
+    if (windfilmPanorama && abs(xy.x) > 2.7) {
+        let other = stormAt(xy - vec2f(sign(xy.x)*tau, 0.0), s, n);
+        return mix(color, other, 0.5*smoothstep(2.7, 0.5*tau, abs(xy.x)));
+    }
+    return color;
 }
 
 // GGX lobes over striated armor, lit by the intake and reflected city glow.
@@ -222,7 +232,8 @@ fn F_intake(col: vec3f, ro: vec3f, rd: vec3f, depth: f32, t: f32, jitter: f32, n
     if (rho > extent) {
         return col;
     }
-    let nearT = proj - extent;
+    // A backward-facing ray can cross the funnel entirely behind the lens.
+    let nearT = select(proj - extent, max(0.0, proj - extent), windfilmPanorama);
     let farT = min(depth, proj + extent);
     if (farT < nearT) {
         return col;
@@ -310,6 +321,7 @@ fn F_lightScatter(rd: vec3f, ro: vec3f, depth: f32, t: f32) -> vec3f {
         if (depth < length(edge) - 0.97) {
             continue;
         }
+        if (windfilmPanorama && dot(edge, rd) <= 0.0) { continue; }
         let delta = normalize(edge) - rd;
         let lens = exp(-abs(delta.x)*38.0)*g(delta.y*680.0);
         let spot = g(length(delta)*340.0) + 0.23*g(length(delta)*62.0);
@@ -326,7 +338,7 @@ fn finalAir(initialCol: vec3f, rd: vec3f, depth: f32, s: Shot, n: texture_2d<f32
     let pix = floor(px + 0.5*s.info.xy - s.info.zw);
     let z = fract(hash21(pix) + s.time.z*0.618033989);
     let coneDist = -ro.z/rd.z;
-    if (depth > coneDist) {
+    if (depth > coneDist && (!windfilmPanorama || coneDist > 0.0)) {
         col += F_rainCurtains(ro + rd*coneDist, t, F_pulse(t + 24.0), n);
     }
     col += F_lightScatter(rd, ro, depth, t + 24.0);

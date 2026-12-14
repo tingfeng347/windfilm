@@ -60,7 +60,7 @@ fn haze(rd: vec3f, s: Shot) -> vec3f {
 }
 
 // A warm back-lit bank and a higher wispy layer, each with a different prevailing wind.
-fn dawn(rd: vec3f, s: Shot, n: texture_2d<f32>) -> vec3f {
+fn dawnAt(rd: vec3f, theta: f32, s: Shot, n: texture_2d<f32>) -> vec3f {
     let t = s.time.x;
     let d = s.light.w;
     let h = rd.y;
@@ -72,7 +72,6 @@ fn dawn(rd: vec3f, s: Shot, n: texture_2d<f32>) -> vec3f {
     var day = mix(base, up, v);
     day += vec3f(0.54, 0.129, 0.029)*g(dx*4.8) + vec3f(0.05, 0.013, 0.003)*g(dx*1.7);
     col += d*day;
-    let theta = atan2(rd.x, -rd.z);
     let p = vec2f(theta, log(1.22 + max(-0.45, h*3.0))*1.13);
     let a = p*vec2f(4.9, 13.4) + vec2f(78.3 - 0.028*t, 34.8);
     let coarse = clouds(n, a, 5);
@@ -94,6 +93,17 @@ fn dawn(rd: vec3f, s: Shot, n: texture_2d<f32>) -> vec3f {
     cloud += d*mix(edges, vec3f(0.066, 0.063, 0.109), saturate(0.12 + 0.67*high + density*1.6));
     cloud += d*gold*(0.28 + halo)*g(density*10.0)*(0.64 - 0.39*high);
     return mix(col, cloud, mask*0.94);
+}
+
+// Blend across the longitude wrap. The two coordinates sample the same direction.
+fn dawn(rd: vec3f, s: Shot, n: texture_2d<f32>) -> vec3f {
+    let theta = atan2(rd.x, -rd.z);
+    let color = dawnAt(rd, theta, s, n);
+    if (windfilmPanorama && abs(theta) > 2.7) {
+        let other = dawnAt(rd, theta - sign(theta)*tau, s, n);
+        return mix(color, other, 0.5*smoothstep(2.7, 0.5*tau, abs(theta)));
+    }
+    return color;
 }
 
 // Star catalogue in angular coordinates. The small variation of intensity simulates scintillation.

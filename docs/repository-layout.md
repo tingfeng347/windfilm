@@ -1,12 +1,13 @@
 # WindFilm 的目录和构建方式
 
-改一部片从 [films/](../films/) 开始。各片共用的渲染接口和视频后端在 [renderer/](../renderer/)，网页导出、播放和交互相机在 [web/](../web/)。Windows、macOS 和 Linux 使用同一份工程。
+改一部片从 [films/](../films/) 开始。各片共用的渲染接口和视频后端在 [renderer/](../renderer/)，网页导出、播放和交互相机在 [web/](../web/)。单目 360° 全景是按需输出。Windows、macOS 和 Linux 使用同一份工程。
 
 ```text
 windfilm/
 ├── CMakeLists.txt             # 自动发现影片，每部片单独构建
 ├── render.py                  # list、build、still、movie、panorama、web、verify
 ├── web/                       # C++ 指令记录、分批加载、WebGPU 和 WebGL 2 播放、交互相机与全景播放器
+│   └── panorama.py / .html    # 离线全景预览的打包与播放器
 ├── renderer/
 │   ├── film.hpp               # 影片信息、相机采样与逐帧绘制接口
 │   ├── main.cpp               # 帧号、曝光累积、景深、辉光和输出
@@ -15,7 +16,7 @@ windfilm/
 │   ├── vec.hpp / mesh.hpp     # 向量、坐标变换、几何生成
 │   ├── model.hpp              # 检查网格、上传索引和顶点
 │   ├── shaders/               # 通用 WGSL 与最终像素格式转换
-│   ├── panorama.py            # 六面拼接、球面元数据和全景检查
+│   ├── panorama.py            # 六面拼接、球面元数据和全景验片
 │   ├── encode.py              # FFmpeg 编码、音轨、字幕与分段缓存
 │   └── dawn.cmake             # 本地 SDK 或带校验值的下载
 ├── films/
@@ -31,7 +32,8 @@ windfilm/
 │   ├── knock-back/
 │   ├── last-jump/
 │   └── sunrise-mechanic/
-├── .agents/skills/windfilm/   # Agent 技能、动画和配乐示例
+├── .agents/skills/windfilm/   # WindFilm Agent 技能、动画和配乐示例
+├── .agents/skills/windfilm-360/ # 用户明确要求时生成全景视频的可选技能
 ├── assets/                    # 首页图标、混剪、剧照和单文件 HTML 演示
 ├── tests/                     # 合成场景、接口测试和 Metal 对照
 ├── docs/
@@ -99,6 +101,8 @@ python3 render.py build before-rain
 - 自动模式下硬件试编码均未通过时，使用 `libx265`。预览和兼容版使用 `libx264`。
 
 ## 缓存和交付
+
+全景视频由 `python3 render.py panorama <片名>` 单独生成。用 `python3 render.py verify <片名> --panorama` 核对球面标记、视频时长、音轨和字幕，再解码整片。需要播放器时，给导出命令加 `--viewer`。本地有 Chrome 和 Playwright 时，可用 `node tests/check-panorama.cjs <片名>` 离线检查播放、静音切换、拖动、缩放与复位。Linux CI 使用三帧样片分别检查常规和全景输出。
 
 - `build/native/` 存放原生程序和构建依赖，`build/reels/<片名>/` 存放正式版的 HEVC 片段和校验信息。`--resume` 会校验片段内容、帧数和来源，新混音与字幕会在合成时重新读取。
 - `out/<片名>/` 存放 PNG、预览、4K 版、兼容版与 JSON 验片报告。画面的原始像素通过管道送入 FFmpeg，无需把整部片的原始帧序列落盘。

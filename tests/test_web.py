@@ -5,11 +5,14 @@ from pathlib import Path
 import re
 import shutil
 import struct
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
 import render
+from web import glsl
 from web.export import blocks, chapters, collection, export, recording
 
 
@@ -19,6 +22,41 @@ def unpack(page, name):
 
 
 class WebExport(unittest.TestCase):
+    def test_direct_script_forwards_to_render(self):
+        script = render.ROOT / 'web/export.py'
+        help_text = subprocess.check_output([sys.executable, '-I', script, '--help'])
+        self.assertIn(b'--width', help_text)
+
+    def test_webgl_storage_skips_compute_and_preserves_vec3_padding(self):
+        source = """struct Vertex { pos: vec3f, color: vec4f, }
+@binding(1) var<storage, read> vertices: array<Vertex>;
+@binding(26) var<storage, read> timeline: array<f32>;
+fn fetch(i: u32) -> Vertex { return vertices[i]; }
+"""
+        translated = glsl.storage_textures(source, {'vertices': 1, 'timeline': 26}, {1})
+        self.assertIn('@binding(1) var vertices: texture_2d<f32>', translated)
+        self.assertIn('let base = i * 2u', translated)
+        self.assertIn('Vertex(wfRead_verticesTexel(base + 0u).xyz, wfRead_verticesTexel(base + 1u))', translated)
+        self.assertIn('return wfRead_vertices(u32(i))', translated)
+        self.assertIn('var<storage, read> timeline: array<f32>', translated)
+        with self.assertRaisesRegex(ValueError, 'timeline'):
+            glsl.storage_textures(source, {'timeline': 26}, {26})
+
+    def test_webgl_shader_bindings_and_depth_range(self):
+        stage = glsl.es300("""#version 310 es
+layout(binding = 0, std140)
+uniform v_shot_block_ubo { vec4 position; };
+uniform highp sampler2D f_tex0_linearClamp;
+uniform highp sampler2D v_vertices;
+layout(location = 0) uniform uint tint_immediates[2];
+gl_FragDepth = clamp(z, uintBitsToFloat(tint_immediates[0u]), uintBitsToFloat(tint_immediates[1u]));""",
+                           dict(shot=0, tex0=8, linearClamp=4, vertices=1))
+        self.assertTrue(stage['code'].startswith('#version 300 es'))
+        self.assertIn('clamp(z, 0.0, 1.0)', stage['code'])
+        self.assertNotIn('tint_immediates', stage['code'])
+        self.assertEqual(stage['blocks'], {'v_shot_block_ubo': 0})
+        self.assertEqual(stage['textures'], {'f_tex0_linearClamp': [8, 4], 'v_vertices': [1, None]})
+
     def test_standalone_does_not_build_native(self):
         name = render.films()[0]
         with patch('render.export_web') as web, patch('render.build') as native:
@@ -124,9 +162,14 @@ class WebExport(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('cmake'), 'requires CMake and C++20')
     def test_capture_without_gpu(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory() as folder, patch.object(glsl, 'compiler', return_value=None):
             target = export(render.ROOT / 'tests', Path(folder), None, render.dimensions)
             page = target.read_text('utf8')
+            self.assertNotIn('id="glsl"', page)
+            self.assertNotIn('WindFilm.webm', page)
+            self.assertIn('async function webGPU(', page)
+            with self.assertRaisesRegex(RuntimeError, 'Tint'):
+                export(render.ROOT / 'tests', Path(folder), None, render.dimensions, demo=True)
         scene = json.loads(unpack(page, 'scene'))
         assets = unpack(page, 'assets-0')
         frames = json.loads(unpack(page, 'frames-0'))

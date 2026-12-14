@@ -6,6 +6,20 @@ const {chromium} = require('playwright');
 
 const films = ['before-rain','knock-back','last-jump','sunrise-mechanic'];
 
+async function checkFlight(page, activate) {
+  // The shot picker contains some of the same names even while it is hidden.
+  const zone = name => page.waitForFunction(text => document.getElementById('zone').textContent === text,
+    name,{timeout:45000});
+  await page.selectOption('#mode','special');
+  await zone('土星轨道');
+  await activate();
+  await zone('虫洞航道');
+  await zone('三星系');
+  await activate();
+  await zone('土星轨道');
+  await page.selectOption('#mode','orbit');
+}
+
 function observeGPU() {
   const texture = GPUCanvasContext.prototype.getCurrentTexture;
   const pipeline = GPUDevice.prototype.createRenderPipeline;
@@ -20,6 +34,7 @@ function observeGPU() {
     return target;
   };
   GPUDevice.prototype.createRenderPipeline = function(desc) {
+    window.testDevice = this;
     const program = pipeline.call(this,desc);
     if (desc.fragment?.entryPoint === 'aperture') apertures.add(program);
     return program;
@@ -40,7 +55,7 @@ function observeGPU() {
 }
 
 async function compareFrame(page, binary, frame, info) {
-  const args = ['--frame',String(frame),'--samples','1'];
+  const args = ['--frame',String(frame),'--samples','1','--width',String(info.width),'--height',String(info.height)];
   const maxBuffer = info.width*info.height*4 + 1024;
   const native = execFileSync(binary,args,{maxBuffer});
   const web = execFileSync('ffmpeg',['-loglevel','error','-i','pipe:0','-f','rawvideo',
@@ -69,9 +84,10 @@ async function inspect(browser, name, cycle) {
   await page.addInitScript(observeGPU);
   const get = () => page.evaluate(() => ({...window.stats,...document.querySelector('canvas').dataset}));
   async function state(phase,after = 0) {
-    await page.waitForFunction(({phase,after}) => document.body.classList.contains('failed') ||
+    await page.waitForFunction(({phase,after}) => document.body.matches('.failed,.fallback') ||
       (document.querySelector('canvas').dataset.phase === phase && window.stats.draws > after),{phase,after},{timeout:45000});
     assert.deepEqual(errors,[]);
+    assert.equal(await page.locator('canvas').getAttribute('data-backend'),'webgpu');
     if (phase === 'settled')
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   }
@@ -200,17 +216,31 @@ async function inspect(browser, name, cycle) {
     assert.equal(after.aperture-base.aperture,after.draws-base.draws);
   }
   if (explore) {
-    await page.selectOption('#mode','special');
-    await page.keyboard.press('Space');
-    await page.getByText('三星系',{exact:true}).waitFor({state:'attached',timeout:45000});
-    await page.keyboard.press('Space');
-    await page.getByText('土星轨道',{exact:true}).waitFor({state:'attached'});
-    await page.selectOption('#mode','orbit');
+    await checkFlight(page,() => page.keyboard.press('Space'));
   }
   await page.keyboard.press('Space');
   await state('playing');
   const result = await get();
   assert.deepEqual(result.sizes,[live,info.width+'x'+info.height]);
+  if (name === 'last-jump' && await page.locator('#glsl').count()) {
+    await page.keyboard.press('Space');
+    await state('settled');
+    const beforeLoss = await get();
+    await page.evaluate(() => window.testDevice.destroy());
+    await page.waitForFunction(() => {
+      const data = document.querySelector('canvas').dataset;
+      return document.body.matches('.failed,.fallback') || data.backend === 'webgl2' && data.phase === 'settled';
+    },undefined,{timeout:45000});
+    const recovered = await get();
+    assert.equal(recovered.backend,'webgl2');
+    assert.equal(recovered.frame,beforeLoss.frame);
+    assert.equal(recovered.shot,beforeLoss.shot);
+    const image = await page.screenshot();
+    await drag();
+    await page.mouse.up();
+    await page.waitForFunction(() => document.querySelector('canvas').dataset.phase === 'settled');
+    assert.ok(!image.equals(await page.screenshot()),'camera did not recover after device loss');
+  }
   assert.deepEqual(errors,[]);
   await page.close();
   console.log(JSON.stringify({name,shots:labels.length,frame:+frozen.frame,sizes:result.sizes,
@@ -228,4 +258,5 @@ async function main() {
   }
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; });
+module.exports = {compareFrame,checkFlight};
+if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });

@@ -14,7 +14,7 @@ def main():
     }
     assets = render.ROOT / 'assets'
     with TemporaryDirectory(dir=assets) as folder:
-        pages = {name: export(source, Path(folder) / name, None, render.dimensions)
+        pages = {name: export(source, Path(folder) / name, None, render.dimensions, demo=True)
                  for name, source in sources.items()}
         for name, page in pages.items():
             target = assets / f'{name}.html'

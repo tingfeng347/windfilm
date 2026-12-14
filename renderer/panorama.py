@@ -108,7 +108,7 @@ def export(film, width, samples, frame=None, with_viewer=False):
             output = encode.tracks(film, False, faststart=False)
             convert = encode.convert('yuv420p')
             convert[1] = filters + ',' + convert[1]
-            output += convert + encode.AVC
+            output += convert + encode.avc_options(film.info)
         film.pipe((face, face), samples, ['--cubemap', *frames], output + [dest])
         if frame is None:
             mark_spherical(dest)

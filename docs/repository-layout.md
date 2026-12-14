@@ -6,7 +6,7 @@
 windfilm/
 ├── CMakeLists.txt             # 自动发现影片，每部片单独构建
 ├── render.py                  # list、build、still、movie、panorama、web、verify
-├── web/                       # C++ 指令记录、分批加载、WebGPU 播放和交互相机
+├── web/                       # C++ 指令记录、分批加载、WebGPU 和 WebGL 2 播放、交互相机与全景播放器
 ├── renderer/
 │   ├── film.hpp               # 影片信息、相机采样与逐帧绘制接口
 │   ├── main.cpp               # 帧号、曝光累积、景深、辉光和输出
@@ -73,7 +73,12 @@ python3 render.py build
 ctest --test-dir build/native -C Release --output-on-failure
 ```
 
-机器没有可用的图形设备时加 `-LE gpu`。这会跳过真实设备上的纹理、计算和帧输出测试。[GitHub Actions](../.github/workflows/check.yml) 在三种系统上编译所有影片并运行无需 GPU 的测试。Ubuntu 任务还会用 Mesa 逐片渲染一帧、执行动作检查，导出带配乐的 Transit 预览并解码，最后用三帧样片检查 HEVC 和 H.264 导出。
+Windows x64 上可用 `py -3` 代替 `python3`。在 Visual Studio Installer 中安装「使用 C++ 的桌面开发」，勾选 MSVC x64、适用于 Windows 的 C++ CMake 工具和 Windows 11 SDK（实测 10.0.26100.0）。脚本优先使用 PATH 中的 CMake，找不到时通过 `vswhere.exe` 查找 VS 自带版本。手动运行 `ctest` 可使用 VS 开发者命令提示符。
+
+- MSVC 19.44（VS 2022 17.14）到 19.51 使用 Dawn `v20260423.175430`，19.52 起使用 `v20261210.185708`。两个官方包都校验 SHA-256。旧版工具集也可指定自行编译的 Dawn。
+- 原生构建会从 Windows SDK 选取同一版本的 x64 `dxcompiler.dll` 和 `dxil.dll`，复制到 `build/native/bin`。Windows 10 SDK 19041 的 DXC 无法创建设备。若另有新版 DXC，可先运行 `cmake -S . -B build/native "-DWINDFILM_DXC_DIR=C:/path/to/dxc/bin/x64"`。移动程序时请带上两份 DLL。
+
+机器没有可用的图形设备时加 `-LE gpu`。这会跳过纹理、计算和帧输出测试。[GitHub Actions](../.github/workflows/check.yml) 在 Windows 上只用 VS 2022 编译、链接源码量最小的《最后一次跃迁》，关闭优化和测试。Windows D3D12 渲染与硬件编码在本机验证。macOS 和 Ubuntu 构建全部影片并运行无需 GPU 的测试。Ubuntu 还用 Mesa Vulkan 逐片抽帧、检查动作、导出并解码带配乐的 Transit 预览，最后用三帧样片检查 HEVC 和 H.264 导出。
 
 离线使用本地安装的 Dawn 时，先把下面的示例路径换成 SDK 中包含 `DawnConfig.cmake` 的目录。Linux 的预编译包通常放在 `lib64/cmake/Dawn`。之后脚本会复用这份 CMake 缓存。
 
@@ -126,6 +131,6 @@ python3 tests/compare.py --samples 4
 | --- | --- |
 | Apple M5，Apple Clang，Dawn / Metal | 全新下载 SDK、四部影片构建、全部 10 项 CTest、原生 Metal 对照、带中文和空格的仓库路径、软件及硬件编码 |
 | Ubuntu 24.04 x86-64 容器，GCC 13，Mesa llvmpipe / Vulkan | 固定版本 SDK 的解包目录与离线安装目录、四部影片编译和链接、全部 10 项 CTest、真实画面与动作测量。容器运行在 Apple 芯片 Mac 上，以软件方式执行 Vulkan |
-| Windows x64，MSVC | [GitHub Actions](https://github.com/tingfeng347/windfilm/actions/runs/48961619634) 已完成编译、链接和无需 GPU 的测试。D3D12 实机渲染和 Windows 硬件编码尚未实测。 |
+| Windows 11 x64，MSVC 19.44，SDK 10.0.26100.0，RTX 3050 Ti Laptop GPU | 四部影片编译、链接与 D3D12 抽帧，全部 12 项 CTest。《最后一次跃迁》预览、默认采样的 4096 × 2160 HEVC（NVENC）和 1080p H.264 均通过验片。其他三部各取三帧，以原画幅和位深通过 NVENC 编码及解码 |
 
 使用相同的 13 个帧号，在两个实际运行的 WebGPU 环境之间逐片对照。宽度 448、每帧 1 次采样时，最大单帧 RGB 平均绝对误差分别为《雨停之前》1.0118、《回敲》0.7782、《最后一次跃迁》0.4311、《日出维修员》0.2656。此处比较的是两个平台的 WebGPU 结果，和上表的原版对照采用相同的误差定义。

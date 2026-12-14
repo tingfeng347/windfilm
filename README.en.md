@@ -23,8 +23,8 @@
 </p>
 
 <p align="center">
-  <strong>Interactive 3D demos</strong> · Choose a film below or try the <a href="https://tingfeng347.github.io/windfilm/transit.html">Transit starter (91 KB)</a>.<br>
-  Click a cover to play in a WebGPU browser. For offline use, download the HTML file from <a href="assets/">assets</a>.
+  <strong>Interactive 3D demos</strong> · Choose a film below or try the <a href="https://tingfeng347.github.io/windfilm/transit.html">Transit starter (109 KB)</a>.<br>
+  Click a cover to play. The demos use WebGPU and switch to WebGL 2 when needed. For offline use, download the HTML file from <a href="assets/">assets</a>.
 </p>
 
 <table>
@@ -46,12 +46,12 @@
       <a href="films/before-rain/"><strong>Before the Rain Stops</strong></a><br>
       <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><img src="assets/before-rain.jpg" width="100%" alt="Before the Rain Stops"></a><br>
       A drop freezes. Rain rises from the streets.<br>
-      <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><strong>Launch 3D demo</strong> · 26.4 MB</a>
+      <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><strong>Launch 3D demo</strong> · 26.5 MB</a>
     </td>
     <td width="50%" valign="top">
       <a href="films/knock-back/"><strong>Knock Back</strong></a><br>
       Three knocks on the ice. An astronaut holds his breath.<br>
-      <a href="https://tingfeng347.github.io/windfilm/knock-back.html"><strong>Launch 3D demo</strong> · 83.7 MB</a>
+      <a href="https://tingfeng347.github.io/windfilm/knock-back.html"><strong>Launch 3D demo</strong> · 83.8 MB</a>
     </td>
   </tr>
 </table>
@@ -69,7 +69,7 @@ WindFilm uses the same [scene and animation](films/last-jump/film.cpp) and [shad
 | Output | Files | Rendering |
 | --- | --- | --- |
 | Video | `最后一次跃迁-4K.mp4` and `最后一次跃迁.mp4` | The [native renderer](renderer/main.cpp) accumulates shutter samples before [encoding](renderer/encode.py) the 4K HEVC master and 1080p H.264 copy. |
-| Interactive page | `web/index.html` | The [web backend](web/export.cpp) captures draw commands and resources for all visible shots. The [WebGPU runtime](web/runtime.js) draws the scene from your current viewpoint. |
+| Interactive page | `web/index.html` | The [web backend](web/export.cpp) captures draw commands and resources for all visible shots. The [browser runtime](web/runtime.js) draws the scene from your current viewpoint. |
 
 In [The Last Jump](https://tingfeng347.github.io/windfilm/last-jump.html), press **Space** to pause, select the gate shot (引力之门), then drag to see the ship from the other side. Press Space again to resume. You can keep moving the camera during playback.
 
@@ -77,7 +77,7 @@ In [The Last Jump](https://tingfeng347.github.io/windfilm/last-jump.html), press
 - **Pilot the ship** by selecting 自由驾驶 from the camera menu. Use **W / S** for thrust and reverse, **A / D** to steer and **Space** to jump. The film supplies this [custom interaction](films/last-jump/interaction.js).
 - **Switch resolution** from the default 2K to 4K in the upper left. The page uses one sample at the center of the shutter interval so a paused frame stays still when you release the mouse. Audio and subtitles are included in the video only.
 
-For web output alone, use `python3 render.py web last-jump`. To build the collection with a film selector at `out/web/index.html`, run `python3 render.py web`. See the [WebGPU export guide](web/README.md).
+For web output alone, use `python3 render.py web last-jump`. To build the collection with a film selector at `out/web/index.html`, run `python3 render.py web`. See the [web export guide](web/README.md).
 
 ## Export a 360° video
 
@@ -132,19 +132,19 @@ The first command creates a full-length preview and a standalone web page. Only 
 
 ## Requirements
 
-Web export requires Python 3.9+, CMake 3.22+ and a C++20 compiler. Video rendering also needs FFmpeg with libx264 and ffprobe. The first native build uses a local [Dawn SDK](renderer/dawn.cmake) or downloads a pinned binary and verifies its checksum.
+WebGPU export requires Python 3.9+, CMake 3.22+ and a C++20 compiler. Include [Dawn Tint](web/README.md) to add WebGL 2 support. Video rendering also needs FFmpeg with libx264 and ffprobe. The first native build uses a local [Dawn SDK](renderer/dawn.cmake) or downloads a pinned binary and verifies its checksum.
 
 | Desktop | Compiler | Preferred graphics backend | HEVC candidates |
 | --- | --- | --- | --- |
 | macOS, Apple silicon or Intel | Apple Clang | Metal | VideoToolbox |
-| Windows x64 | MSVC with Desktop development with C++ | D3D12 | NVENC, Quick Sync, AMF |
+| Windows x64 | [VS 2022 17.14 or newer](docs/repository-layout.md#本地构建) with Desktop development with C++, CMake tools and the Windows 11 SDK | D3D12 | NVENC, Quick Sync, AMF |
 | Linux x86-64 | GCC or Clang | Vulkan | NVENC, Quick Sync, VAAPI, AMF |
 
 WindFilm supports 4K 10-bit video. Automatic export tests the available encoders at the film’s resolution, frame rate and bit depth. Install libx265 as a fallback if hardware encoding is unavailable.
 
 ## Create a new scene with an agent
 
-An agent writes the scene, materials, animation and any custom interactions. The engine supplies the HTML, resource packaging, WebGPU renderer, playback and camera controls for every film.
+An agent writes the scene, materials, animation and any custom interactions. The engine supplies the HTML, resource packaging, browser renderer, playback and camera controls for every film.
 
 Start with [Transit](https://tingfeng347.github.io/windfilm/transit.html). Pause and click 提亮暗面 to brighten the unlit side of the planet in the same frame.
 

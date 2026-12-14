@@ -63,8 +63,12 @@ def probe(path):
                                        '-show_format', '-show_streams', path]))
 
 
-def check_frames(path, frames):
-    stream = probe(path)['streams'][0]
+def check_frames(path, frames, *, streams=None):
+    if streams is None:
+        streams = probe(path)['streams']
+    if not streams:
+        raise ValueError(f'{path} 缺少视频轨道')
+    stream = streams[0]
     if stream['codec_type'] != 'video' or int(stream.get('nb_frames', 0)) != frames:
         raise ValueError(f'{path} 视频不完整，应有 {frames} 帧')
     if any(stream.get(key) != 'bt709' for key in ('color_space', 'color_transfer', 'color_primaries')):
@@ -92,18 +96,23 @@ def tracks(film, master, *, faststart=True):
     return inputs + maps + options
 
 
-def publish(film, temp, name):
-    check_frames(temp, film.info['frames'])
+def publish(film, temp, name, *, validate=None):
     if (film.source / 'zh.srt').is_file():
         disable_caption(temp)
+    if validate is None:
+        check_frames(temp, film.info['frames'])
+    else:
+        validate(film, temp)
     target = film.output / name
     temp.replace(target)
     print(target, flush=True)
+    return target
 
 
-def convert(fmt, upload=False):
+def convert(fmt, upload=False, *, prefilter=''):
+    prefix = prefilter + ',' if prefilter else ''
     tail = ',hwupload' if upload else ''
-    return ['-vf', 'scale=in_range=full:out_color_matrix=bt709:out_range=tv:'
+    return ['-vf', prefix + 'scale=in_range=full:out_color_matrix=bt709:out_range=tv:'
             f'flags=bicubic+accurate_rnd+full_chroma_int,format={fmt},setsar=1,{COLOR}{tail}', *BT709]
 
 

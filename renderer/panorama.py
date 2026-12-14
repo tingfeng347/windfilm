@@ -1,7 +1,5 @@
 """Render six synchronized perspective views and encode a mono 360° MP4."""
-import base64
 from fractions import Fraction
-import html
 import mmap
 from pathlib import Path
 import struct
@@ -53,13 +51,38 @@ def mark_spherical(path):
 
 def check(film, path):
     info = film.info
-    video = encode.check_frames(path, info['frames'])
+    streams = encode.probe(path)['streams']
+    video = encode.check_frames(path, info['frames'], streams=streams)
     if not any(item.get('projection') == 'equirectangular'
                for item in video.get('side_data_list', [])):
         raise ValueError('缺少 360° 等距柱状投影标记')
     if (video['width'] != 2 * video['height'] or video['codec_name'] != 'h264'
             or Fraction(video['avg_frame_rate']) != info['fps']):
         raise ValueError('全景视频的画幅、编码或帧率错误')
+    duration = Fraction(video.get('duration', '0'))
+    expected = Fraction(info['frames'], info['fps'])
+    if abs(duration - expected) > Fraction(1, 1000):
+        raise ValueError('全景视频时长与原片不匹配')
+
+    audio = [stream for stream in streams if stream.get('codec_type') == 'audio']
+    subtitles = [stream for stream in streams if stream.get('codec_type') == 'subtitle']
+    wants_audio = (film.source / 'audio/mix.wav').is_file()
+    wants_subtitles = (film.source / 'zh.srt').is_file()
+    if len(audio) != int(wants_audio):
+        raise ValueError('全景视频音轨与原片不匹配')
+    if audio and (audio[0].get('codec_name') != 'aac'
+                  or audio[0].get('sample_rate') != '48000'
+                  or audio[0].get('channels') != 2):
+        raise ValueError('全景视频音轨编码、采样率或声道错误')
+    # Allow for AAC packet padding and millisecond edit-list rounding.
+    if audio and abs(Fraction(audio[0].get('duration', '0')) - expected) > Fraction(3, 100):
+        raise ValueError('全景视频音轨时长与原片不匹配')
+    if len(subtitles) != int(wants_subtitles):
+        raise ValueError('全景视频字幕轨道与原片不匹配')
+    if subtitles and (subtitles[0].get('codec_name') != 'mov_text'
+                      or subtitles[0].get('tags', {}).get('language') != 'zho'
+                      or subtitles[0].get('disposition', {}).get('default') != 0):
+        raise ValueError('全景视频应包含默认关闭的中文 mov_text 字幕轨道')
 
 
 def verify(film):
@@ -69,28 +92,9 @@ def verify(film):
     print(path)
 
 
-def viewer(film, movie, folder):
-    """Keep the offline viewer portable even for high bitrate masters."""
-    template = Path(__file__).resolve().parents[1] / 'web/panorama.html'
-    prefix, suffix = template.read_bytes().split(b'/*MP4*/')
-    title = html.escape(film.info['title']).encode('utf8')
-    preview = folder / 'viewer.mp4'
-    sp.run(encode.FFMPEG + ['-i', movie, '-map', '0:v:0', '-map', '0:a?',
-                           '-vf', 'scale=min(2048\\,iw):-2', '-c:v', 'libx264', '-crf', '18',
-                           '-preset', 'fast', '-c:a', 'copy', '-movflags', '+faststart', preview],
-           check=True)
-    dest = folder / '360-preview.html'
-    with dest.open('wb') as page, preview.open('rb') as video:
-        page.write(prefix.replace(b'/*TITLE*/', title))
-        while chunk := video.read(3 * 1024 * 1024):
-            page.write(base64.b64encode(chunk))
-        page.write(suffix.replace(b'/*TITLE*/', title))
-    target = film.output / dest.name
-    dest.replace(target)
-    print(target)
-
-
 def export(film, width, samples, frame=None, with_viewer=False):
+    if frame is not None and with_viewer:
+        raise ValueError('离线全景播放器需要视频')
     if frame is not None and not 0 <= frame < film.info['frames']:
         raise ValueError('全景帧号超出影片范围')
     face = width // 4
@@ -106,17 +110,13 @@ def export(film, width, samples, frame=None, with_viewer=False):
             dest = Path(folder) / (film.info['title'] + '-360.mp4')
             frames = ['--start', '0', '--count', str(film.info['frames'])]
             output = encode.tracks(film, False, faststart=False)
-            convert = encode.convert('yuv420p')
-            convert[1] = filters + ',' + convert[1]
-            output += convert + encode.avc_options(film.info)
+            output += encode.convert('yuv420p', prefilter=filters) + encode.avc_options(film.info)
         film.pipe((face, face), samples, ['--cubemap', *frames], output + [dest])
-        if frame is None:
-            mark_spherical(dest)
-            check(film, dest)
-            if (film.source / 'zh.srt').is_file():
-                encode.disable_caption(dest)
-        target = film.output / dest.name
-        dest.replace(target)
-        print(target)
+        if frame is not None:
+            print(dest.replace(film.output / dest.name))
+            return
+        mark_spherical(dest)
+        target = encode.publish(film, dest, dest.name, validate=check)
         if with_viewer:
+            from web.panorama import viewer
             viewer(film, target, Path(folder))

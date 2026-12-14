@@ -57,7 +57,7 @@ fn aperture(@builtin(position) f: vec4f) -> @location(0) vec4f {
 fn toneMap(f: vec4f) -> vec4f {
     let uv = f.xy/shot.info.xy;
     let lens = uv - 0.5;
-    let radial = select(dot(lens, lens), 0.0, windfilmPanorama);
+    let radial = lensRadiusSquared(lens);
     let ca = lens*(0.00169*radial);
     var c = textureSample(tex0, linearClamp, uv).rgb;
     c.r = textureSample(tex0, linearClamp, uv + ca).r;
@@ -72,5 +72,5 @@ fn toneMap(f: vec4f) -> vec4f {
     c = film(max(vec3f(0.0), c - 0.00083)*0.964);
     c = (c - 0.019)*1.023;
     let grain = (hash21(f.xy + fract(shot.time.x)*317.0) + hash21(f.xy*1.35 + fract(shot.time.x)*91.0) - 1.0)*(0.012 + 0.017*c.g);
-    return vec4f(saturate(c + grain*select(1.0, 0.35, windfilmPanorama)), 1.0);
+    return vec4f(saturate(c + filmGrain(grain)), 1.0);
 }

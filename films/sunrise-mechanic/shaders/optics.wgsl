@@ -158,7 +158,7 @@ fn toneMap(f: vec4f) -> vec4f {
     let t = shot.time.x;
     let uv = f.xy/shot.info.xy;
     let lens = uv - 0.5;
-    let radial = select(dot(lens, lens), 0.0, windfilmPanorama);
+    let radial = lensRadiusSquared(lens);
     let ca = lens*(0.00191*radial);
     var c = textureSample(tex0, linearClamp, uv).rgb;
     c.r = textureSample(tex0, linearClamp, uv + ca).r;
@@ -173,5 +173,5 @@ fn toneMap(f: vec4f) -> vec4f {
     c = film(c*0.99);
     c = (c - 0.021)*1.023;
     let grain = (hash21(f.xy + fract(t)*317.0) + hash21(f.xy*1.35 + fract(t)*91.0) - 1.0)*(0.018 + 0.018*c.g);
-    return vec4f(saturate(c + grain*select(1.0, 0.35, windfilmPanorama))*(1.0 - smoothstep(29.648, 29.968, t)), 1.0);
+    return vec4f(saturate(c + filmGrain(grain))*(1.0 - smoothstep(29.648, 29.968, t)), 1.0);
 }

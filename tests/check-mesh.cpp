@@ -1,4 +1,8 @@
 #include "mesh.hpp"
+#include <bit>
+
+// Web exports serialize all 16 bytes of each aligned bone vector.
+static_assert(std::bit_cast<std::array<float,4>>(V{1,2,3})[3] == 0.f);
 
 int main() {
     Frame a=move({1,2,3})*turn(Z,Pi*0.5f);

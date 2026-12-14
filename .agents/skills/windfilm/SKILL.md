@@ -9,6 +9,7 @@ Work from the checkout containing `render.py`, `CMakeLists.txt`, `films/` and `r
 
 ## Choose the work
 
+- **360° output** is opt-in. Use [windfilm-360](../windfilm-360/SKILL.md) only for an explicit request to create or verify spherical output (3D 全景视频、全景静帧、离线环视预览). Ordinary movies, camera orbits, wide shots and interactive pages skip panorama export.
 - **Existing film.** Run `python3 render.py list`. Match 最后一次跃迁 to `last-jump`, 日出维修员 to `sunrise-mechanic`, 雨停之前 to `before-rain`, 回敲 to `knock-back`. Read its `films/<id>/README.md` for shot timing and `film.cpp` for the actual frame range. The four bundled films are 720 frames at 24 fps.
 - **New film.** Turn the brief into a subject, camera move, lighting change and timeline. Create an unused lowercase, hyphenated `films/<id>/`. Copy [the animated starter](assets/film.cpp) there as `film.cpp` and adapt the title, duration, geometry, materials, camera and sound to the brief. CMake discovers this entry point automatically. Keep the original films intact.
 - **Still or preview only.** Stop at the requested output. For a finished film, use low-cost stills and a preview to catch errors before full rendering.
@@ -40,12 +41,6 @@ python3 render.py verify last-jump
 - Inspect the PNGs and play or sample the preview. Check time cuts, clipping, flicker and the intended end state. Run the matching verify command after each movie export. A failure may leave an earlier file on disk. Check the process exit status before using it.
 - Keep the film's default sampling for the master. `--samples` overrides per-shot choices. `--width` on a movie is preview-only. Resume an interruption with the same options and `--resume`. To rebuild only the 1080p copy from an existing master use `movie <id> --compat`.
 - Deliver links to the requested files in `out/<id>/`. The preview is `preview.mp4`, the HEVC master is `<title>-4K.mp4`, and the H.264 copy is `<title>.mp4`. Report actual dimensions, duration, audio and checks. Keep generated media and caches out of source commits.
-
-## 360° video
-
-Use `python3 render.py panorama <id> --frame <n>` to check a full 2:1 view. Render with `python3 render.py panorama <id> --samples 2` and verify with `python3 render.py verify <id> --panorama`. Deliver `out/<id>/<title>-360.mp4`. Add `--viewer` to the panorama command for an offline `360-preview.html` with a drag-to-look video player. The viewer can look around along the camera path. For free translation use the WebGPU page.
-
-Bind the camera with `gpu.camera(shot)` for every view, including reflections. The engine repeats the same frame for six directions. Evaluate animation from frame time and check the rear hemisphere and poles. Use `windfilmPanorama` in WGSL loaded via `gpu.load` to suppress per-face vignettes or replace screen-space effects with direction-based ones.
 
 ## Interactive WebGPU output
 

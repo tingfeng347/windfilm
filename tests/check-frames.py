@@ -1,5 +1,6 @@
 """Validate the entire byte stream, including color order, padding and the black tail."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -39,13 +40,35 @@ for source in sorted(Path('films').glob('*/film.cpp')):
     if info['check']:
         json.loads(subprocess.check_output([film, '--check']))
 
+# A reflection and a successful first sample cannot validate the second sample.
+cube = ['--cubemap', '--width', '256', '--height', '256']
+face_bytes = 256 * 256 * 4
+cmd = [binary, *cube, '--samples', '2', '--frame', '0']
+if subprocess.check_output(cmd) != bytes([255, 0, 0, 255]) * (6 * 256**2):
+    raise RuntimeError('Incorrect two-sample cubemap')
+bad = subprocess.run(cmd, env=dict(os.environ, WINDFILM_TEST_BAD_CAMERA='1'), capture_output=True)
+if bad.returncode == 0 or bad.stdout or b'gpu.camera(shot)' not in bad.stderr:
+    raise RuntimeError(f'Expected the second camera binding to be rejected: {bad.stderr!r}')
+
 # All six views must be rendered at one time, including six copies of black.
 jump = binary.with_name('last-jump' + binary.suffix)
 if jump.exists():
-    faces = subprocess.check_output([jump, '--cubemap', '--width', '256', '--height', '256',
-                                     '--samples', '1', '--frame', '156', '--frame', '719'])
-    face_bytes = 256 * 256 * 4
+    faces = subprocess.check_output([jump, *cube, '--samples', '1', '--frame', '156', '--frame', '719'])
     if len(faces) != 12 * face_bytes or any(faces[6*face_bytes:]):
         raise RuntimeError('Invalid 360 degree frame count or black tail')
     if len({faces[i*face_bytes:(i+1)*face_bytes] for i in range(6)}) != 6:
         raise RuntimeError('Repeated camera direction in cubemap')
+
+# At 28 seconds the bright garden dome is in front of the camera. A negative
+# intersection used to draw a second, detached dome on the opposite face.
+sunrise = binary.with_name('sunrise-mechanic' + binary.suffix)
+if sunrise.exists():
+    faces = subprocess.check_output([sunrise, *cube, '--samples', '1', '--frame', '672'])
+
+    def bright_pixels(face, y0):
+        return sum(faces[face * face_bytes + 4 * (y * 256 + x) + 2] > 120
+                   for y in range(y0, y0 + 24) for x in range(92, 136))
+
+    front, rear = bright_pixels(4, 105), bright_pixels(5, 125)
+    if front < 100 or rear > 50:
+        raise RuntimeError(f'Unexpected dome coverage at frame 672: front={front}, rear={rear}')

@@ -32,8 +32,9 @@ Binding GPU::bindBuffer(uint32_t slot, Data kind, const void* data, size_t bytes
     std::vector<uint8_t> copy(bytes);
     std::memcpy(copy.data(), data, bytes);
     std::memcpy(copy.data(), view.data(), sizeof(view));
-    cameraBound = true;
-    return nativeBuffer(slot, usage, copy.data(), bytes);
+    auto camera = nativeBuffer(slot, usage, copy.data(), bytes);
+    faceCameras.push_back(camera.buffer);
+    return camera;
 }
 
 namespace {

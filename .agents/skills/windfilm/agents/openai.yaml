@@ -1,4 +1,4 @@
 interface:
-  display_name: "WindFilm"
-  short_description: "Render, edit and verify WindFilm shorts on desktop"
-  default_prompt: "Use $windfilm to render a short film, verify the video and show me the output."
+  display_name: "WindFilm 影片与人物制作"
+  short_description: "制作和检查短片、静帧、交互网页与人物定妆稿，默认生成彩色定妆图"
+  default_prompt: "用 $windfilm 制作一段短片，检查画面和声音后给我成片。"

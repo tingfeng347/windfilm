@@ -4,9 +4,10 @@
 
 <p align="center">中文 · <a href="README.en.md">English</a></p>
 
-<p align="center"><strong>WindFilm</strong><br>
-  用同一份 3D 场景生成 <strong>4K 视频</strong>和<strong>可交互的 3D 网页</strong>。<br>
-  用 C++20 编排场景、动画和镜头，用 WGSL 编写材质。WindFilm 负责离线渲染和浏览器中的实时绘制。</p>
+<p align="center"><strong>WindFilm · 面向 AI Agent 的 3D 创作工具集</strong><br>
+  你描述想拍的画面，Agent 用仓库里的技能和模板搭建场景、编排镜头，再调用渲染器试拍。<br>
+  看过预览后，用自然语言告诉 Agent 怎么改，再从同一份场景导出 <strong>4K 视频</strong>和<strong>可交互的 3D 网页</strong>。
+</p>
 
 <p align="center">
   <a href="https://github.com/tingfeng347/windfilm/actions/workflows/check.yml"><img src="https://github.com/tingfeng347/windfilm/actions/workflows/check.yml/badge.svg?branch=main" alt="Build and test"></a>
@@ -15,6 +16,13 @@
   <a href="CMakeLists.txt"><img src="https://img.shields.io/badge/C%2B%2B-20-00599c?style=flat" alt="C++20"></a>
   <a href="renderer/dawn.cmake"><img src="https://img.shields.io/badge/WebGPU-Dawn-6277df?style=flat" alt="WebGPU · Dawn"></a>
   <a href=".agents/skills/windfilm/SKILL.md"><img src="https://img.shields.io/badge/Agent%20Skill-windfilm-8659c9?style=flat" alt="Agent Skill · WindFilm"></a>
+</p>
+
+<p align="center">
+  <a href="#用-agent-创作"><strong>用 Agent 创作</strong></a> ·
+  <a href="#人物定妆与精细建模">人物定妆与建模</a> ·
+  <a href="#导出-360-全景视频">360° 全景</a> ·
+  <a href="#运行环境">运行环境</a>
 </p>
 
 <p align="center">
@@ -64,6 +72,26 @@
   同一个彩色模型在 Blender 中渲染，从左到右为正面、45° 斜侧面、正侧面和背面。<br>
   <a href="assets/clerk-turnaround.jpg">查看大图</a> · <a href="#人物定妆与精细建模">了解人物建模流程</a>
 </p>
+
+## 用 Agent 创作
+
+把仓库克隆到本地，用能读写文件、运行命令的 AI Agent 打开项目根目录。请 Agent 检查[运行环境](#运行环境)。如果它没有自动加载项目技能，可以直接让它读取 [`.agents/skills/windfilm/SKILL.md`](.agents/skills/windfilm/SKILL.md)。
+
+第一次可以用内置的 [Transit 模板](.agents/skills/windfilm/assets/film.cpp)试拍。
+
+> 用 `$windfilm` 从 Transit 模板新建一部 8 秒短片。相机掠过行星环，太阳从行星背后露出来。先给我开头、中间和结尾的三张静帧。
+
+看过静帧后，直接在同一段对话里提修改意见。
+
+> 让太阳晚一秒露出来，保留星环的金色轮廓。给视频配上立体声音乐，导出 4K 成片和可拖动视角的网页。网页里加一个「提亮暗面」按钮。检查画面、声音和网页交互。
+
+场景代码保存在 `films/<片名>/`，渲染结果在 `out/<片名>/`。下次想改光线或换机位，告诉 Agent 片名和要改的镜头，它就能接着修改同一份场景。
+
+| 项目技能 | 什么时候用 |
+| --- | --- |
+| [`$windfilm`](.agents/skills/windfilm/SKILL.md) | 创作或修改短片、静帧和交互网页，制作彩色定妆稿，给已有模型上色。 |
+| [`$windfilm-character`](.agents/skills/windfilm-character/SKILL.md) | 明确要求为某个角色做精细建模时启用。只要静态头模时，跳过绑定和动作。 |
+| [`$windfilm-360`](.agents/skills/windfilm-360/SKILL.md) | 明确要求制作或检查 360° 全景视频、全景静帧或离线环视预览时启用。 |
 
 ## 用同一份场景生成视频和网页
 
@@ -153,19 +181,15 @@ python3 render.py verify last-jump
 
 引擎支持 4K 10 位视频输出，自动导出会按影片的画幅、帧率和位深试编码。硬件编码不可用时，需使用带 libx265 的 FFmpeg。
 
-## 让 Agent 创作新场景
+## Agent 如何编写新场景
 
-Agent 只需编写场景、材质、动画和作品特有的交互逻辑。引擎统一提供 HTML、资源打包、浏览器渲染、播放控制和交互相机，每部片都能复用。
+Agent 用 C++20 定义场景、动画和镜头，用 WGSL 编写材质，用 JavaScript 添加作品特有的交互。引擎负责资源打包、离线渲染、浏览器实时绘制、播放控制和交互相机。
 
 可以从 [Transit 演示](https://tingfeng347.github.io/windfilm/transit.html)开始。暂停后点「提亮暗面」，观察同一帧里的行星背光面。
 
 1. 把 [`film.cpp`](.agents/skills/windfilm/assets/film.cpp) 复制到 `films/<片名>/film.cpp`，修改场景、材质和镜头。用 `gpu.camera(shot)` 绑定相机，即可获得环绕和第一人称控制。
 2. 需要专属动作时，添加 [`interaction.js`](.agents/skills/windfilm/assets/interaction.js)。需要自定义镜头名称和暂停选镜头的落点时，添加 [`interaction.json`](films/last-jump/interaction.json)。两个文件均可省略。
 3. 运行 `python3 render.py movie <片名> --web`。引擎会自动发现新片，具体接口见[目录说明](docs/repository-layout.md)和[网页指南](web/README.md)。
-
-在支持[项目技能](.agents/skills/windfilm/SKILL.md)的 Agent 中打开仓库，可以这样说。
-
-> 用 $windfilm 拍一段 8 秒的行星飞越镜头，给视频配上立体声音乐。在网页里加一个切换背光面亮度的按钮。用同一份场景生成 4K 视频、1080p 兼容版和交互 HTML。检查成片，再验证网页里的相机控制和亮度切换。
 
 ## 人物定妆与精细建模
 

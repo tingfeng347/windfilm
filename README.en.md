@@ -4,9 +4,10 @@
 
 <p align="center"><a href="README.md">中文</a> · English</p>
 
-<p align="center"><strong>WindFilm</strong><br>
-  Create <strong>4K video</strong> and an <strong>interactive 3D web page</strong> from the same scene.<br>
-  Build scenes and animate cameras in C++20. Write materials in WGSL. WindFilm handles offline video rendering and real-time drawing in the browser.</p>
+<p align="center"><strong>WindFilm · A 3D creation toolkit for AI agents</strong><br>
+  Describe a shot. Your agent uses the project’s skills, templates and renderer to build and preview the scene.<br>
+  Refine the shot in conversation, then export a <strong>4K video</strong> and an <strong>interactive 3D web page</strong> from the same scene.
+</p>
 
 <p align="center">
   <a href="https://github.com/tingfeng347/windfilm/actions/workflows/check.yml"><img src="https://github.com/tingfeng347/windfilm/actions/workflows/check.yml/badge.svg?branch=main" alt="Build and test"></a>
@@ -15,6 +16,13 @@
   <a href="CMakeLists.txt"><img src="https://img.shields.io/badge/C%2B%2B-20-00599c?style=flat" alt="C++20"></a>
   <a href="renderer/dawn.cmake"><img src="https://img.shields.io/badge/WebGPU-Dawn-6277df?style=flat" alt="WebGPU · Dawn"></a>
   <a href=".agents/skills/windfilm/SKILL.md"><img src="https://img.shields.io/badge/Agent%20Skill-windfilm-8659c9?style=flat" alt="Agent Skill · WindFilm"></a>
+</p>
+
+<p align="center">
+  <a href="#create-with-an-agent"><strong>Create with an agent</strong></a> ·
+  <a href="#character-references-and-detailed-modeling">Character modeling</a> ·
+  <a href="#export-a-360-video">360° video</a> ·
+  <a href="#requirements">Requirements</a>
 </p>
 
 <p align="center">
@@ -64,6 +72,26 @@
   Blender renders of the same 3D model in color, shown from the front, at 45°, in profile and from the back.<br>
   <a href="assets/clerk-turnaround.jpg">View full size</a> · <a href="#character-references-and-detailed-modeling">Explore the character workflow</a>
 </p>
+
+## Create with an agent
+
+Clone the repository and open its root folder in an AI agent that can edit files and run commands. Ask the agent to check the [requirements](#requirements). If it doesn’t load project skills automatically, point it to [`.agents/skills/windfilm/SKILL.md`](.agents/skills/windfilm/SKILL.md).
+
+Try the built-in [Transit template](.agents/skills/windfilm/assets/film.cpp) for your first shot.
+
+> Use `$windfilm` to start an eight-second film from the Transit template. Skim over a planet’s rings as the sun emerges from behind the planet. Show me just three stills from the beginning, middle and end.
+
+Once you’ve seen the stills, give feedback in the same conversation.
+
+> Let the sun appear one second later. Keep the golden rim light on the rings. Add a stereo score to the video and export a 4K film and an interactive page. Let me drag to orbit and add a button to brighten the dark side. Check the picture, sound and controls.
+
+The scene code lives in `films/<id>/` and the renders go to `out/<id>/`. To revisit the lighting or change a camera angle later, tell the agent which film and shot to edit.
+
+| Project skill | When to use it |
+| --- | --- |
+| [`$windfilm`](.agents/skills/windfilm/SKILL.md) | Create or edit films, stills and interactive pages, make character references in color or add color to an existing model. |
+| [`$windfilm-character`](.agents/skills/windfilm-character/SKILL.md) | Only when you explicitly request detailed modeling for a particular character. A static head model skips rigging and animation. |
+| [`$windfilm-360`](.agents/skills/windfilm-360/SKILL.md) | Only when you explicitly request a 360° video, panoramic still or offline viewer, or ask the agent to check one. |
 
 ## Export video and an interactive page from one scene
 
@@ -153,19 +181,15 @@ WebGPU export requires Python 3.9+, CMake 3.22+ and a C++20 compiler. Include [D
 
 WindFilm supports 4K 10-bit video. Automatic export tests the available encoders at the film’s resolution, frame rate and bit depth. Install libx265 as a fallback if hardware encoding is unavailable.
 
-## Create a new scene with an agent
+## How an agent builds a scene
 
-An agent writes the scene, materials, animation and any custom interactions. The engine supplies the HTML, resource packaging, browser renderer, playback and camera controls for every film.
+The agent uses C++20 for scenes, animation and camera moves, WGSL for materials and JavaScript for custom interactions. The engine handles asset packaging, offline rendering, real-time browser rendering, playback and camera controls.
 
 Start with [Transit](https://tingfeng347.github.io/windfilm/transit.html). Pause and click 提亮暗面 to brighten the unlit side of the planet in the same frame.
 
 1. Copy [`film.cpp`](.agents/skills/windfilm/assets/film.cpp) into `films/<id>/film.cpp` and adapt the scene, materials and camera moves. Bind the camera with `gpu.camera(shot)` to enable orbit and first-person controls.
 2. Optionally add [`interaction.js`](.agents/skills/windfilm/assets/interaction.js) for custom actions or [`interaction.json`](films/last-jump/interaction.json) to name shots and select their representative frames when paused.
 3. Run `python3 render.py movie <id> --web`. The engine discovers the new film automatically. See the [project layout](docs/repository-layout.md) and [web guide](web/README.md).
-
-To use the [WindFilm agent skill](.agents/skills/windfilm/SKILL.md), open the checkout in a compatible agent and try this prompt.
-
-> Use $windfilm to make an eight-second orbital flyby with a stereo score for the video. Add a button to brighten the planet’s dark side in the browser. Use one scene to generate a 4K master, a 1080p copy and an interactive HTML file. Verify the videos and test the camera and brightness controls in the browser.
 
 ## Character references and detailed modeling
 

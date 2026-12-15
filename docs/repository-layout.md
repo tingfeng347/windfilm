@@ -34,13 +34,19 @@ windfilm/
 │   └── sunrise-mechanic/
 ├── .agents/skills/windfilm/   # WindFilm Agent 技能、动画和配乐示例
 ├── .agents/skills/windfilm-360/ # 用户明确要求时生成全景视频的可选技能
-├── assets/                    # 首页图标、混剪、剧照和单文件 HTML 演示
+├── .agents/skills/windfilm-character/ # 按明确要求为指定角色做精细建模
+├── assets/                    # 首页图标、混剪、剧照、人物渲染图和单文件 HTML 演示
 ├── tests/                     # 合成场景、接口测试和 Metal 对照
 ├── docs/
+│   └── character-modeling.md  # 人物定妆、材质与复拍记录表
 └── .github/workflows/         # 三平台构建
 ```
 
-首页四张图的画幅统一为 256∶135。《雨停之前》和《回敲》的首页剧照分别用第 701 帧和第 186 帧单独渲染，分辨率为 1536 × 810，每帧 12 次采样。影片页保留各自的原始画幅。
+[主技能](../.agents/skills/windfilm/SKILL.md)负责常规定妆与上色。[精细人物建模](../.agents/skills/windfilm-character/SKILL.md)与 [360° 全景](../.agents/skills/windfilm-360/SKILL.md)分别按需启用。人物造型、配色和复拍的记录方法见[人物制作手册](character-modeling.md)。
+
+首页四张影片封面的画幅统一为 256∶135。《雨停之前》和《回敲》的首页剧照分别用第 701 帧和第 186 帧单独渲染，分辨率为 1536 × 810，每帧 12 次采样。影片页保留各自的原始画幅。
+
+[女职员全身四视图](../assets/clerk-turnaround.jpg)由同一个彩色 3D 模型在 Blender 中以 0°、45°、90° 和 180° 四个机位渲染而成。中英文首页共用这张 3072 × 1536 的展示图。
 
 ## 加入一部片
 

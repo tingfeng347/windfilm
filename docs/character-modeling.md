@@ -2,6 +2,8 @@
 
 先写清要交付的是参考图、模型、绑定、动作还是影片。只检查这次涉及的部分。讨论方案或修改流程时无需启动制作。
 
+人物模型默认用 C++ 定义造型和关节，用 WGSL 表现材质，在 WindFilm 中复拍。参见[维修员的造型](../films/sunrise-mechanic/scene/caretaker.hpp)和[手部动作](../films/sunrise-mechanic/scene/gestures.hpp)。精细人物建模只决定指定角色的细节要求。只有用户明确要求用 Blender 建模时，才对指定角色使用 Blender。
+
 ## 同一个角色，两种委托
 
 > 用 `$windfilm` 按这张照片给园艺师做一张正面半身定妆照，保留左耳的小耳环。

@@ -159,3 +159,13 @@ Start with [Transit](https://tingfeng347.github.io/windfilm/transit.html). Pause
 To use the [WindFilm agent skill](.agents/skills/windfilm/SKILL.md), open the checkout in a compatible agent and try this prompt.
 
 > Use $windfilm to make an eight-second orbital flyby with a stereo score for the video. Add a button to brighten the planet’s dark side in the browser. Use one scene to generate a 4K master, a 1080p copy and an interactive HTML file. Verify the videos and test the camera and brightness controls in the browser.
+
+## Character references and detailed modeling
+
+The [WindFilm skill](.agents/skills/windfilm/SKILL.md) produces character references in color by default, even for a black-and-white film. It reuses approved colors and flags inferred ones. Request monochrome references explicitly if needed. An image-only request ends with the image.
+
+The [character modeling skill](.agents/skills/windfilm-character/SKILL.md) runs only when you explicitly request high-detail modeling for a particular character. A realistic close-up, recoloring, rigging or animation alone uses the regular workflow. You can request detailed modeling and 360° output independently.
+
+> Use `$windfilm-character` to make a detailed static head model of the gardener from the approved reference. Keep the left earring. Render the model in color from the same angle to check the profile, hairline and skin tone.
+
+The [character guide in Chinese](docs/character-modeling.md) includes a character sheet, color and camera records, and checks for each deliverable.

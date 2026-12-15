@@ -8,11 +8,12 @@
 #include <vector>
 #include <initializer_list>
 #include <random>
+#include <utility>
 using V = windfilm::Vec3;
 using Q = windfilm::Vec4;
 struct UV { float x,y; };
 constexpr float Pi=3.14159265358979323846f,T=2*Pi;
-const V O{0,0,0}, X{1,0,0},Y{0,1,0},Z{0,0,1};
+inline constexpr V O{0,0,0}, X{1,0,0},Y{0,1,0},Z{0,0,1};
 inline Q q(V v,float f=0){return {v.x,v.y,v.z,f};}
 inline float len(V a){return windfilm::length(a);}
 inline float dot(V a,V b){return windfilm::inner(a,b);}
@@ -63,11 +64,39 @@ inline Frame between(V a,V b,float l,V ref=Y){
 }
 struct Vertex{Q p,n,a;};
 static_assert(sizeof(Frame)==64 && sizeof(Vertex)==48);
-std::vector<Vertex> verts;
-std::vector<uint32_t> inds;
-int joint=0;
-float channel=0;
-Frame local;
+inline std::vector<Vertex> verts;
+inline std::vector<uint32_t> inds;
+inline int joint=0;
+inline float channel=0;
+inline Frame local;
+
+namespace windfilm {
+// Isolate a whole procedural mesh, even if generation or upload throws.
+// Scopes nest on the scene thread. Use Scope below to append to the current mesh.
+class MeshScope {
+    std::vector<Vertex> vertices;
+    std::vector<uint32_t> indices;
+    Frame frame;
+    int bone = 0;
+    float tag = 0;
+    uint32_t randomSeed = 1;
+
+    void swapState() noexcept {
+        vertices.swap(verts);
+        indices.swap(inds);
+        std::swap(frame, local);
+        std::swap(bone, joint);
+        std::swap(tag, channel);
+        std::swap(randomSeed, seed);
+    }
+public:
+    MeshScope() noexcept { swapState(); }
+    ~MeshScope() { swapState(); }
+    MeshScope(const MeshScope&) = delete;
+    MeshScope& operator=(const MeshScope&) = delete;
+};
+} // namespace windfilm
+
 struct Scope{
     Frame old=local;int oldid=joint;float tag=channel;
     Scope(Frame tr,int bone=-1){local=local*tr;if(bone!=-1)joint=bone;}

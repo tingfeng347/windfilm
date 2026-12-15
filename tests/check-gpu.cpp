@@ -1,4 +1,4 @@
-#include "gpu.hpp"
+#include "model.hpp"
 #include <array>
 #include <cstring>
 #include <iostream>
@@ -6,10 +6,26 @@
 
 using namespace windfilm;
 
+static void checkModelBuild(GPU& gpu) {
+    panel(O, X, Y, 1);
+    auto inner = Model::build(gpu, 1, [] { box(O,{1,1,1},2); });
+    if (inner.count!=36 || verts.size()!=4 || inds.size()!=6)
+        throw std::runtime_error("Nested upload consumed the outer mesh");
+    bool rejected = false;
+    try {
+        Model::build(gpu, 1, [] { tri(0,1,2); });
+    } catch (const std::runtime_error&) {
+        rejected = true;
+    }
+    if (!rejected || Model::bake(gpu, 1).count!=6 || !verts.empty() || !inds.empty())
+        throw std::runtime_error("Failed build did not restore the outer mesh");
+}
+
 // Uniform linear light should pass through the nine-tap filter unchanged.
 // Deliberately exercise odd dimensions and padding in GPU -> CPU transfers.
 int main() try {
     GPU gpu;
+    checkModelBuild(gpu);
     gpu.loadSource(R"(
         @group(0) @binding(26) var<storage, read> numbers: array<f32>;
         @group(0) @binding(27) var<storage, read_write> squares: array<f32>;

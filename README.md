@@ -58,6 +58,13 @@
   </tr>
 </table>
 
+<p align="center">
+  <strong>3D 人物建模演示 · 女职员</strong><br>
+  <a href="assets/clerk-turnaround.jpg"><img src="assets/clerk-turnaround.jpg" width="100%" alt="女职员彩色 3D 模型全身四视图，身穿浅灰蓝斜襟上衣、深靛长裤和黑布鞋"></a><br>
+  同一个彩色模型在 Blender 中渲染，从左到右为正面、45° 斜侧面、正侧面和背面。<br>
+  <a href="assets/clerk-turnaround.jpg">查看大图</a> · <a href="#人物定妆与精细建模">了解人物建模流程</a>
+</p>
+
 ## 用同一份场景生成视频和网页
 
 在仓库根目录执行下面的命令，Windows 可将 `python3` 换成 `py -3`。
@@ -162,10 +169,10 @@ Agent 只需编写场景、材质、动画和作品特有的交互逻辑。引�
 
 ## 人物定妆与精细建模
 
-用[主技能](.agents/skills/windfilm/SKILL.md)制作定妆稿时，默认生成彩色图片。即使原片是黑白的，也会沿用已定稿的配色，并标出推测的颜色。需要单色定妆时请明确说明。只要一张定妆照时，交图后就停。
+用[主技能](.agents/skills/windfilm/SKILL.md)制作定妆稿时，直接生成彩色图，沿用已定稿的配色，在图外标出待确认的颜色。只要定妆照时，交图后就停。
 
 [精细人物建模技能](.agents/skills/windfilm-character/SKILL.md)只用于明确要求精细建模的指定角色。写实近景、单独上色、绑定或动作沿用常规流程。精细建模和全景导出可以分别指定。
 
-> 用 `$windfilm-character` 按定妆稿给园艺师做高精度静态头模。保留左耳耳环，用同一机位彩色复拍，检查侧脸、发际线和肤色。
+> 用 `$windfilm-character` 按定妆稿给女职员做高精度静态全身模型。保留低发髻、浅灰蓝斜襟上衣和深靛长裤。用同一站姿渲染彩色全身四视图，检查盘扣、衣摆和鞋底。
 
 [人物制作手册](docs/character-modeling.md)提供角色卡、配色表、复拍记录和各类交付物的验收方法。

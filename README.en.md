@@ -58,6 +58,13 @@
   </tr>
 </table>
 
+<p align="center">
+  <strong>3D character showcase · The clerk</strong><br>
+  <a href="assets/clerk-turnaround.jpg"><img src="assets/clerk-turnaround.jpg" width="100%" alt="Four full-length views of a female clerk in a pale blue-gray tunic with an asymmetric front, dark indigo trousers and black cloth shoes"></a><br>
+  Blender renders of the same 3D model in color, shown from the front, at 45°, in profile and from the back.<br>
+  <a href="assets/clerk-turnaround.jpg">View full size</a> · <a href="#character-references-and-detailed-modeling">Explore the character workflow</a>
+</p>
+
 ## Export video and an interactive page from one scene
 
 Run this command from the repository root. On Windows, use `py -3` in place of `python3` if needed.
@@ -162,10 +169,10 @@ To use the [WindFilm agent skill](.agents/skills/windfilm/SKILL.md), open the ch
 
 ## Character references and detailed modeling
 
-The [WindFilm skill](.agents/skills/windfilm/SKILL.md) produces character references in color by default, even for a black-and-white film. It reuses approved colors and flags inferred ones. Request monochrome references explicitly if needed. An image-only request ends with the image.
+The [WindFilm skill](.agents/skills/windfilm/SKILL.md) produces character references in color. It reuses approved colors and notes any inferred colors separately. If you only need reference images, the workflow stops there.
 
 The [character modeling skill](.agents/skills/windfilm-character/SKILL.md) runs only when you explicitly request high-detail modeling for a particular character. A realistic close-up, recoloring, rigging or animation alone uses the regular workflow. You can request detailed modeling and 360° output independently.
 
-> Use `$windfilm-character` to make a detailed static head model of the gardener from the approved reference. Keep the left earring. Render the model in color from the same angle to check the profile, hairline and skin tone.
+> Use `$windfilm-character` to build a detailed, static, full-body model of the clerk from the approved reference. Keep her low bun, pale blue-gray tunic and dark indigo trousers. Render four full-length views in color with the same pose to check the knotted fastenings, hem and shoe soles.
 
 The [character guide in Chinese](docs/character-modeling.md) includes a character sheet, color and camera records, and checks for each deliverable.

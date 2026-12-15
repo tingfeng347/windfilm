@@ -10,6 +10,14 @@ struct Model {
     Buffer indices;
     uint32_t count = 0;
 
+    // Build and upload one independent model without consuming the caller's mesh.
+    template<class Build>
+    static Model build(GPU& gpu, int bones, Build&& generate) {
+        MeshScope isolated;
+        std::forward<Build>(generate)();
+        return bake(gpu, bones);
+    }
+
     static Model bake(GPU& gpu, int bones) {
         for (const auto& v : verts) {
             auto sum = v.p + v.n + v.a;

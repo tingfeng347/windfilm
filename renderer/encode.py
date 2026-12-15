@@ -196,15 +196,20 @@ def hevc(requested, info):
 
 
 def fingerprint(film, samples, settings):
+    from .models import Assets
+
     # Sound and subtitles are muxed afresh, so a mix edit needn't invalidate the picture.
     root = film.source.parents[1]
     h = hashlib.sha256(json.dumps([film.info, samples, settings], sort_keys=True).encode())
     h.update(sp.check_output(['ffmpeg', '-version']))
-    sources = [root / 'CMakeLists.txt', root / 'render.py', Path(__file__), film.binary]
+    sources = [root / 'CMakeLists.txt', root / 'render.py', root / 'renderer/encode.py', film.binary]
     for folder in (root / 'renderer', film.source):
         sources.extend(p for p in sorted(folder.rglob('*'))
                        if p.suffix in ('.cpp', '.h', '.hpp', '.wgsl', '.rle', '.cmake')
                        and not {'out', 'build', 'audio'}.intersection(p.relative_to(folder).parts))
+    assets = Assets(film.source)
+    if assets.files:
+        sources.extend([root / 'renderer/models.py', *sorted(assets.files)])
     for source in sources:
         h.update(source.relative_to(root).as_posix().encode())
         h.update(hashlib.sha256(source.read_bytes()).digest())

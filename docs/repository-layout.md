@@ -15,10 +15,12 @@ windfilm/
 │   ├── gpu_common.cpp         # 双端共用的着色器加载、噪声、纹理绑定和 mip 链
 │   ├── vec.hpp / mesh.hpp     # 向量、坐标变换、几何生成
 │   ├── model.hpp              # 检查网格、上传索引和顶点
+│   ├── models.py / .cmake     # 解析共享模型依赖，生成原生与网页共用的几何和材质声明
 │   ├── shaders/               # 通用 WGSL 与最终像素格式转换
 │   ├── panorama.py            # 六面拼接、球面元数据和全景验片
 │   ├── encode.py              # FFmpeg 编码、音轨、字幕与分段缓存
 │   └── dawn.cmake             # 本地 SDK 或带校验值的下载
+├── models/                    # 跨影片复用的程序化模型，按影片清单加载
 ├── films/
 │   ├── before-rain/
 │   │   ├── film.cpp           # 片名、画幅、镜头切点、绘制顺序
@@ -71,6 +73,10 @@ python3 render.py still one-file 0 1 2 --width 512
 | 维修员握取动作与文字图集 | [gestures.hpp](../films/sunrise-mechanic/scene/gestures.hpp)、[图集加载](../films/sunrise-mechanic/film.cpp) |
 | 冰面的敲击节奏与接触测量 | [beats.h](../films/knock-back/beats.h)、[contacts.hpp](../films/knock-back/scene/contacts.hpp)、[contacts.wgsl](../films/knock-back/shaders/contacts.wgsl) |
 | 所有影片的辉光降采样、深度插值和颜色输出 | [common.wgsl](../renderer/shaders/common.wgsl)、[output.wgsl](../renderer/shaders/output.wgsl) |
+
+## 共享模型
+
+多个影片共用一份几何或材质时，在影片目录添加可选的 `models.json`。参见[共享目录和用法](../models/README.md)。原生构建、网页录制和分段续渲读取同一份依赖清单。未声明共享模型的影片可以继续只使用片内资源。
 
 ## 本地构建
 

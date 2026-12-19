@@ -126,7 +126,7 @@ function recordingStore(scene) {
   return {setup:profile => load(profile.initial), frame};
 }
 
-async function renderer(scene, store, retry) {
+async function renderer(scene, store, retry, geometry) {
   let draw, failure;
   let device = await requestDevice();
   if (device) {
@@ -139,7 +139,7 @@ async function renderer(scene, store, retry) {
     device.lost.then(() => lost(Error('图形设备连接中断。')));
     try {
       canvas.dataset.backend = 'webgpu';
-      draw = await playback(scene,store,await webGPU(scene,device));
+      draw = await playback(scene,store,await webGPU(scene,device),geometry);
     } catch (error) {
       failure = error;
     }
@@ -175,11 +175,11 @@ async function renderer(scene, store, retry) {
     }
     const backend = webGL(await readJSON('glsl'));
     canvas.dataset.backend = 'webgl2';
-    return playback(scene,store,backend);
+    return playback(scene,store,backend,geometry);
   }
 }
 
-async function playback(scene, store, backend) {
+async function playback(scene, store, backend, geometry) {
   const buffers = new Map(), layers = new Map(), depthCache = new WeakMap();
   async function execute(layer, commands, assets, update, camera) {
     const {profile,textures} = layer;
@@ -189,7 +189,7 @@ async function playback(scene, store, backend) {
     // Assign a distinct buffer to every live uniform in this submission.
     // The next submission can safely overwrite it via ordered queue writes.
     const live = new Map(), used = new Set();
-    let uniformIndex = 0;
+    let uniformIndex = 0, shot;
     function buffer(id) {
       if (live.has(id)) return live.get(id);
       const [kind,slot,offset,size,dynamic,block] = profile.buffers[id];
@@ -209,7 +209,10 @@ async function playback(scene, store, backend) {
           bytes = bytes.slice();
           const values = new Float32Array(bytes.buffer);
           update?.(slot,values);
-          if (kind === 'CAMERA') camera.apply(values,profile.lenses[id]);
+          if (kind === 'CAMERA') {
+            camera.apply(values,profile.lenses[id]);
+            shot = values;
+          }
         }
         entry.resource.write(bytes);
       }
@@ -265,7 +268,26 @@ async function playback(scene, store, backend) {
           if (Array.isArray(depthCommand) && (!id || profile.buffers[id][0] === 'CAMERA')) depthCommand = null;
           return [slot,id ? buffer(id) : null,target(view[0] === focusTarget ? sharp : view)];
         });
-        backend.draw(command,indices ? buffer(indices) : null,bindings);
+        // A film may choose an equivalent draw range from its baked geometry
+        // after interactive camera edits. Never mutate the seekable recording.
+        const adjust = geometry?.[command[1]];
+        let draw = command;
+        if (adjust && shot) {
+          const range = {count:command[6],instances:command[7],first:command[8]};
+          const storage = slot => {
+            const [,id] = command.slice(10).find(b => b[0] === slot);
+            const [,,offset,size,,block] = profile.buffers[id];
+            return new Float32Array(assets.get(block),offset,size/4);
+          };
+          const write = (slot,values) => bindings.find(b => b[0] === slot)[1].write(values);
+          adjust(shot,range,storage,write);
+          if (!range.count || !range.instances) continue;
+          draw = command.slice(0,9);
+          draw[6] = range.count;
+          draw[7] = range.instances;
+          draw[8] = range.first;
+        }
+        backend.draw(draw,indices ? buffer(indices) : null,bindings);
       } else if (op === 'end') {
         backend.end();
         if (depthCommand) revisions.set(depthKey,depthCommand);

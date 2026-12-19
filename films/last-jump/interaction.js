@@ -59,8 +59,108 @@ function createInteraction({keys, status}) {
     values.set([sample,3],34);
   }
   return {
-    reset, update, uniform, stillSample, action:jump,
+    reset, update, uniform, stillSample, geometry:shipGeometry(), action:jump,
     touch:{a:'左',w:'进',x:'停',s:'退',d:'右'},
     help:'W / S 推进　A / D 转向　↑ ↓ 俯仰　X 停船'
   };
+}
+
+// Bounds include antennae and luminous details. Expand by one pixel to
+// cover all shutter positions and floating-point rounding at the edges.
+function shipFrustum(s) {
+  const w = s[3]*(1+2/s[28]), h = s[3]*(s[7]+2/s[28]);
+  const sx = Math.sqrt(1+w*w), sy = Math.sqrt(1+h*h);
+  return (x,y,z,r) => {
+    x -= s[0]; y -= s[1]; z -= s[2];
+    const depth = x*s[12]+y*s[13]+z*s[14];
+    return depth+r >= .3 && Math.abs(x*s[4]+y*s[5]+z*s[6]) <= w*depth+r*sx &&
+      Math.abs(x*s[8]+y*s[9]+z*s[10]) <= h*depth+r*sy;
+  };
+}
+
+function shipGeometry() {
+  let panelList, bounds, filtered = false;
+  return {
+    model(s,range,storage) {
+      const visible = shipFrustum(s);
+      if (range.instances === 1) {
+        if (!visible(0,0,0,54)) range.count = 0;
+        return;
+      }
+      const fleet = storage(2);
+      while (range.instances) {
+        const i = (range.instances-1)*4;
+        if (visible(fleet[i],fleet[i+1],fleet[i+2],26*fleet[i+3])) break;
+        range.instances--;
+      }
+    },
+    boxModel(s,range,storage,write) {
+      if (!shipFrustum(s)(0,0,0,54)) {
+        range.count = 0;
+        return;
+      }
+      const width = s[28], height = s[29], focal = width/(2*s[3]);
+      const depthToShip = -(s[0]*s[12]+s[1]*s[13]+s[2]*s[14]);
+      // Mid-distance shots keep all details. Only inspect panels during
+      // close passes (frustum clipping) or below nine pixels per world unit.
+      if (depthToShip > 55 && focal/depthToShip >= 9) {
+        if (filtered) {
+          write(28,storage(28));
+          filtered = false;
+        }
+        return;
+      }
+      const panels = storage(2);
+      if (!panelList) {
+        panelList = new Float32Array(storage(28).length);
+        bounds = new Float32Array(range.instances*2);
+        for (let j=0;j<range.instances;j++) {
+          const i = j*16;
+          const a = Math.hypot(panels[i+4],panels[i+5],panels[i+6]);
+          const b = Math.hypot(panels[i+8],panels[i+9],panels[i+10]);
+          const c = Math.hypot(panels[i+12],panels[i+13],panels[i+14]);
+          bounds[j*2] = .5*(a+b+c);
+          bounds[j*2+1] = .5*Math.min(a,b,c);
+        }
+      }
+      const mx = width/2-s[30], my = height/2-s[31];
+      const rx = s[4], ry = s[5], rz = s[6];
+      const ux = s[8], uy = s[9], uz = s[10];
+      const dx = s[12], dy = s[13], dz = s[14];
+      let count = 0;
+      for (let j=0;j<range.instances;j++) {
+        const i = j*16;
+        const x = panels[i]-s[0], y = panels[i+1]-s[1], z = panels[i+2]-s[2];
+        const depth = x*dx+y*dy+z*dz;
+        const radius = bounds[j*2];
+        if (depth+radius < .3) continue;
+        if (depth-radius > .3) {
+          // The projection of a box is bounded by its support in each screen
+          // direction divided by the nearest possible depth. Keep every box
+          // containing a pixel centre, plus a guard for rasterizer rounding.
+          const scale = focal/(depth-radius);
+          const ax = (x*rx+y*ry+z*rz)/depth;
+          const ay = (x*ux+y*uy+z*uz)/depth;
+          const cx = mx+ax*focal, cy = my-ay*focal;
+          const dxPixel = Math.max(.5-cx,cx-width+.5,Math.abs(cx-Math.floor(cx)-.5));
+          const dyPixel = Math.max(.5-cy,cy-height+.5,Math.abs(cy-Math.floor(cy)-.5));
+          if (scale*bounds[j*2+1] < .51 || dxPixel > .5 || dyPixel > .5) {
+            if (dxPixel > .025+scale*panelExtent(panels,i,rx-ax*dx,ry-ax*dy,rz-ax*dz)) continue;
+            if (dyPixel > .025+scale*panelExtent(panels,i,ux-ay*dx,uy-ay*dy,uz-ay*dz)) continue;
+          }
+        }
+        panelList[count] = j-count;
+        count++;
+      }
+      range.instances = count;
+      write(28,panelList);
+      filtered = true;
+    }
+  };
+}
+
+function panelExtent(p,i,x,y,z) {
+  return .5*(Math.abs(x*p[i+4]+y*p[i+5]+z*p[i+6])+
+    Math.abs(x*p[i+8]+y*p[i+9]+z*p[i+10])+
+    Math.abs(x*p[i+12]+y*p[i+13]+z*p[i+14]));
 }

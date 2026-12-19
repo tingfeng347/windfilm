@@ -157,7 +157,6 @@ gl_FragDepth = clamp(z, uintBitsToFloat(tint_immediates[0u]), uintBitsToFloat(ti
                 restored[lane::stride] = lanes[lane*70000:(lane+1)*70000]
             self.assertEqual(raw, restored)
 
-    @unittest.skipUnless(shutil.which('cmake'), 'requires CMake and C++20')
     @unittest.skipUnless(shutil.which('node'), 'requires Node.js')
     def test_web_noise_matches_native_mt19937(self):
         source = (render.ROOT / 'web/noise.js').read_text()
@@ -171,6 +170,11 @@ gl_FragDepth = clamp(z, uintBitsToFloat(tint_immediates[0u]), uintBitsToFloat(ti
             image = subprocess.check_output(['node', '-e', source+f'\nprocess.stdout.write(noiseRGBA({seed}))'])
             self.assertEqual(hashlib.sha256(image).hexdigest(), digest)
 
+    @unittest.skipUnless(shutil.which('node'), 'requires Node.js')
+    def test_ship_geometry(self):
+        subprocess.run(['node', 'tests/check-ship-geometry.cjs'], cwd=render.ROOT, check=True)
+
+    @unittest.skipUnless(shutil.which('cmake'), 'requires CMake and C++20')
     def test_ship_playback(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(glsl, 'compiler', return_value=None):
             page = export(render.ROOT / 'films/last-jump', Path(folder), None, render.dimensions).read_text()

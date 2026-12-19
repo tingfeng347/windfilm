@@ -59,9 +59,12 @@ fn boxPoint(local: vec3f, base: u32) -> vec3f {
     let p=vec3f(vec3u(i,i>>1u,i>>2u)&vec3u(1u))-.5;
     return vec4f(lightSpace(boxPoint(p,j*4u),shot),1.);
 }
+@group(0) @binding(28) var<storage, read> panelOffsets: array<vec4f>;
+
 @vertex fn boxModel(@builtin(vertex_index) i:u32,@builtin(instance_index) j:u32) -> Out {
     let v=vertices[i];
-    let base=4u*j;
+    let offsets=panelOffsets[j/4u];
+    let base=4u*(j+u32(offsets[j%4u]));
     let p=boxPoint(v.p.xyz,base);
     let n=normalize(placements[base+1u].xyz*v.n.x+placements[base+2u].xyz*v.n.y+placements[base+3u].xyz*v.n.z);
     return projectShip(p,n,vec2f(placements[base].w,placements[base+1u].w*v.n.w));

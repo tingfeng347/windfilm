@@ -173,7 +173,7 @@ async function renderer(scene, store, retry) {
 }
 
 async function playback(scene, store, backend) {
-  const buffers = new Map(), layers = new Map(), depthCache = new Map();
+  const buffers = new Map(), layers = new Map(), depthCache = new WeakMap();
   async function execute(layer, commands, assets, update, camera) {
     const {profile,textures} = layer;
     const target = ([id,mip,slice]) => id ? [textures.get(id),mip,slice] : null;
@@ -201,7 +201,7 @@ async function playback(scene, store, backend) {
       used.add(key);
       return resource;
     }
-    let depthKey, depthCommand, skip = false;
+    let revisions, depthKey, depthCommand, skip = false;
     let focusTarget, sharp;
     for (const command of commands) {
       if (skip) {
@@ -216,7 +216,7 @@ async function playback(scene, store, backend) {
         const [id,offset,size,block] = args;
         backend.upload(textures.get(id),new Uint8Array(assets.get(block),offset,size));
       } else if (op === 'pass') {
-        const [color,depth,keep,clear,focusSource] = args;
+        const [color,depth,keep,clear,focusSource,revision] = args;
         if (camera?.first && focusSource) {
           focusTarget = color[0];
           sharp = focusSource;
@@ -225,27 +225,31 @@ async function playback(scene, store, backend) {
         }
         depthCommand = null;
         if (depth[0]) {
+          // Profiles may share a texture, or use the same ID for distinct textures.
+          const texture = textures.get(depth[0]);
+          if (!depthCache.has(texture)) depthCache.set(texture,new Map());
+          revisions = depthCache.get(texture);
           depthKey = depth.join(':');
-          if (!color[0] && !keep && !update) {
-            if (depthCache.get(depthKey) === command) {
+          if (!color[0] && !keep && (revision || !update)) {
+            depthCommand = revision || command;
+            if (revisions.get(depthKey) === depthCommand) {
               skip = true;
               continue;
             }
-            depthCommand = command;
           }
-          depthCache.delete(depthKey);
+          revisions.delete(depthKey);
         }
         backend.pass(target(color),target(depth),keep,clear,color[0] === output);
       } else if (op === 'draw') {
         const indices = command[9];
         const bindings = command.slice(10).map(([slot,id,view]) => {
-          if (!id || profile.buffers[id][0] === 'CAMERA') depthCommand = null;
+          if (Array.isArray(depthCommand) && (!id || profile.buffers[id][0] === 'CAMERA')) depthCommand = null;
           return [slot,id ? buffer(id) : null,target(view[0] === focusTarget ? sharp : view)];
         });
         backend.draw(command,indices ? buffer(indices) : null,bindings);
       } else if (op === 'end') {
         backend.end();
-        if (depthCommand) depthCache.set(depthKey,depthCommand);
+        if (depthCommand) revisions.set(depthKey,depthCommand);
       }
       else if (op !== 'present') throw Error(`未知绘制指令：${op}`);
     }

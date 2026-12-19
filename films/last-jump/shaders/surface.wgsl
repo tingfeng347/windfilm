@@ -38,11 +38,33 @@ fn model(@builtin(vertex_index) id: u32, @builtin(instance_index) instance: u32)
         };
         p = b.xyz + p*b.w;
     }
+    return projectShip(p,a.n.xyz,vec2f(a.p.w,a.n.w));
+}
+
+fn projectShip(p: vec3f, normal: vec3f, materialInfo: vec2f) -> Out {
     let delta = p - shot.eye.xyz;
     let z = dot(delta, shot.ahead.xyz);
     var pos = vec2f(dot(delta, shot.right.xyz), dot(delta, shot.up.xyz))/(shot.eye.w*vec2f(1.0, shot.right.w));
     pos -= shot.info.zw*vec2f(2.0, -2.0)*z/shot.info.xy;
-    return Out(vec4f(pos, z - 0.3, z), p, a.n.xyz, vec2f(a.p.w, a.n.w));
+    return Out(vec4f(pos, z - 0.3, z), p, normal, materialInfo);
+}
+
+// Each box uses four vec4 columns from windfilm::Instance.
+
+fn boxPoint(local: vec3f, base: u32) -> vec3f {
+    return placements[base].xyz + placements[base+1u].xyz*local.x +
+        placements[base+2u].xyz*local.y + placements[base+3u].xyz*local.z;
+}
+@vertex fn boxShadow(@builtin(vertex_index) i:u32,@builtin(instance_index) j:u32) -> @builtin(position) vec4f {
+    let p=vec3f(vec3u(i,i>>1u,i>>2u)&vec3u(1u))-.5;
+    return vec4f(lightSpace(boxPoint(p,j*4u),shot),1.);
+}
+@vertex fn boxModel(@builtin(vertex_index) i:u32,@builtin(instance_index) j:u32) -> Out {
+    let v=vertices[i];
+    let base=4u*j;
+    let p=boxPoint(v.p.xyz,base);
+    let n=normalize(placements[base+1u].xyz*v.n.x+placements[base+2u].xyz*v.n.y+placements[base+3u].xyz*v.n.z);
+    return projectShip(p,n,vec2f(placements[base].w,placements[base+1u].w*v.n.w));
 }
 
 fn occlusion(p: vec3f, N: vec3f, s: Shot, map: texture_depth_2d) -> f32 {

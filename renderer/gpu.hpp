@@ -60,6 +60,9 @@ struct Range {
 struct Target {
     View view;
     Format format = Format::Undefined;
+    // Nonzero only for a depth-only pass whose result is independent of
+    // user camera/input. Change this key whenever any shadow caster or light changes.
+    uint32_t depthRevision = 0;
     Target() = default;
     Target(const Texture& texture, uint32_t mip = 0, uint32_t layer = 0);
 };

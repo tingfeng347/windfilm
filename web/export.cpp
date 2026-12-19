@@ -79,7 +79,10 @@ Buffer GPU::indices(std::span<const uint32_t> data) {
 Pass::Pass(GPU& owner, Target color, Target depth, bool keep, float clear)
     : gpu(owner), format(color.format), hasDepth(depth.view.id != 0) {
     std::cout << "[\"pass\"," << color.view << ',' << depth.view << ',' << int(keep)
-              << ',' << (color.view.id ? clear : 1.f) << "]\n";
+              << ',' << (color.view.id ? clear : 1.f);
+    if (!color.view.id && !keep && depth.depthRevision)
+        std::cout << ",null," << depth.depthRevision;
+    std::cout << "]\n";
 }
 
 Pass::~Pass() { std::cout << "[\"end\"]\n"; }

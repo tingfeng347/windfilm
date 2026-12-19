@@ -66,10 +66,17 @@ async function unpack(id) {
   const stride = Number(element.dataset.stride);
   if (!stride) return buffer;
   const lanes = new Uint8Array(buffer);
-  const bytes = new Uint8Array(lanes.length);
-  const count = lanes.length / stride;
-  for (let record = 0, out = 0; record < count; record++) {
-    for (let lane = 0; lane < stride; lane++) bytes[out++] = lanes[lane * count + record];
+  // Optional dictionary followed by four little-endian byte planes of
+  // record indices. Expand in the exact order of the original storage buffer.
+  const records = Number(element.dataset.records) || 0;
+  const offset = lanes.length - records*4;
+  const count = offset / stride;
+  const bytes = new Uint8Array(records ? records*stride : lanes.length);
+  for (let i=0, out=0; i<(records || count); i++) {
+    const p = offset+i;
+    const record = records ? lanes[p] | (lanes[p+records] << 8) |
+      (lanes[p+2*records] << 16) | (lanes[p+3*records] << 24) : i;
+    for (let lane=0; lane<stride; lane++) bytes[out++] = lanes[lane*count+record];
   }
   return bytes.buffer;
 }

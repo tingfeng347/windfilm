@@ -93,16 +93,23 @@ fn portal(rd: vec3f, t: f32, sky: texture_2d<f32>, n: texture_2d<f32>) -> vec3f 
     let radius = 0.003 + 0.212*w + 0.031*smoothstep(8.0, 13.0, t) + 0.044*pow(max(0.0, t - 12.1), 2.82);
     let unitP = p/r;
     let b = r/radius;
-    let warped = p*(1.0 - 1.0/(b*b)) - 0.011*rush;
-    let outer = cosmos(sky, vec3f(warped, -1.0))*vec3f(0.86, 0.94, 1.1);
-    let a = atan2(p.y, p.x);
-    let refraction = unitP*(asin(min(1.0, b)) + 0.026*log(0.01 + abs(b - 1.0)));
-    var other = cosmos(sky, vec3f(rot(refraction, t*0.014) + 1.11, -0.52))*1.15;
-    other += island(rot(refraction, 0.15) - vec2f(0.12, 0.075), n, t);
-    other *= vec3f(0.74, 0.97, 1.26);
-    var color = mix(other, outer, smoothstep(0.991, 1.003, b));
+    let blend = smoothstep(0.991, 1.003, b);
+    var outer = vec3f(0.0);
+    var other = vec3f(0.0);
+    if (blend > 0.0) {
+        let warped = p*(1.0 - 1.0/(b*b)) - 0.011*rush;
+        outer = cosmos(sky, vec3f(warped, -1.0))*vec3f(0.86, 0.94, 1.1);
+    }
+    if (blend < 1.0) {
+        let refraction = unitP*(asin(min(1.0, b)) + 0.026*log(0.01 + abs(b - 1.0)));
+        other = cosmos(sky, vec3f(rot(refraction, t*0.014) + 1.11, -0.52))*1.15;
+        other += island(rot(refraction, 0.15) - vec2f(0.12, 0.075), n, t);
+        other *= vec3f(0.74, 0.97, 1.26);
+    }
+    var color = mix(other, outer, blend);
     // The lensed source is strongest on the sunward limb.
     let u = b - 1.0;
+    let a = atan2(p.y, p.x);
     let striae = clouds(n, vec2f(16.0*a, 31.0*u - 0.3*t), 6);
     let side = 0.55 + 0.41*cos(a - 0.55) + 0.26*cos(3.0*a + 1.4);
     let bright = pow(max(0.06, side + 0.52*striae), 2.0);
@@ -160,10 +167,12 @@ fn throat(uv: vec2f, t: f32, sky: texture_2d<f32>, n: texture_2d<f32>) -> vec3f 
         let radius = length(q);
         let ang2 = atan2(q.y, q.x);
         var k = radius*depth*(1.0 + 0.155*sin(3.0*ang2 + ang + h*0.61) + 0.19*sin(ang2 + idx*3.0)) - 0.56;
-        let weight = smoothstep(0.1, 0.67, depth)*(1.0 - smoothstep(5.8, 7.65, depth));
         let axis = q/max(radius, 0.0001);
         let wav = val(n, axis*4.0 + ang + vec2f(k*2.0, h*0.24)) - 0.5;
         k += 0.023*wav;
+        let weight = smoothstep(0.1, 0.67, depth)*(1.0 - smoothstep(5.8, 7.65, depth));
+        // The widest lobe, exp(-(10*k)^2), underflows for k > 1.08.
+        if (weight == 0.0 || k > 1.08) { continue; }
         let ribbons = mix(ice, ember, 0.5 + 0.5*cos(ang2 + ang));
         let bright = sq(0.52 + 0.44*sin(ang2*2.0 + ang + h*0.37) + 0.46*wav);
         let refVal = cosmos(sky, vec3f(axis*(1.0 + 0.6*sin(22.0*k)), 2.3*sin(k*8.0 + ang)));
@@ -185,7 +194,10 @@ fn drawSky(@builtin(position) f: vec4f) -> @location(0) vec4f {
     let uv = screenPlane((f.xy + shot.info.zw)/shot.info.xy, shot);
     let rd = ray(uv, shot);
     let t = shot.time.x;
-    var bg = cosmos(tex1, rd);
+    var bg = vec3f(0.0);
+    if (t < 5.0 || (windfilmPanorama && t < 23.0)) {
+        bg = cosmos(tex1, rd);
+    }
     if (t < 5.0) {
         let sat = normalize(vec3f(-1.31, 0.003, -1.0));
         let sun = normalize(vec3f(0.71, 0.30, -0.64));

@@ -104,7 +104,7 @@ public:
               std::string preamble = {});
     void loadSource(const std::string& filmSource);
     Texture texture(uint32_t width, uint32_t height, Format format = hdr,
-                    bool mips = false, uint32_t layers = 1);
+                    bool mips = false, uint32_t layers = 1, uint32_t maxLevels = 0);
     Texture noise(uint32_t seed);
     void upload(const Texture& texture, const void* data, size_t bytes);
     void mipmaps(const Texture& texture, const Texture& bloomSource = {});

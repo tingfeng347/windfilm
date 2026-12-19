@@ -29,7 +29,7 @@ void tri(V a,V b,V c,V na,V nb,V nc,int mat,float tone=1) {
 
 namespace windfilm {
 FilmInfo describe() {
-    return {"最后一次跃迁",4096,2160,8,false,720,24,714,nullptr,{78,240,360,552,648},false,2};
+    return {"最后一次跃迁",4096,2160,8,false,720,24,714,nullptr,{78,240,360,552,648},false,2,7};
 }
 
 void render(Renderer& r) {
@@ -49,9 +49,8 @@ void render(Renderer& r) {
     mesh.shrink_to_fit();
 
     auto noise = gpu.noise(83);
-    auto sphere = gpu.texture(8192,4096,hdr,true);
+    auto sphere = gpu.texture(8192,4096,hdr);
     gpu.pass(sphere).screen("atlas",{gpu.repeat,image(0,noise)});
-    gpu.mipmaps(sphere);
 
     auto drawDepth=[&](Target target, const Binding& camera) {
         auto pass=gpu.pass({},target);
@@ -116,9 +115,9 @@ void render(Renderer& r) {
                 auto pass=gpu.pass(r.color,r.depth,false,1);
                 if (r.interactive) {
                     auto flight=gpu.uniform(std::array<Q,2>{Q{0,0,0,9.6f},Q{}},27);
-                    pass.screen("horizon",{shot,gpu.repeat,gpu.mipRepeat,image(0,noise),image(1,sphere),flight});
+                    pass.screen("horizon",{shot,gpu.repeat,image(0,noise),image(1,sphere),flight});
                 } else {
-                    pass.screen("drawSky",{shot,gpu.repeat,gpu.mipRepeat,image(0,noise),image(1,sphere)});
+                    pass.screen("drawSky",{shot,gpu.repeat,image(0,noise),image(1,sphere)});
                 }
                 auto draw=[&](Range range) {
                     pass.draw({"model","material",Depth::Less},

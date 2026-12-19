@@ -10,7 +10,7 @@ struct Flight { position: vec4f, angles: vec4f }
     let t = flight.position.w;
     if t >= 15. && t < 23. { return vec4f(throat(plane,t,tex1,tex0),1); }
     let offset = flight.position.xyz;
-    var bg = cosmos(tex1,d,0.);
+    var bg = cosmos(tex1,d);
     if t >= 23. {
         bg += star(d,vec3f(-.298,.116,-1),.022,vec3f(1,.52,.145),1.25);
         bg += star(d,vec3f(-.166,.167,-1),.0102,vec3f(.56,.77,1),.95);

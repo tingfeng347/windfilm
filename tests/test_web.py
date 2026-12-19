@@ -162,6 +162,8 @@ gl_FragDepth = clamp(z, uintBitsToFloat(tint_immediates[0u]), uintBitsToFloat(ti
             page = export(render.ROOT / 'films/last-jump', Path(folder), None, render.dimensions).read_text()
         scene = json.loads(unpack(page, 'scene'))
         self.assertEqual((scene['frameCount'], scene['fps'], scene['subframes']), (714, 24, 2))
+        shared = {c[1]: c for c in scene['motion']['setup'] if c[0] == 'texture'}
+        self.assertEqual(next(c[5] for c in shared.values() if c[2:4] == [8192, 4096]), 1)
         for layer, width in [(scene, 4096), (scene['motion'], 2560), (scene['economy'], 1600)]:
             self.assertEqual(layer['width'], width)
             def track_frames(track):
@@ -170,6 +172,12 @@ gl_FragDepth = clamp(z, uintBitsToFloat(tint_immediates[0u]), uintBitsToFloat(ti
             extra, = layer['subtracks']
             whole, halves = track_frames(layer), track_frames(extra)
             self.assertEqual((len(whole), len(halves)), (715, 714))
+            self.assertEqual(sum(c[:3] == ['draw', 'screen', 'downsample'] for c in whole[0]), 7)
+            composite = next(c for c in whole[0] if c[:3] == ['draw', 'screen', 'composite'])
+            history = next(view[0] for slot, _, view in composite[10:] if slot == 10)
+            textures = {i: shared[i] for i in layer.get('sharedTextures', [])}
+            textures.update({c[1]: c for c in layer['setup'] if c[0] == 'texture'})
+            self.assertEqual(textures[history][2:4], [4096, 2160] if layer is scene else [1, 1])
             def camera_block(frame):
                 draw = next(c for c in frame if c[:2] == ['draw', 'boxModel'])
                 return layer['buffers'][str(draw[10][1])][-1]
@@ -186,7 +194,8 @@ gl_FragDepth = clamp(z, uintBitsToFloat(tint_immediates[0u]), uintBitsToFloat(ti
             self.assertEqual(boxes[6], 36)
             self.assertGreater(boxes[7], 10000)
             self.assertNotEqual(boxes[9], 0)
-        self.assertEqual(scene['sharedTextures'], scene['economy']['sharedTextures'])
+        self.assertEqual(set(scene['economy']['sharedTextures']) - set(scene['sharedTextures']), {history})
+        self.assertTrue(set(scene['sharedTextures']).issubset(scene['economy']['sharedTextures']))
         self.assertTrue(scene['sharedTextures'])
 
     def test_rejects_missing_frame_end(self):

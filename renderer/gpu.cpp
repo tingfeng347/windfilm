@@ -145,10 +145,11 @@ void GPU::loadSource(const std::string& filmSource) {
     module = device.CreateShaderModule(&desc);
 }
 
-Texture GPU::texture(uint32_t width, uint32_t height, Format format, bool mips, uint32_t layers) {
+Texture GPU::texture(uint32_t width, uint32_t height, Format format, bool mips, uint32_t layers, uint32_t maxLevels) {
     wgpu::TextureDescriptor d{};
     d.size = {width, height, layers};
     d.mipLevelCount = mips ? std::bit_width(std::max(width, height)) : 1;
+    if (maxLevels) d.mipLevelCount = std::min(d.mipLevelCount,maxLevels);
     d.format = format;
     d.usage = wgpu::TextureUsage::TextureBinding | wgpu::TextureUsage::RenderAttachment;
     if (format != depthFormat) d.usage |= wgpu::TextureUsage::CopySrc | wgpu::TextureUsage::CopyDst;

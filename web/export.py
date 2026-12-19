@@ -244,6 +244,8 @@ def package(scene, binary, info, width, dimensions, navigation='', *, demo=False
     def capture(size, prefix=''):
         cmd = args + ['--width', str(size[0]), '--height', str(size[1])]
         cmd.extend(['--samples', '1'])
+        if prefix:
+            cmd.append('--playback')
         with TemporaryDirectory(dir=binary.parent.parent) as folder:
             relative = Path(folder).relative_to(ROOT)
             lines = sp.check_output(cmd, cwd=ROOT, env=dict(os.environ, WINDFILM_CAPTURE=str(relative)))

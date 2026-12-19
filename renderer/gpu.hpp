@@ -40,7 +40,7 @@ using Bindings = std::initializer_list<Binding>;
 constexpr auto hdr = Format::RGBA16Float;
 constexpr auto depthFormat = Format::Depth32Float;
 
-enum class Depth { Off, Less, Greater, Write };
+enum class Depth { Off, Less, Greater, Write, LessReadOnly };
 struct Pipeline {
     std::string vertex;
     std::string fragment;

@@ -45,8 +45,8 @@ async function webGPU(scene, device) {
       primitive:{topology:strip ? 'triangle-strip' : 'triangle-list'},
       fragment:fragment ? {module, entryPoint:fragment, targets:[{format,
         blend:additive ? {color:blend, alpha:blend} : undefined}]} : undefined,
-      depthStencil:hasDepth ? {format:'depth32float', depthWriteEnabled:depth !== 0,
-        depthCompare:['always','less','greater','always'][depth]} : undefined
+      depthStencil:hasDepth ? {format:'depth32float', depthWriteEnabled:depth !== 0 && depth !== 4,
+        depthCompare:['always','less','greater','always','less'][depth]} : undefined
     }));
     return pipelines.get(key);
   }

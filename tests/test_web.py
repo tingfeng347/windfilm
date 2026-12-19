@@ -185,6 +185,13 @@ gl_FragDepth = clamp(z, uintBitsToFloat(tint_immediates[0u]), uintBitsToFloat(ti
         self.assertEqual(next(c[5] for c in shared.values() if c[2:4] == [8192, 4096]), 1)
         for layer, width in [(scene, 4096), (scene['motion'], 2560), (scene['economy'], 1600)]:
             self.assertEqual(layer['width'], width)
+            self.assertEqual(layer['prefix'], scene['prefix'])
+            self.assertEqual(layer['batches'], scene['batches'])
+            self.assertEqual(layer['subtracks'], scene['subtracks'])
+            # Per-profile constants are restored before orbit controls or still jitter.
+            camera = dict(layer['cameraWords'])
+            for index, value in [(7, layer['height']/width), (28, width), (29, layer['height'])]:
+                self.assertEqual(camera[index], struct.unpack('<I', struct.pack('<f', value))[0])
             def track_frames(track):
                 return [frame for i in range(len(track['batches']))
                         for frame in json.loads(unpack(page, f"{track['prefix']}frames-{i}"))]

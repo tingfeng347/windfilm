@@ -202,15 +202,20 @@ async function playback(scene, store, backend, geometry) {
         entry = {dynamic,resource:backend.buffer(type,size)};
         buffers.set(key,entry);
       }
-      const editable = (camera && kind === 'CAMERA') || (stream && update);
+      const constants = dynamic && kind === 'CAMERA' && profile.cameraWords;
+      const editable = constants || (camera && kind === 'CAMERA') || (stream && update);
       if (fresh || stream || editable) {
         let bytes = new Uint8Array(assets.get(block),offset,size);
         if (editable) {
           bytes = bytes.slice();
+          if (constants) {
+            const words = new Uint32Array(bytes.buffer);
+            for (const [i,value] of constants) words[i] = value;
+          }
           const values = new Float32Array(bytes.buffer);
           update?.(slot,values);
           if (kind === 'CAMERA') {
-            camera.apply(values,profile.lenses[id]);
+            camera?.apply(values,profile.lenses[id]);
             shot = values;
           }
         }

@@ -93,16 +93,23 @@ function recordingStore(scene) {
     }
     return batches.get(key);
   }
+  const steps = scene.subframes || 1;
+  const tracks = [scene,scene.motion,scene.economy].filter(Boolean)
+    .flatMap(profile => [profile,...(profile.subtracks || [])]);
   let active = -1;
   async function frame(profile,index,playing) {
+    const phase = index % steps;
+    const track = phase ? profile.subtracks[phase-1] : profile;
+    index = Math.floor(index / steps);
     const current = Math.floor(index/profile.batchSize);
-    const [frames, assets] = await request(profile,current);
+    const [frames, assets] = await request(track,current);
     if (active !== current) {
       active = current;
       const next = (current+1) % scene.batches.length;
       const keep = new Set(), keys = new Set();
-      for (const layer of [scene,scene.motion,scene.economy].filter(Boolean)) {
+      for (const layer of tracks) {
         for (const batch of [current,next]) {
+          if (!layer.batches[batch]) continue;
           keys.add(layer.prefix+batch);
           for (const block of layer.batches[batch]) keep.add(block);
         }
@@ -111,8 +118,8 @@ function recordingStore(scene) {
       for (const id of batches.keys()) if (!keys.has(id)) batches.delete(id);
     }
     if (playing && index % scene.batchSize >= scene.batchSize/3) {
-      const next = current+1 < scene.batches.length ? current+1 : 0;
-      if (!batches.has(profile.prefix+next)) request(profile,next).catch(fail);
+      const next = (current+1) % track.batches.length;
+      if (!batches.has(track.prefix+next)) request(track,next).catch(fail);
     }
     return {commands:frames[index % scene.batchSize], assets};
   }

@@ -164,9 +164,18 @@ gl_FragDepth = clamp(z, uintBitsToFloat(tint_immediates[0u]), uintBitsToFloat(ti
         self.assertEqual((scene['frameCount'], scene['fps'], scene['subframes']), (714, 24, 2))
         for layer, width in [(scene, 4096), (scene['motion'], 2560), (scene['economy'], 1600)]:
             self.assertEqual(layer['width'], width)
-            frames = [frame for i in range(len(layer['batches']))
-                      for frame in json.loads(unpack(page, f"{layer['prefix']}frames-{i}"))]
-            self.assertEqual(len(frames), 714*2+1)
+            def track_frames(track):
+                return [frame for i in range(len(track['batches']))
+                        for frame in json.loads(unpack(page, f"{track['prefix']}frames-{i}"))]
+            extra, = layer['subtracks']
+            whole, halves = track_frames(layer), track_frames(extra)
+            self.assertEqual((len(whole), len(halves)), (715, 714))
+            def camera_block(frame):
+                draw = next(c for c in frame if c[:2] == ['draw', 'boxModel'])
+                return layer['buffers'][str(draw[10][1])][-1]
+            self.assertNotIn(camera_block(halves[0]), layer['batches'][0])
+            self.assertNotIn(camera_block(whole[0]), extra['batches'][0])
+            frames = [f for pair in zip(whole, halves) for f in pair] + [whole[-1]]
             def revision(frame):
                 return next(c[6] for c in frames[frame] if c[0] == 'pass' and len(c) == 7)
             self.assertEqual(revision(0), revision(719))

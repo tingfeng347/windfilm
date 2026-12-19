@@ -228,6 +228,9 @@ async function playback(scene, store, backend) {
       if (op === 'texture') {
         const [id,width,height,layers,mipLevelCount,type] = args;
         textures.set(id,id === profile.screen ? null : backend.texture(width,height,layers,mipLevelCount,type));
+      } else if (op === 'noise') {
+        const [id,seed] = args;
+        backend.upload(textures.get(id),noiseRGBA(seed));
       } else if (op === 'upload') {
         const [id,offset,size,block] = args;
         backend.upload(textures.get(id),new Uint8Array(assets.get(block),offset,size));

@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
+#include <random>
 #include <stdexcept>
 #include <string_view>
 
@@ -154,6 +155,15 @@ Texture GPU::texture(uint32_t width, uint32_t height, Format format, bool mips, 
     d.usage = wgpu::TextureUsage::TextureBinding | wgpu::TextureUsage::RenderAttachment;
     if (format != depthFormat) d.usage |= wgpu::TextureUsage::CopySrc | wgpu::TextureUsage::CopyDst;
     return device.CreateTexture(&d);
+}
+
+Texture GPU::noise(uint32_t seed) {
+    auto result = texture(512, 512, Format::RGBA8Unorm);
+    std::mt19937 generator(seed);
+    std::vector<uint32_t> values(512*512);
+    for (auto& value : values) value = generator();
+    upload(result, values.data(), values.size()*sizeof(uint32_t));
+    return result;
 }
 
 void GPU::upload(const Texture& t, const void* data, size_t bytes) {

@@ -190,6 +190,11 @@ gl_FragDepth = clamp(z, uintBitsToFloat(tint_immediates[0u]), uintBitsToFloat(ti
             self.assertNotEqual(revision(720), revision(721))
             self.assertEqual(revision(1104), revision(1427))
             self.assertTrue(any(c[:3] == ['draw', 'screen', 'horizon'] for c in frames[-1]))
+            for frame, background in [(whole[0], 'drawSky'), (whole[690], 'drawSky'), (whole[-1], 'horizon')]:
+                sky = next(i for i, c in enumerate(frame) if c[:3] == ['draw', 'screen', background])
+                self.assertEqual(frame[sky][3], 4)  # Read-only depth test, after opaque draws.
+                self.assertEqual(frame[sky-1][2], 'material')
+                self.assertEqual(frame[sky+1], ['end'])
             boxes = next(c for c in frames[0] if c[:2] == ['draw', 'boxModel'])
             self.assertEqual(boxes[6], 36)
             self.assertGreater(boxes[7], 10000)

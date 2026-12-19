@@ -1,4 +1,5 @@
 """Package WindFilm draw commands and resources into a standalone document."""
+from array import array
 import base64
 import gzip
 import hashlib
@@ -166,6 +167,22 @@ def blocks(data, source, batch_size=24, block_bytes=12*1024*1024, shared=None, p
             if len(shuffled) < len(encoded) * .95:
                 encoded = shuffled
                 layout = f' data-stride="{stride}"'
+            # Compress repeated records without using a different GPU index
+            # order (which can change derivatives at subpixel triangle edges).
+            if kind == 'STORAGE' and len(payload) <= block_bytes:
+                rows = [sample[i:i+stride] for i in range(0, len(sample), stride)]
+                if len(set(rows)) < .8*len(rows):
+                    table = {}
+                    indices = array('I')
+                    for i in range(0, len(payload), stride):
+                        indices.append(table.setdefault(payload[i:i+stride], len(table)))
+                    if sys.byteorder != 'little':
+                        indices.byteswap()
+                    dictionary = shuffle(b''.join(table), stride)
+                    compact = pack(dictionary + shuffle(indices.tobytes(), 4))
+                    if len(compact) < len(encoded) * .95:
+                        encoded = compact
+                        layout = f' data-stride="{stride}" data-records="{len(indices)}"'
         return f'<script id="{key}" type="text/plain"{layout}>{encoded}</script>'
 
     chunks = []

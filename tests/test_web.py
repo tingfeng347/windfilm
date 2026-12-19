@@ -158,6 +158,27 @@ gl_FragDepth = clamp(z, uintBitsToFloat(tint_immediates[0u]), uintBitsToFloat(ti
             self.assertEqual(raw, restored)
 
     @unittest.skipUnless(shutil.which('node'), 'requires Node.js')
+    def test_vertex_dictionary_preserves_bytes_and_order(self):
+        # Include non-float bit patterns and repeat records at different distances.
+        raw = b''.join(hashlib.sha256(str((i*i) % 1009).encode()).digest() for i in range(20003))
+        data = dict(buffers={1: ['STORAGE', 1, 0, len(raw), False]}, setup=[], frames=[[['present', 5]]])
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / 'assets.bin'
+            source.write_bytes(raw)
+            page = blocks(data, source)
+        stride, count, encoded = re.search(r'data-stride="(\d+)" data-records="(\d+)">([^<]+)', page).groups()
+        run = """
+const source = require('node:fs').readFileSync(0,'utf8');
+const document = {querySelector() {}, getElementById() {
+  return {textContent:source,dataset:{stride:process.argv[1],records:process.argv[2]}};
+}};
+"""
+        run += (render.ROOT / 'web/runtime.js').read_text()
+        run += "\nunpack('assets-0').then(bytes => process.stdout.write(new Uint8Array(bytes)));"
+        restored = subprocess.check_output(['node','-e',run,stride,count], input=encoded.encode())
+        self.assertEqual(raw, restored)
+
+    @unittest.skipUnless(shutil.which('node'), 'requires Node.js')
     def test_web_noise_matches_native_mt19937(self):
         source = (render.ROOT / 'web/noise.js').read_text()
         # SHA-256 of all 512*512 little-endian words from std::mt19937(seed).

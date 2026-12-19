@@ -186,27 +186,36 @@ async function playback(scene, store, backend) {
     const target = ([id,mip,slice]) => id ? [textures.get(id),mip,slice] : null;
     backend.begin();
     const output = commands.at(-1)?.[0] === 'present' ? commands.at(-1)[1] : null;
-    const used = new Set();
+    // Assign a distinct buffer to every live uniform in this submission.
+    // The next submission can safely overwrite it via ordered queue writes.
+    const live = new Map(), used = new Set();
+    let uniformIndex = 0;
     function buffer(id) {
+      if (live.has(id)) return live.get(id);
       const [kind,slot,offset,size,dynamic,block] = profile.buffers[id];
-      const key = [kind,slot,block,offset,size].join(':');
-      const fresh = !buffers.has(key);
       const type = kind === 'CAMERA' ? 'UNIFORM' : kind;
-      if (fresh) buffers.set(key,{dynamic, resource:backend.buffer(type,size)});
-      const {resource} = buffers.get(key);
-      const editable = (camera && kind === 'CAMERA') || (dynamic && update && type === 'UNIFORM');
-      if (!used.has(key) && (fresh || editable)) {
+      const stream = dynamic && type === 'UNIFORM';
+      const key = stream ? 'uniform:'+(uniformIndex++)+':'+size : [kind,slot,block,offset,size].join(':');
+      let entry = buffers.get(key);
+      const fresh = !entry;
+      if (fresh) {
+        entry = {dynamic,resource:backend.buffer(type,size)};
+        buffers.set(key,entry);
+      }
+      const editable = (camera && kind === 'CAMERA') || (stream && update);
+      if (fresh || stream || editable) {
         let bytes = new Uint8Array(assets.get(block),offset,size);
         if (editable) {
           bytes = bytes.slice();
           const values = new Float32Array(bytes.buffer);
-          update?.(slot, values);
-          if (kind === 'CAMERA') camera.apply(values, profile.lenses[id]);
+          update?.(slot,values);
+          if (kind === 'CAMERA') camera.apply(values,profile.lenses[id]);
         }
-        resource.write(bytes);
+        entry.resource.write(bytes);
       }
       used.add(key);
-      return resource;
+      live.set(id,entry.resource);
+      return entry.resource;
     }
     let revisions, depthKey, depthCommand, skip = false;
     let focusTarget, sharp;

@@ -118,13 +118,19 @@ def blocks(data, source, batch_size=24, block_bytes=12*1024*1024, shared=None, p
                         used.add(data['buffers'][buffer][-1])
         return sorted(used)
 
-    def embed(key, payload, stride=0):
+    def embed(key, payload, kind=None):
         encoded = pack(payload)
         layout = ''
-        # Group corresponding bytes of uint32 indices or 48-byte mesh vertices.
-        # Other storage layouts may compress better without rearrangement.
-        if stride and len(payload) % stride == 0:
-            shuffled = pack(b''.join(payload[i::stride] for i in range(stride)))
+        # Choose a byte-plane layout from a bounded sample. Keep the original
+        # bytes unless the gain also holds for the complete buffer.
+        strides = {'INDEX': (4,), 'STORAGE': (32, 48, 64)}.get(kind, ())
+        candidates = [n for n in strides if len(payload) % n == 0]
+        if candidates:
+            def shuffle(data, stride):
+                return b''.join(data[i::stride] for i in range(stride))
+            sample = payload[:96*1024]
+            stride = min(candidates, key=lambda n: len(pack(shuffle(sample, n))))
+            shuffled = pack(shuffle(payload, stride))
             if len(shuffled) < len(encoded) * .95:
                 encoded = shuffled
                 layout = f' data-stride="{stride}"'
@@ -138,10 +144,8 @@ def blocks(data, source, batch_size=24, block_bytes=12*1024*1024, shared=None, p
             digest = hashlib.sha256(payload).digest()
             if digest not in shared:
                 shared[digest] = len(shared)
-                stride = 0
-                if len(entries) == 1 and len(payload) > 256*1024:
-                    stride = {'INDEX': 4, 'STORAGE': 48}.get(entries[0][0], 0)
-                chunks.append(embed(f'assets-{shared[digest]}', payload, stride))
+                kind = entries[0][0] if len(entries) == 1 and len(payload) > 256*1024 else None
+                chunks.append(embed(f'assets-{shared[digest]}', payload, kind))
             for transfer in entries:
                 transfer[2] -= begin
                 transfer.append(shared[digest])

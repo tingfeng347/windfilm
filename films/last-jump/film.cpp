@@ -1,5 +1,5 @@
 #include "film.hpp"
-#include "vec.hpp"
+#include "instances.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -11,6 +11,7 @@ using V = windfilm::Vec3;
 struct Vertex { windfilm::Vec4 p, n; };
 static_assert(sizeof(Vertex) == 32);
 std::vector<Vertex> mesh;
+std::vector<windfilm::Instance> boxes;
 
 void tri(V a,V b,V c,V na,V nb,V nc,int mat,float tone=1) {
     auto point=[=](V p,V n) {
@@ -35,6 +36,9 @@ void render(Renderer& r) {
     r.load({"common","planets","cosmos","surface","optics","flight"});
     auto& gpu = r.gpu;
     buildShip();
+    BoxBatch panels(gpu,boxes,1,2);
+    boxes.clear();
+    boxes.shrink_to_fit();
     auto shipCount = uint32_t(mesh.size());
     buildFleet();
     auto alienCount = uint32_t(mesh.size()) - shipCount;
@@ -48,6 +52,12 @@ void render(Renderer& r) {
     auto sphere = gpu.texture(8192,4096,hdr,true);
     gpu.pass(sphere).screen("atlas",{gpu.repeat,image(0,noise)});
     gpu.mipmaps(sphere);
+
+    auto drawDepth=[&](Target target, const Binding& camera) {
+        auto pass=gpu.pass({},target);
+        pass.draw({"shadow","",Depth::Less},{camera,vertices},{shipCount});
+        pass.draw({"boxShadow","",Depth::Less},{camera,panels.transforms},panels.depth);
+    };
 
     // Static depth maps measure how much of the sky is visible to the hull.
     auto ambient = gpu.texture(1536,1536,depthFormat,false,12);
@@ -64,8 +74,7 @@ void render(Renderer& r) {
         axes[index*3]=setup.light=pack(light,0);
         axes[index*3+1]=setup.lx=pack(lx,0);
         axes[index*3+2]=setup.ly=pack(ly,0);
-        gpu.pass({},Target(ambient,0,index)).draw({"shadow","",Depth::Less},
-                                                 {gpu.uniform(setup),vertices},{shipCount});
+        drawDepth(Target(ambient,0,index),gpu.uniform(setup));
         ++index;
     }
     auto environment = gpu.uniform(axes,3);
@@ -73,6 +82,7 @@ void render(Renderer& r) {
 
     auto shadow = gpu.texture(4096,4096,depthFormat);
     Q previousLight{};
+    Target sunDepth(shadow);
     r.frames([&](int frame) {
         for (int j=0; j<r.job.samples; ++j) {
             auto sample=r.sample(j,r.job.samples);
@@ -94,10 +104,14 @@ void render(Renderer& r) {
                 s.ahead.w=frame<78 ? 16.f : length(eye-V{0,7,0});
             }
             auto shot=gpu.camera(s);
-            if ((r.job.web && j==0) || inner(s.light-previousLight,s.light-previousLight)>0) {
-                gpu.pass({},shadow).draw({"shadow","",Depth::Less},{shot,vertices},{shipCount});
+            // The camera moves independently of the ship and its directional light.
+            // Record a pass for every seekable frame, with a stable key for playback.
+            bool relight=inner(s.light-previousLight,s.light-previousLight)>0;
+            if (relight) {
+                ++sunDepth.depthRevision;
                 previousLight=s.light;
             }
+            if (relight || (r.job.web && j==0)) drawDepth(sunDepth,shot);
             {
                 auto pass=gpu.pass(r.color,r.depth,false,1);
                 if (r.interactive) {
@@ -112,6 +126,9 @@ void render(Renderer& r) {
                                image(0,noise),depthMap(2,shadow),sampled(25,ambient)},range);
                 };
                 draw({shipCount});
+                pass.draw({"boxModel","material",Depth::Less},
+                          {shot,panels.vertices,panels.transforms,environment,gpu.repeat,gpu.compare,
+                           image(0,noise),depthMap(2,shadow),sampled(25,ambient)},panels.surface);
                 if (frame>=648) draw({alienCount,shipCount,uint32_t(fleets.size())});
             }
             r.accumulate(shot,{});

@@ -82,13 +82,23 @@ def chapters(info, options):
     return visible, shots, explore
 
 
-def blocks(data, source, batch_size=24, block_bytes=12*1024*1024, shared=None, prefix=''):
+def blocks(data, source, batch_size=24, block_bytes=12*1024*1024, shared=None, prefix='', steps=1):
     frames = data.pop('frames')
     transfers = list(data['buffers'].values())
     for commands in [data['setup'], *frames]:
         transfers.extend(command for command in commands if command[0] == 'upload')
     if shared is None:
         shared = {}
+    # Split the payload, not just the commands. Shared geometry stays in one
+    # place. Buffers referenced in several phases keep one copy, by first use.
+    phase = {}
+    if steps > 1:
+        for i, frame in enumerate(frames):
+            for cmd in frame:
+                if cmd[0] == 'draw':
+                    for token in [cmd[9], *(b[1] for b in cmd[10:])]:
+                        if token and data['buffers'][token][4]:
+                            phase.setdefault(data['buffers'][token][2], i % steps)
     ranges = []
     previous_end = 0
     for transfer in sorted(transfers, key=lambda item: item[2]):
@@ -139,23 +149,37 @@ def blocks(data, source, batch_size=24, block_bytes=12*1024*1024, shared=None, p
     chunks = []
     with source.open('rb') as assets:
         for begin, _, _, entries in ranges:
-            end = entries[-1][2] + entries[-1][3]
-            payload = assets.read(end-begin)
-            digest = hashlib.sha256(payload).digest()
-            if digest not in shared:
-                shared[digest] = len(shared)
-                kind = entries[0][0] if len(entries) == 1 and len(payload) > 256*1024 else None
-                chunks.append(embed(f'assets-{shared[digest]}', payload, kind))
+            groups = {}
             for transfer in entries:
-                transfer[2] -= begin
-                transfer.append(shared[digest])
+                groups.setdefault(phase.get(transfer[2], 0), []).append(transfer)
+            assets.seek(begin)
+            raw = assets.read(entries[-1][2] + entries[-1][3] - begin)
+            for group in groups.values():
+                payload = raw if len(groups) == 1 else b''.join(
+                    raw[offset-begin:offset-begin+size] for _, _, offset, size, *_ in group)
+                digest = hashlib.sha256(payload).digest()
+                if digest not in shared:
+                    shared[digest] = len(shared)
+                    kind = group[0][0] if len(group) == 1 and len(payload) > 256*1024 else None
+                    chunks.append(embed(f'assets-{shared[digest]}', payload, kind))
+                offset = 0
+                for transfer in group:
+                    transfer[2] = offset
+                    offset += transfer[3]
+                    transfer.append(shared[digest])
     data.update(batchSize=batch_size, batches=[], initial=dependencies(data['setup']),
                 screen=frames[0][-1][1], prefix=prefix)
-    for start in range(0, len(frames), batch_size):
-        batch = frames[start:start+batch_size]
-        commands = (command for frame in batch for command in frame)
-        data['batches'].append(dependencies(commands))
-        chunks.append(embed(f'{prefix}frames-{start//batch_size}', json.dumps(batch, separators=(',', ':')).encode()))
+    # One track per sample offset. Only track 0 includes the optional explore frame.
+    for phase_index in range(steps):
+        track = dict(batches=[], prefix=f'{prefix}sub{phase_index}-') if phase_index else data
+        if phase_index:
+            data.setdefault('subtracks', []).append(track)
+        for start in range(phase_index, len(frames), batch_size*steps):
+            batch = frames[start:start+batch_size*steps:steps]
+            commands = (command for frame in batch for command in frame)
+            name = f"{track['prefix']}frames-{len(track['batches'])}"
+            track['batches'].append(dependencies(commands))
+            chunks.append(embed(name, json.dumps(batch, separators=(',', ':')).encode()))
     return '\n'.join(chunks)
 
 
@@ -231,7 +255,7 @@ def package(scene, binary, info, width, dimensions, navigation='', *, demo=False
                         if command[0] == 'draw':
                             entries.update(name for name in command[1:3] if name)
             profile.update(width=size[0], height=size[1], shader=(Path(folder) / 'scene.wgsl').read_text('utf8'))
-            return profile, blocks(profile, Path(folder) / 'assets.bin', shared=shared, prefix=prefix)
+            return profile, blocks(profile, Path(folder) / 'assets.bin', shared=shared, prefix=prefix, steps=steps)
 
     data, chunks = capture((width,height))
     data.update(title=info['title'], fps=info['fps'], frameCount=visible, shots=shots, explore=explore)

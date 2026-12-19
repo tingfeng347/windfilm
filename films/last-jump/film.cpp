@@ -29,7 +29,7 @@ void tri(V a,V b,V c,V na,V nb,V nc,int mat,float tone=1) {
 
 namespace windfilm {
 FilmInfo describe() {
-    return {"最后一次跃迁",4096,2160,8,false,720,24,714,nullptr,{78,240,360,552,648}};
+    return {"最后一次跃迁",4096,2160,8,false,720,24,714,nullptr,{78,240,360,552,648},false,2};
 }
 
 void render(Renderer& r) {
@@ -86,7 +86,7 @@ void render(Renderer& r) {
     r.frames([&](int frame) {
         for (int j=0; j<r.job.samples; ++j) {
             auto sample=r.sample(j,r.job.samples);
-            float ft=frame+.24f+sample.dt*(frame<78?.34f:.46f);
+            float ft=frame+r.frameOffset+.24f+sample.dt*(frame<78?.34f:.46f);
             auto s=camera(ft/24,r.width,r.height,sample.x,sample.y);
             s.time.z=j;
             s.time.w=r.job.samples;

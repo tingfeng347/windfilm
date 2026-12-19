@@ -21,7 +21,7 @@ header,footer{justify-content:space-between}
 footer{align-items:flex-end}
 .brand{gap:11px;font-size:13px;letter-spacing:.21em;font-weight:650}
 .brand svg{width:28px}
-#quality{font:12px ui-monospace,monospace;letter-spacing:.05em;border:1px solid #ffffff75;border-radius:7px;
+#quality,#rate{font:12px ui-monospace,monospace;letter-spacing:.05em;border:1px solid #ffffff75;border-radius:7px;
   padding:4px 8px;min-height:28px;gap:6px}
 #quality svg{width:12px;height:12px}
 #quality:disabled{cursor:default}
@@ -108,6 +108,12 @@ h1{font-size:clamp(27px,2.7vw,56px);letter-spacing:.1em;font-weight:550;line-hei
   #touch{gap:3px}#touch button{width:clamp(31px,9.6vw,40px);min-height:38px}
   #action{font-size:13px;min-height:40px;padding:0 14px}
 }
+@media(max-width:620px){
+  .brand:has(#rate:not([hidden])){font-size:0;gap:5px}
+  header:has(#scenes) .brand:has(#rate:not([hidden]))>svg{display:none}
+  header:has(#scenes) .brand:has(#rate:not([hidden])) #quality{margin-left:0}
+  header:has(#rate:not([hidden])){gap:5px}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:370px){header:has(#scenes) .brand>svg{display:none}header:has(#scenes) #quality{margin-left:0}}
 </style>
@@ -117,6 +123,7 @@ h1{font-size:clamp(27px,2.7vw,56px);letter-spacing:.1em;font-weight:550;line-hei
   <div class="brand">
     <svg viewBox="0 0 32 23" fill="currentColor" aria-hidden="true"><path d="M0 20 15 2h6L6 20zm10 0L25 2h7L17 20z"/><path fill="var(--accent)" d="m21 20 9-11v11z"/></svg>
     WINDFILM <button id="quality"><span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 5h13l-3-3m4 9H2l3 3"/></svg></button>
+    <button id="rate" hidden></button>
   </div>
   <nav>
     /*NAVIGATION*/

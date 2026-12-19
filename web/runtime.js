@@ -101,7 +101,7 @@ function recordingStore(scene) {
       active = current;
       const next = (current+1) % scene.batches.length;
       const keep = new Set(), keys = new Set();
-      for (const layer of [scene,scene.motion].filter(Boolean)) {
+      for (const layer of [scene,scene.motion,scene.economy].filter(Boolean)) {
         for (const batch of [current,next]) {
           keys.add(layer.prefix+batch);
           for (const block of layer.batches[batch]) keep.add(block);
@@ -272,20 +272,31 @@ async function playback(scene, store, backend) {
     layers.set(profile,layer);
   }
   await prepare(scene.motion || scene);
-  return async (profile,commands,assets,update,camera) => {
+  return async (profile,commands,assets,update,camera,refine) => {
     if (!layers.has(profile)) await prepare(profile);
     if (canvas.width !== profile.width || canvas.height !== profile.height) {
       canvas.width = profile.width;
       canvas.height = profile.height;
     }
-    const quality = $('quality');
-    const label = profile.width >= 3840 ? '4K' : profile.width === 2560 ? '2K' : profile.width + ' PX';
-    if (quality.querySelector('span').textContent !== label) {
-      quality.querySelector('span').textContent = label;
-      const target = profile === scene ? scene.motion : scene;
-      quality.title = profile.width + ' × ' + profile.height + (target ? '，切换至 ' + target.width + ' × ' + target.height : '');
-      quality.setAttribute('aria-label', quality.title);
+    const layer = layers.get(profile);
+    if (!refine) return execute(layer,commands,assets,update,camera);
+
+    // Replay just the scene and accumulation passes, alternating the two HDR
+    // textures. Only the final sample runs bloom and presents the canvas.
+    const end = commands.findIndex(c => c[0] === 'draw' && c[2] === 'composite');
+    const write = commands[end-1][1][0];
+    const read = commands[end].slice(10).find(([slot]) => slot === 10)[2][0];
+    const prefix = commands.slice(0,end+2);
+    const swapped = new Map(layer.textures);
+    swapped.set(write,layer.textures.get(read));
+    swapped.set(read,layer.textures.get(write));
+    for (let i=0;i<3;i++) {
+      const sample = (slot,values) => {
+        update?.(slot,values);
+        refine(slot,values,i);
+      };
+      await execute(i===1 ? {profile,textures:swapped} : layer,
+                    i===2 ? commands : prefix,assets,sample,camera);
     }
-    await execute(layers.get(profile),commands,assets,update,camera);
   };
 }

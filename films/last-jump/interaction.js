@@ -52,8 +52,14 @@ function createInteraction({keys, status}) {
     if (slot === 0) values.set([engine,engine*24],32);
     if (slot === 27) values.set(flight);
   }
+  // Three subpixel positions with zero net displacement. Keep the clock fixed.
+  function stillSample(slot, values, sample) {
+    if (slot !== 0) return;
+    values.set([[-1/3,-1/6],[1/3,-1/6],[0,1/3]][sample],30);
+    values.set([sample,3],34);
+  }
   return {
-    reset, update, uniform, action:jump,
+    reset, update, uniform, stillSample, action:jump,
     touch:{a:'左',w:'进',x:'停',s:'退',d:'右'},
     help:'W / S 推进　A / D 转向　↑ ↓ 俯仰　X 停船'
   };

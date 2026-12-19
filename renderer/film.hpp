@@ -15,6 +15,8 @@ struct FilmInfo {
     // Optional internal frame boundaries for resumable encoding.
     std::vector<int> cuts;
     bool losslessAudio = false;
+    // Opt-in for films that evaluate motion continuously using Renderer::frameOffset.
+    int webSubframes = 1;
 };
 
 struct Job {
@@ -41,6 +43,7 @@ public:
     const FilmInfo& info;
     const Job& job;
     const int width, height;
+    float frameOffset = 0;
     Texture color, depth;
     Sample sample(int index, int count) const {
         auto point = cameraSample(index, count);

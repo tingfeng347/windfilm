@@ -93,6 +93,11 @@ async function inspect(browser, name, compare) {
   assert.ok(await page.locator('canvas').evaluate(element => element.width >= 3840));
   await page.click('#quality');
   await state();
+  if (await page.locator('#quality span').textContent() === '节能') {
+    assert.ok(await page.locator('canvas').evaluate(element => element.width >= 3840));
+    await page.click('#quality');
+    await state();
+  }
   assert.equal(await page.locator('canvas').evaluate(element => element.width),size.width);
   if (name === 'last-jump') {
     await checkFlight(page,() => page.tap('#action'));

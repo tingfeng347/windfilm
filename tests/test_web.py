@@ -156,6 +156,30 @@ gl_FragDepth = clamp(z, uintBitsToFloat(tint_immediates[0u]), uintBitsToFloat(ti
                 restored[lane::stride] = lanes[lane*70000:(lane+1)*70000]
             self.assertEqual(raw, restored)
 
+    @unittest.skipUnless(shutil.which('cmake'), 'requires CMake and C++20')
+    def test_ship_playback(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(glsl, 'compiler', return_value=None):
+            page = export(render.ROOT / 'films/last-jump', Path(folder), None, render.dimensions).read_text()
+        scene = json.loads(unpack(page, 'scene'))
+        self.assertEqual((scene['frameCount'], scene['fps'], scene['subframes']), (714, 24, 2))
+        for layer, width in [(scene, 4096), (scene['motion'], 2560), (scene['economy'], 1600)]:
+            self.assertEqual(layer['width'], width)
+            frames = [frame for i in range(len(layer['batches']))
+                      for frame in json.loads(unpack(page, f"{layer['prefix']}frames-{i}"))]
+            self.assertEqual(len(frames), 714*2+1)
+            def revision(frame):
+                return next(c[6] for c in frames[frame] if c[0] == 'pass' and len(c) == 7)
+            self.assertEqual(revision(0), revision(719))
+            self.assertNotEqual(revision(720), revision(721))
+            self.assertEqual(revision(1104), revision(1427))
+            self.assertTrue(any(c[:3] == ['draw', 'screen', 'horizon'] for c in frames[-1]))
+            boxes = next(c for c in frames[0] if c[:2] == ['draw', 'boxModel'])
+            self.assertEqual(boxes[6], 36)
+            self.assertGreater(boxes[7], 10000)
+            self.assertNotEqual(boxes[9], 0)
+        self.assertEqual(scene['sharedTextures'], scene['economy']['sharedTextures'])
+        self.assertTrue(scene['sharedTextures'])
+
     def test_rejects_missing_frame_end(self):
         with self.assertRaises(ValueError):
             recording(b'["frame",0]\n["pass"]', 1)

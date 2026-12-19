@@ -82,7 +82,25 @@ def chapters(info, options):
     return visible, shots, explore
 
 
-def blocks(data, source, batch_size=24, block_bytes=12*1024*1024, shared=None, prefix='', steps=1):
+def camera_constants(source, transfers):
+    """Factor constant camera words (e.g. viewport size) out of all time samples."""
+    cameras = [item for item in transfers if item[0] == 'CAMERA' and item[4]]
+    if len(cameras) < 2 or len({item[3] for item in cameras}) != 1 or cameras[0][3] % 4:
+        return {}
+    fields = None
+    with source.open('rb') as assets:
+        for _, _, offset, size, _ in cameras:
+            assets.seek(offset)
+            words = memoryview(assets.read(size)).cast('I')
+            if fields is None:
+                fields = {i: value for i, value in enumerate(words) if value}
+            else:
+                fields = {i: value for i, value in fields.items() if words[i] == value}
+    return fields
+
+
+def blocks(data, source, batch_size=24, block_bytes=12*1024*1024, shared=None, prefix='', steps=1,
+           tracks=None):
     frames = data.pop('frames')
     transfers = list(data['buffers'].values())
     for commands in [data['setup'], *frames]:
@@ -114,6 +132,10 @@ def blocks(data, source, batch_size=24, block_bytes=12*1024*1024, shared=None, p
         ranges[-1][3].append(transfer)
     if previous_end != source.stat().st_size:
         raise ValueError('网页缓冲数据不完整')
+
+    constants = camera_constants(source, transfers) if steps > 1 else {}
+    if constants:
+        data['cameraWords'] = list(constants.items())
 
     def dependencies(commands):
         used = set()
@@ -154,6 +176,13 @@ def blocks(data, source, batch_size=24, block_bytes=12*1024*1024, shared=None, p
                 groups.setdefault(phase.get(transfer[2], 0), []).append(transfer)
             assets.seek(begin)
             raw = assets.read(entries[-1][2] + entries[-1][3] - begin)
+            if constants and any(item[0] == 'CAMERA' and item[4] for item in entries):
+                raw = bytearray(raw)
+                for kind, _, offset, size, dynamic in entries:
+                    if kind == 'CAMERA' and dynamic:
+                        words = memoryview(raw)[offset-begin:offset-begin+size].cast('I')
+                        for i in constants:
+                            words[i] = 0
             for group in groups.values():
                 payload = raw if len(groups) == 1 else b''.join(
                     raw[offset-begin:offset-begin+size] for _, _, offset, size, *_ in group)
@@ -174,12 +203,22 @@ def blocks(data, source, batch_size=24, block_bytes=12*1024*1024, shared=None, p
         track = dict(batches=[], prefix=f'{prefix}sub{phase_index}-') if phase_index else data
         if phase_index:
             data.setdefault('subtracks', []).append(track)
+        packed = []
         for start in range(phase_index, len(frames), batch_size*steps):
             batch = frames[start:start+batch_size*steps:steps]
             commands = (command for frame in batch for command in frame)
-            name = f"{track['prefix']}frames-{len(track['batches'])}"
             track['batches'].append(dependencies(commands))
-            chunks.append(embed(name, json.dumps(batch, separators=(',', ':')).encode()))
+            packed.append(json.dumps(batch, separators=(',', ':')).encode())
+        # request() caches both commands and their exact dependencies per prefix.
+        if tracks is not None:
+            key = (tuple(hashlib.sha256(raw).digest() for raw in packed),
+                   tuple(tuple(ids) for ids in track['batches']))
+            if key in tracks:
+                track['prefix'] = tracks[key]
+                continue
+            tracks[key] = track['prefix']
+        for i, raw in enumerate(packed):
+            chunks.append(embed(f"{track['prefix']}frames-{i}", raw))
     return '\n'.join(chunks)
 
 
@@ -238,6 +277,7 @@ def package(scene, binary, info, width, dimensions, navigation='', *, demo=False
     elif custom:
         args.append('--interactive')
     shared = {}
+    tracks = {} if steps > 1 else None
     entries = set()
     storage_slots = set()
 
@@ -257,7 +297,7 @@ def package(scene, binary, info, width, dimensions, navigation='', *, demo=False
                         if command[0] == 'draw':
                             entries.update(name for name in command[1:3] if name)
             profile.update(width=size[0], height=size[1], shader=(Path(folder) / 'scene.wgsl').read_text('utf8'))
-            return profile, blocks(profile, Path(folder) / 'assets.bin', shared=shared, prefix=prefix, steps=steps)
+            return profile, blocks(profile, Path(folder) / 'assets.bin', shared=shared, prefix=prefix, steps=steps, tracks=tracks)
 
     data, chunks = capture((width,height))
     data.update(title=info['title'], fps=info['fps'], frameCount=visible, shots=shots, explore=explore)

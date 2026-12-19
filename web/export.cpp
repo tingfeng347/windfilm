@@ -40,8 +40,9 @@ void GPU::loadSource(const std::string& source) {
     shader.close();
 }
 
-Texture GPU::texture(uint32_t width, uint32_t height, Format format, bool mips, uint32_t layers) {
+Texture GPU::texture(uint32_t width, uint32_t height, Format format, bool mips, uint32_t layers, uint32_t maxLevels) {
     Texture result{nextId++, mips ? uint32_t(std::bit_width(std::max(width,height))) : 1u, format};
+    if (maxLevels) result.levels = std::min(result.levels,maxLevels);
     std::cout << "[\"texture\"," << result.id << ',' << width << ',' << height << ',' << layers
               << ',' << result.levels << ',' << int(format) << "]\n";
     return result;

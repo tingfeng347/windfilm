@@ -15,7 +15,9 @@ fn plFractal(noiseTex: texture_2d<f32>, initialP: vec3f, initialFootprint: f32) 
     var a: vec3f = vec3f(0.0);
     var weight: f32 = 0.57;
     for (var j: i32 = 0; j < 8; j++) {
-        a += weight*(1.0 - smoothstep(0.48, 1.7, footprint))*plNoise(noiseTex, p);
+        if (footprint < 1.7) {
+            a += weight*(1.0 - smoothstep(0.48, 1.7, footprint))*plNoise(noiseTex, p);
+        }
         p = vec3f(0.8*p.y + 0.6*p.z, 0.8*p.z - 0.6*p.y, p.x)*2.13 + 17.0;
         weight *= 0.58;
         footprint *= 2.13;

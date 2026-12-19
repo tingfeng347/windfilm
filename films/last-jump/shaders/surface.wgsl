@@ -175,7 +175,8 @@ fn material(v: Out) -> @location(0) vec4f {
     let plate = (0.84 + 0.22*coarse + 0.21*(wash - 0.5) + 0.14*(details - 0.5))*(1.0 - 0.65*gap + 0.12*reverse);
     base *= tone*mix(0.94, plate, 0.16 + 0.84*visibility);
     let rough = (select(select(0.203, 0.28, m == 0), 0.126, m == 14 || m == 4)) + 0.096*(coarse - 0.5);
-    let shade = occlusion(p, N, shot, depth2);
+    var shade: f32 = 0.0;
+    if (ndl > 0.0) { shade = occlusion(p, N, shot, depth2); }
     var ambient = mix(vec3f(0.009, 0.015, 0.026), vec3f(0.102, 0.146, 0.21), 0.5 + 0.5*N.y);
     var key = vec3f(1.85, 1.28, 0.74);
     if (t >= 23.0) {
@@ -196,6 +197,7 @@ fn material(v: Out) -> @location(0) vec4f {
     for (var j: i32 = 0; j < 12; j++) {
         let probe = axes[j*3].xyz;
         let weight = saturate(dot(probe, N));
+        if (weight == 0.0) { continue; }
         let tc = 0.5 + vec2f(dot(offset, axes[j*3 + 1].xyz), -dot(offset, axes[j*3 + 2].xyz))/112.0;
         let brightness = textureSampleCompareLevel(ambientDepth, compareDepth, tc, j, 0.49968 - dot(probe, offset)/112.0);
         ambientSum += brightness*weight;

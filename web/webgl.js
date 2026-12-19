@@ -11,7 +11,7 @@ function webGL(stages) {
   gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
   gl.blendFunc(gl.ONE,gl.ONE);
   const formats = [null,gl.RGBA16F,gl.DEPTH_COMPONENT32F,gl.RGBA8,gl.RGBA8,gl.R8];
-  const modes = [gl.ALWAYS,gl.LESS,gl.GREATER,gl.ALWAYS];
+  const modes = [gl.ALWAYS,gl.LESS,gl.GREATER,gl.ALWAYS,gl.LESS];
 
   function shaderFailure(stage,log) {
     console.warn(stage,log);
@@ -161,6 +161,7 @@ function webGL(stages) {
       });
       if (depth) {
         gl.enable(gl.DEPTH_TEST);
+        gl.depthMask(depth !== 4);
         gl.depthFunc(modes[depth]);
       } else gl.disable(gl.DEPTH_TEST);
       if (additive) gl.enable(gl.BLEND);

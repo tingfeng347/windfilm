@@ -113,12 +113,6 @@ void render(Renderer& r) {
             if (relight || (r.job.web && j==0)) drawDepth(sunDepth,shot);
             {
                 auto pass=gpu.pass(r.color,r.depth,false,1);
-                if (r.interactive) {
-                    auto flight=gpu.uniform(std::array<Q,2>{Q{0,0,0,9.6f},Q{}},27);
-                    pass.screen("horizon",{shot,gpu.repeat,image(0,noise),image(1,sphere),flight});
-                } else {
-                    pass.screen("drawSky",{shot,gpu.repeat,image(0,noise),image(1,sphere)});
-                }
                 auto draw=[&](Range range) {
                     pass.draw({"model","material",Depth::Less},
                               {shot,vertices,instances,environment,gpu.repeat,gpu.compare,
@@ -129,6 +123,14 @@ void render(Renderer& r) {
                           {shot,panels.vertices,panels.transforms,environment,gpu.repeat,gpu.compare,
                            image(0,noise),depthMap(2,shadow),sampled(25,ambient)},panels.surface);
                 if (frame>=648) draw({alienCount,shipCount,uint32_t(fleets.size())});
+                // Shade the sky only where opaque geometry left the far plane
+                // clear. Preserve depth for contact shadows in composite.
+                if (r.interactive) {
+                    auto flight=gpu.uniform(std::array<Q,2>{Q{0,0,0,9.6f},Q{}},27);
+                    pass.screen("horizon",{shot,gpu.repeat,image(0,noise),image(1,sphere),flight},Depth::LessReadOnly);
+                } else {
+                    pass.screen("drawSky",{shot,gpu.repeat,image(0,noise),image(1,sphere)},Depth::LessReadOnly);
+                }
             }
             r.accumulate(shot,{});
         }

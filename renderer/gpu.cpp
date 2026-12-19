@@ -221,8 +221,8 @@ wgpu::RenderPipeline GPU::pipeline(const Pipeline& p, Format format, bool hasDep
     wgpu::DepthStencilState depth{};
     if (hasDepth) {
         depth.format = depthFormat;
-        depth.depthWriteEnabled = p.depth != Depth::Off;
-        depth.depthCompare = p.depth == Depth::Less ? wgpu::CompareFunction::Less :
+        depth.depthWriteEnabled = p.depth != Depth::Off && p.depth != Depth::LessReadOnly;
+        depth.depthCompare = p.depth == Depth::Less || p.depth == Depth::LessReadOnly ? wgpu::CompareFunction::Less :
                              p.depth == Depth::Greater ? wgpu::CompareFunction::Greater :
                              wgpu::CompareFunction::Always;
         d.depthStencil = &depth;

@@ -1,5 +1,6 @@
 import base64
 import gzip
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -157,12 +158,26 @@ gl_FragDepth = clamp(z, uintBitsToFloat(tint_immediates[0u]), uintBitsToFloat(ti
             self.assertEqual(raw, restored)
 
     @unittest.skipUnless(shutil.which('cmake'), 'requires CMake and C++20')
+    @unittest.skipUnless(shutil.which('node'), 'requires Node.js')
+    def test_web_noise_matches_native_mt19937(self):
+        source = (render.ROOT / 'web/noise.js').read_text()
+        # SHA-256 of all 512*512 little-endian words from std::mt19937(seed).
+        expected = {
+            83: '8d660c0e2769955039fb336aee349bccc66f2b6d6464a6d1c49455039a09627d',
+            482: '48c8303bd071967729716edb5262f566c605f77693a5a6e325e5fa7ead90a881',
+            467: '89913058f0009ad82fb4f11c59898bea7946c6ae17a8ab3d86a5bb9dc7a04a34',
+        }
+        for seed, digest in expected.items():
+            image = subprocess.check_output(['node', '-e', source+f'\nprocess.stdout.write(noiseRGBA({seed}))'])
+            self.assertEqual(hashlib.sha256(image).hexdigest(), digest)
+
     def test_ship_playback(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(glsl, 'compiler', return_value=None):
             page = export(render.ROOT / 'films/last-jump', Path(folder), None, render.dimensions).read_text()
         scene = json.loads(unpack(page, 'scene'))
         self.assertEqual((scene['frameCount'], scene['fps'], scene['subframes']), (714, 24, 2))
         shared = {c[1]: c for c in scene['motion']['setup'] if c[0] == 'texture'}
+        self.assertEqual([c[2] for c in scene['motion']['setup'] if c[0] == 'noise'], [83])
         self.assertEqual(next(c[5] for c in shared.values() if c[2:4] == [8192, 4096]), 1)
         for layer, width in [(scene, 4096), (scene['motion'], 2560), (scene['economy'], 1600)]:
             self.assertEqual(layer['width'], width)

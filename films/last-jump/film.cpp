@@ -2,8 +2,10 @@
 #include "instances.hpp"
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstdint>
+#include <map>
 #include <vector>
 
 namespace {
@@ -37,12 +39,39 @@ void render(Renderer& r) {
     auto& gpu = r.gpu;
     buildShip();
     BoxBatch panels(gpu,boxes,1,2);
+    // Four instance offsets per texel. Zero keeps the original order, including
+    // on native renders. Shadows always use the full unfiltered instance list.
+    std::vector<Q> panelOffsets((boxes.size()+3)/4);
+    auto visiblePanels=gpu.storage(28,panelOffsets.data(),panelOffsets.size());
     boxes.clear();
     boxes.shrink_to_fit();
     auto shipCount = uint32_t(mesh.size());
     buildFleet();
     auto alienCount = uint32_t(mesh.size()) - shipCount;
     auto fleets = fleetPositions();
+    Range fleet{alienCount,shipCount,uint32_t(fleets.size())};
+    if (r.job.web) {
+        // Each corner is shared by thousands of instances. Match all eight
+        // float fields by bits to retain hard edges, seams and material splits.
+        using Key = std::array<uint32_t,8>;
+        std::map<Key,uint32_t> unique;
+        std::vector<uint32_t> indices;
+        indices.reserve(alienCount);
+        for (uint32_t i=shipCount;i<mesh.size();++i) {
+            auto key=std::bit_cast<Key>(mesh[i]);
+            auto [it,inserted]=unique.try_emplace(key,shipCount+uint32_t(unique.size()));
+            if (inserted) mesh[it->second]=mesh[i];
+            indices.push_back(it->second);
+        }
+        mesh.resize(shipCount+unique.size());
+        fleet.first=0;
+        fleet.indices=gpu.indices(indices);
+        // Keep ships near the edges of the final shot at the end. A new
+        // viewpoint can then trim an invisible suffix without a GPU upload.
+        std::stable_sort(fleets.begin(),fleets.end(),[](Q a,Q b) {
+            return std::abs(a.x)*(236-b.z) < std::abs(b.x)*(236-a.z);
+        });
+    }
     auto vertices = gpu.storage(1,mesh.data(),mesh.size());
     auto instances = gpu.storage(2,fleets.data(),fleets.size());
     mesh.clear();
@@ -121,8 +150,8 @@ void render(Renderer& r) {
                 draw({shipCount});
                 pass.draw({"boxModel","material",Depth::Less},
                           {shot,panels.vertices,panels.transforms,environment,gpu.repeat,gpu.compare,
-                           image(0,noise),depthMap(2,shadow),sampled(25,ambient)},panels.surface);
-                if (frame>=648) draw({alienCount,shipCount,uint32_t(fleets.size())});
+                           image(0,noise),depthMap(2,shadow),sampled(25,ambient),visiblePanels},panels.surface);
+                if (frame>=648) draw(fleet);
                 // Shade the sky only where opaque geometry left the far plane
                 // clear. Preserve depth for contact shadows in composite.
                 if (r.interactive) {

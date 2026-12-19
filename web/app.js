@@ -6,7 +6,6 @@ async function start() {
   $('quality').disabled = !scene.motion;
   const store = recordingStore(scene);
   let recover;
-  const execute = await renderer(scene,store,replace => recover?.(replace));
   const camera = new OrbitCamera(scene.shots[0].floor);
   const keys = new Set(), pressed = new Set(), released = new Set();
   const moveKeys = new Set(['w','a','s','d','q','e','shift']);
@@ -57,6 +56,7 @@ async function start() {
     $('action').disabled = disabled;
   }
   const custom = createInteraction({keys, width:scene.width, height:scene.height, status});
+  const execute = await renderer(scene,store,replace => recover?.(replace),custom.geometry);
   let controls = scene.explore ? {} : custom;
 
   function schedule() {

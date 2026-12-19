@@ -48,6 +48,12 @@ Texture GPU::texture(uint32_t width, uint32_t height, Format format, bool mips, 
     return result;
 }
 
+Texture GPU::noise(uint32_t seed) {
+    auto result = texture(512,512,Format::RGBA8Unorm);
+    std::cout << "[\"noise\"," << result.id << ',' << seed << "]\n";
+    return result;
+}
+
 void GPU::upload(const Texture& texture, const void* data, size_t bytes) {
     std::cout << "[\"upload\"," << texture.id;
     payload(data,bytes);

@@ -195,7 +195,7 @@ def share_setup(master, motion):
     targets = [item for item in master['setup'] if item[0] == 'texture']
     same = {item[1] for item in targets if source.get(item[1]) == item}
     for item in master['setup']:
-        if item[0] == 'upload' and item[1] not in same:
+        if item[0] in ('upload', 'noise') and item[1] not in same:
             return
         if item[0] == 'pass' and any(view[0] and view[0] not in same for view in item[1:3]):
             return
@@ -278,7 +278,7 @@ def package(scene, binary, info, width, dimensions, navigation='', *, demo=False
             data['economy'] = economy
             chunks = extra + '\n' + chunks
     logic = script.read_text('utf8') if custom else 'function createInteraction() { return {}; }'
-    scripts = ['runtime.js', 'webgpu.js', 'camera.js']
+    scripts = ['runtime.js', 'webgpu.js', 'camera.js', 'noise.js']
     if compiler:
         try:
             stages = glsl.shaders(compiler, data['shader'], entries, storage_slots)

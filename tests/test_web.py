@@ -141,7 +141,7 @@ gl_FragDepth = clamp(z, uintBitsToFloat(tint_immediates[0u]), uintBitsToFloat(ti
         self.assertEqual(commands[0][-1], [4, -1, 0])
 
     def test_large_mesh_bytes_round_trip(self):
-        for kind, stride in [('INDEX', 4), ('STORAGE', 48)]:
+        for kind, stride in [('INDEX', 4), ('STORAGE', 32), ('STORAGE', 48), ('STORAGE', 64)]:
             raw = b''.join(i.to_bytes(stride, 'little') for i in range(70000))
             data = dict(buffers={1: [kind, -1, 0, len(raw), False]},
                         setup=[], frames=[[['present', 5]]])

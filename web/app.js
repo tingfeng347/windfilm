@@ -16,6 +16,39 @@ async function start() {
   let playing = scene.frameCount > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   let special = false, scheduled = false, dirty = true;
   let entering = playing;
+  // Keep navigation in authored frame units, including half frames when paused.
+  const steps = scene.subframes || 1;
+  let smooth = false;
+  const rate = $('rate');
+  rate.hidden = steps === 1;
+  function showRate() {
+    const fps = scene.fps * (smooth ? steps : 1);
+    rate.textContent = fps + ' FPS';
+    rate.title = '目标帧率 ' + fps + '，切换到 ' + scene.fps * (smooth ? 1 : steps) + ' 帧/秒';
+    rate.setAttribute('aria-label',rate.title);
+    rate.setAttribute('aria-pressed',String(smooth));
+  }
+  showRate();
+  rate.onclick = () => {
+    smooth = !smooth;
+    rate.blur();
+    showRate();
+    interact();
+  };
+
+  const qualities = [scene.motion,scene,scene.economy].filter(Boolean);
+  function showQuality() {
+    const button = $('quality');
+    const label = p => p === scene.economy ? '节能' :
+      p.width >= 3840 ? '4K' : p.width === 2560 ? '2K' : p.width + ' PX';
+    const next = qualities[(qualities.indexOf(profile)+1)%qualities.length];
+    button.querySelector('span').textContent = label(profile);
+    button.title = profile.width + ' × ' + profile.height +
+      (profile === scene.economy ? '，暂停时自动精绘' : '') +
+      (next !== profile ? '，切换至 '+label(next) : '');
+    button.setAttribute('aria-label',button.title);
+  }
+  showQuality();
 
   function status({zone, hud, label, disabled = false}) {
     if (zone !== undefined) $('zone').textContent = zone;
@@ -79,6 +112,7 @@ async function start() {
     const label = playing ? '暂停' : '播放';
     play.setAttribute('aria-label',label);
     play.querySelector('span').textContent = label;
+    rate.hidden = special || steps === 1;
     play.hidden = special || scene.frameCount <= 1;
     shots.hidden = special || scene.shots.length <= 1;
   }
@@ -89,7 +123,7 @@ async function start() {
     position = index;
     previous = undefined;
     showPlayback();
-    schedule();
+    interact();
   }
   function locate(frame, jump = false) {
     let next = 0;
@@ -107,7 +141,7 @@ async function start() {
     index = frame;
   }
   function seek(frame, jump = true) {
-    position = clamp(frame,0,scene.frameCount-1);
+    position = clamp(frame,0,scene.frameCount-1/(smooth ? steps : 1));
     entering = false;
     previous = undefined;
     locate(position,jump);
@@ -167,7 +201,8 @@ async function start() {
     const running = playing && !special;
     if (running) {
       position = (position + dt*scene.fps) % scene.frameCount;
-      locate(Math.floor(position));
+      const cadence = smooth ? steps : 1;
+      locate(Math.floor(position*cadence)/cadence);
       if (position >= scene.fps*1.4 || chapter) entering = false;
     }
     if (special || running) elapsed += dt;
@@ -179,9 +214,13 @@ async function start() {
     released.clear();
     if (dirty || active || moving) {
       dirty = false;
-      const batch = await store.frame(profile,special ? scene.frameCount : index,running);
+      const paused = !running && !special && !moving && !gestureTimer;
+      const current = paused && profile === scene.economy ? scene : profile;
+      const sample = special ? scene.frameCount*steps : Math.round(index*steps);
+      const batch = await store.frame(current,sample,running);
       if (dirty || stopped) return !stopped;
-      await execute(profile,batch.commands,batch.assets,controls.uniform,camera);
+      const refine = paused && current === scene ? custom.stillSample : undefined;
+      await execute(current,batch.commands,batch.assets,controls.uniform,camera,refine);
       if (stopped) return false;
       if (!document.body.classList.contains('ready')) {
         document.body.classList.add('ready');
@@ -189,7 +228,7 @@ async function start() {
       }
       canvas.dataset.frame = frame;
     }
-    canvas.dataset.phase = dirty || active || moving ? 'moving' :
+    canvas.dataset.phase = dirty || active || moving || gestureTimer ? 'moving' :
       playing && !special ? (entering ? 'entering' : 'playing') : 'settled';
     return dirty || playing && !special || active || moving;
   }
@@ -206,7 +245,8 @@ async function start() {
   modes.onchange = () => mode(modes.value);
   play.onclick = () => setPlaying(!playing);
   $('quality').onclick = () => {
-    profile = profile === scene ? scene.motion : scene;
+    profile = qualities[(qualities.indexOf(profile)+1)%qualities.length];
+    showQuality();
     interact();
   };
   $('reset').onclick = reset;
@@ -215,10 +255,21 @@ async function start() {
   document.addEventListener('click',event => {
     if (event.detail && event.target instanceof Element) event.target.closest('button')?.blur();
   });
-  let clearPointers;
+  // Delay expensive still sampling until the pointer or wheel stops moving.
+  let clearPointers, gestureTimer;
+  function gesture() {
+    if (!playing && !special && custom.stillSample && profile !== scene.motion) {
+      clearTimeout(gestureTimer);
+      gestureTimer = setTimeout(() => {
+        gestureTimer = undefined;
+        if (!playing && !special) interact();
+      },120);
+    }
+    interact();
+  }
   function bindCanvas() {
     canvas.ondblclick = $('hide').onclick;
-    clearPointers = attachGestures(camera,() => camera.first ? {} : controls,interact);
+    clearPointers = attachGestures(camera,() => camera.first ? {} : controls,gesture);
   }
   bindCanvas();
   recover = replace => {
@@ -244,7 +295,9 @@ async function start() {
       entering = true;
     } else if ((name === ',' || name === '.') && !special) {
       setPlaying(false);
-      seek(index + (name === '.' ? 1 : -1),false);
+      const cadence = smooth ? steps : 1;
+      const next = name === '.' ? Math.floor(index*cadence)+1 : Math.ceil(index*cadence)-1;
+      seek(next/cadence,false);
     } else if (name === '+' || name === '=' || name === '-') {
       camera.zoom(name === '-' ? 1.12 : 1/1.12);
       interact();

@@ -83,6 +83,9 @@ void printInfo(const FilmInfo& f) {
               << "{\"title\":" << std::quoted(f.title)
               << ",\"width\":" << f.width << ",\"height\":" << f.height
               << ",\"fps\":" << f.fps << ",\"frames\":" << f.frames
+#ifdef WINDFILM_WEB
+              << ",\"subframes\":" << f.webSubframes
+#endif
               << ",\"cutBlack\":" << f.cutBlack
               << ",\"samples\":" << f.samples << ",\"deep\":" << f.highDepth
               << ",\"check\":" << (f.check != nullptr)
@@ -156,25 +159,30 @@ void Renderer::frames(const std::function<void(int)>& draw) {
     for (int frame : job.frames) {
         interactive = job.interactive || (job.explore >= 0 && done+1 == job.frames.size());
 #ifdef WINDFILM_WEB
-        std::cout << "[\"frame\"," << frame << "]\n";
-#endif
+        int steps=interactive ? 1 : info.webSubframes;
+        for (int step=0;step<steps;++step) {
+            frameOffset=float(step)/steps;
+            std::cout << "[\"frame\"," << frame << "]\n";
+            samples=0;
+            focus=false;
+            draw(frame);
+            finishFrame();
+        }
+#else
         for (int face = 0; face < (job.cubemap ? 6 : 1); ++face) {
             samples=0;
             focus=false;
             gpu.cubeFace = job.cubemap ? face : -1;
-#ifndef WINDFILM_WEB
             gpu.faceCameras.clear();
-#endif
             if (frame >= info.cutBlack) {
-#ifndef WINDFILM_WEB
                 if (black.empty()) black.resize(size_t(width)*height*(job.deep ? 8 : 4));
                 writePixels(black);
-#endif
             } else {
                 draw(frame);
                 finishFrame();
             }
         }
+#endif
         ++done;
         if (done==1 || done%24==0 || done==job.frames.size()) {
             std::chrono::duration<double> elapsed=std::chrono::steady_clock::now()-start;

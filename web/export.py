@@ -205,6 +205,7 @@ def package(scene, binary, info, width, dimensions, navigation='', *, demo=False
     config = scene / 'interaction.json'
     options = json.loads(config.read_text('utf8')) if config.exists() else {}
     visible, shots, explore = chapters(info, options)
+    steps = info.get('subframes', 1) if not custom or explore else 1
     args = [binary, '--start', '0', '--count', str(visible)]
     if explore is not None:
         if not custom:
@@ -222,7 +223,7 @@ def package(scene, binary, info, width, dimensions, navigation='', *, demo=False
         with TemporaryDirectory(dir=binary.parent.parent) as folder:
             relative = Path(folder).relative_to(ROOT)
             lines = sp.check_output(cmd, cwd=ROOT, env=dict(os.environ, WINDFILM_CAPTURE=str(relative)))
-            profile = recording(lines, visible + int(explore is not None))
+            profile = recording(lines, visible * steps + int(explore is not None))
             if compiler:
                 storage_slots.update(slot for kind, slot, *_ in profile['buffers'].values() if kind == 'STORAGE')
                 for commands in [profile['setup'], *profile['frames']]:
@@ -234,6 +235,7 @@ def package(scene, binary, info, width, dimensions, navigation='', *, demo=False
 
     data, chunks = capture((width,height))
     data.update(title=info['title'], fps=info['fps'], frameCount=visible, shots=shots, explore=explore)
+    data['subframes'] = steps
     if dual_resolution:
         motion, live = capture(dimensions(info, 2560), 'live-')
         if motion['shader'] != data['shader']:
@@ -242,6 +244,13 @@ def package(scene, binary, info, width, dimensions, navigation='', *, demo=False
         share_setup(data, motion)
         data['motion'] = motion
         chunks = live + '\n' + chunks
+        if steps > 1:
+            economy, extra = capture(dimensions(info, 1600), 'eco-')
+            if economy.pop('shader') != data['shader']:
+                raise ValueError('低功耗档与母版需要使用相同的 WGSL')
+            share_setup(economy, motion)
+            data['economy'] = economy
+            chunks = extra + '\n' + chunks
     logic = script.read_text('utf8') if custom else 'function createInteraction() { return {}; }'
     scripts = ['runtime.js', 'webgpu.js', 'camera.js']
     if compiler:

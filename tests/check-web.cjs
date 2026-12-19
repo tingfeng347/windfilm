@@ -222,6 +222,24 @@ async function inspect(browser, name, cycle) {
   await state('playing');
   const result = await get();
   assert.deepEqual(result.sizes,[live,info.width+'x'+info.height]);
+  if (name === 'last-jump') {
+    await page.click('#rate');
+    assert.equal(await page.textContent('#rate'),'48 FPS');
+    await page.click('#quality');
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('canvas');
+      return canvas.width === 1600 && Number(canvas.dataset.frame) % 1 === .5;
+    });
+    await page.click('#play');
+    await state('settled');
+    assert.equal(await page.locator('canvas').evaluate(c => c.width),info.width);
+    const still = await get();
+    await page.keyboard.press('.');
+    await state('settled',still.draws);
+    assert.equal(+(await get()).frame,+still.frame+.5);
+    await page.click('#play');
+    await state('playing');
+  }
   if (name === 'last-jump' && await page.locator('#glsl').count()) {
     await page.keyboard.press('Space');
     await state('settled');

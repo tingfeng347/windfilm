@@ -2,6 +2,7 @@
 from array import array
 from fractions import Fraction
 import json
+import os
 from pathlib import Path
 import subprocess as sp
 import sys
@@ -81,7 +82,7 @@ if __name__=='__main__':
         jobs=[('preview.mp4',v['width'],v['height'],'h264')]
     else:
         jobs=[('最后一次跃迁.mp4',2048,1080,'h264'),('最后一次跃迁-4K.mp4',4096,2160,'hevc')]
-    report={'mix_rms_dbfs':check_audio(root/'audio/mix.wav', True),
+    report={'mix_rms_dbfs':check_audio(Path(os.environ.get('WINDFILM_MIX', root/'audio/mix.wav')), True),
             'files':[check_video(*job) for job in jobs]}
     text=json.dumps(report,indent=2,ensure_ascii=False)
     (out/target).write_text(text+'\n', encoding='utf-8')

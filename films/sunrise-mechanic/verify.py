@@ -3,6 +3,7 @@ from array import array
 from fractions import Fraction
 import hashlib
 import json
+import os
 import math
 from pathlib import Path
 import re
@@ -173,7 +174,7 @@ def movie(filename,width,height,codec,master):
 
 
 if __name__=='__main__':
-    mix=ROOT/'audio'/'mix.wav'
+    mix=Path(os.environ.get('WINDFILM_MIX', ROOT/'audio'/'mix.wav'))
     ref=pcm(mix)
     info=probe(mix,'-show_streams')['streams'][0]
     assert info['codec_name']=='pcm_s24le' and info['channels']==2 and int(info['sample_rate'])==SR

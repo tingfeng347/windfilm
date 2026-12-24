@@ -129,6 +129,20 @@ async function inspect(browser, name, cycle) {
     assert.equal(played.buffers,warm.buffers);
     assert.ok(played.subframes > 0);
   }
+  if (!cycle && await page.isVisible('#fullscreen')) {
+    const styles = await page.evaluate(() => ['play','reset','fullscreen'].map(id => {
+      const s = getComputedStyle(document.getElementById(id));
+      return [s.color,s.backgroundColor,s.borderColor];
+    }));
+    assert.deepEqual(styles[0],styles[1]);
+    assert.deepEqual(styles[2],styles[1]);
+    await page.click('#fullscreen');
+    await page.waitForFunction(() => document.fullscreenElement === document.documentElement &&
+      document.querySelector('#fullscreen').getAttribute('aria-pressed') === 'true');
+    await page.evaluate(() => document.exitFullscreen());
+    await page.waitForFunction(() => !document.fullscreenElement &&
+      document.querySelector('#fullscreen').getAttribute('aria-pressed') === 'false');
+  }
   async function drag(button = 'left') {
     await page.mouse.move(540,360);
     await page.mouse.down({button});

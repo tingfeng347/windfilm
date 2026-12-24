@@ -27,12 +27,12 @@
 
 <p align="center">
   <a href="https://tingfeng347.github.io/windfilm/WindFilm.webm"><strong>▶ Watch the WindFilm reel</strong></a>
-  · 16 seconds · <a href="https://raw.githubusercontent.com/tingfeng347/windfilm/main/assets/WindFilm.webm">Download WebM (4.73 MB)</a>
+  · 16 seconds · <a href="https://github.com/tingfeng347/windfilm/releases/download/assets-v1/WindFilm.webm">Download WebM (4.73 MB)</a>
 </p>
 
 <p align="center">
-  <strong>Interactive 3D demos</strong> · <a href="https://tingfeng347.github.io/windfilm/last-jump.html">The Last Jump (2.14 MB)</a> · <a href="https://tingfeng347.github.io/windfilm/before-rain.html">Before the Rain Stops (26.5 MB)</a> · <a href="https://tingfeng347.github.io/windfilm/transit.html">Transit starter (109 KB)</a><br>
-  All three demos support WebGPU and WebGL 2. Download the HTML files from <a href="assets/">assets</a> for offline use.
+  <strong>Interactive 3D demos</strong> · <a href="https://tingfeng347.github.io/windfilm/last-jump.html">The Last Jump (2.14 MB)</a> · <a href="https://tingfeng347.github.io/windfilm/before-rain.html">Before the Rain Stops (17.23 MB)</a> · <a href="https://tingfeng347.github.io/windfilm/transit.html">Transit starter (109 KB)</a><br>
+  All three demos support WebGPU and WebGL 2. Download the HTML files from <a href="https://github.com/tingfeng347/windfilm/releases/tag/assets-v1">GitHub Releases</a> for offline use.
 </p>
 
 <table>
@@ -47,7 +47,7 @@
       <a href="films/before-rain/"><strong>Before the Rain Stops</strong></a><br>
       <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><img src="assets/before-rain.jpg" width="100%" alt="Before the Rain Stops"></a><br>
       A drop freezes. Rain rises from the streets.<br>
-      <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><strong>Launch 3D demo</strong> · 26.5 MB</a>
+      <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><strong>Launch 3D demo</strong> · 17.23 MB</a>
     </td>
   </tr>
 </table>
@@ -61,12 +61,24 @@
 
 ## Create with an agent
 
-A standard clone includes the engine, film sources, original audio mixes and three playable demos. For a smaller, source-only download, see the alternative below.
+Clone the engine, film sources and templates. Download the original mixes and three interactive demos as needed.
 
 ```sh
 git clone https://github.com/tingfeng347/windfilm.git
 cd windfilm
 ```
+
+For a smaller first download, add `--depth 1` to the clone command. The web exporter and still renders need no audio. Video export and verification of the four bundled films fetch their original lossless mixes on first use. Your own `films/<id>/audio/mix.wav` always takes priority. New films can be silent.
+
+```sh
+python3 render.py assets last-jump   # cache one original mix
+python3 render.py assets --demos     # three offline pages and their fallback reel
+python3 render.py assets --all       # prepare all sample resources for offline use
+python3 render.py assets --list      # inspect cache size and integrity
+python3 render.py assets --clean     # remove only verified cache entries
+```
+
+Downloads are pinned by [version and SHA-256](resources.json). The cache lives in `build/resources/assets-v1/`. Audio needs FFmpeg. Missing or damaged downloads stop the export. Keep your own audio in the film directory.
 
 <details>
 <summary>Only need the source or a web export? Skip packaged demos, images and audio</summary>
@@ -79,7 +91,7 @@ cd windfilm
 git sparse-checkout set --no-cone '/*' '!/assets/' '!*.jpg' '!*.wav'
 ```
 
-You can now run `python3 render.py web last-jump`. Before using the packaged demos or rendering a video with its original soundtrack, run `git sparse-checkout disable` while online to fetch the remaining files for this revision.
+You can now run `python3 render.py web last-jump`. Run `git sparse-checkout disable` to restore images and source dialogue.
 
 </details>
 

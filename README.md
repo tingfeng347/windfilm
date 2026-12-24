@@ -27,12 +27,12 @@
 
 <p align="center">
   <a href="https://tingfeng347.github.io/windfilm/WindFilm.webm"><strong>▶ 播放 WindFilm 混剪</strong></a>
-  · 16 秒 · <a href="https://raw.githubusercontent.com/tingfeng347/windfilm/main/assets/WindFilm.webm">下载 WebM (4.73 MB)</a>
+  · 16 秒 · <a href="https://github.com/tingfeng347/windfilm/releases/download/assets-v1/WindFilm.webm">下载 WebM (4.73 MB)</a>
 </p>
 
 <p align="center">
-  <strong>在线体验 3D</strong> · <a href="https://tingfeng347.github.io/windfilm/last-jump.html">最后一次跃迁（2.14 MB）</a> · <a href="https://tingfeng347.github.io/windfilm/before-rain.html">雨停之前（26.5 MB）</a> · <a href="https://tingfeng347.github.io/windfilm/transit.html">Transit 入门示例（109 KB）</a><br>
-  三个演示支持 WebGPU 和 WebGL 2，可从 <a href="assets/">assets</a> 下载 HTML 离线体验。
+  <strong>在线体验 3D</strong> · <a href="https://tingfeng347.github.io/windfilm/last-jump.html">最后一次跃迁（2.14 MB）</a> · <a href="https://tingfeng347.github.io/windfilm/before-rain.html">雨停之前（17.23 MB）</a> · <a href="https://tingfeng347.github.io/windfilm/transit.html">Transit 入门示例（109 KB）</a><br>
+  三个演示支持 WebGPU 和 WebGL 2，可从 <a href="https://github.com/tingfeng347/windfilm/releases/tag/assets-v1">GitHub Releases</a> 下载 HTML 离线体验。
 </p>
 
 <table>
@@ -47,7 +47,7 @@
       <a href="films/before-rain/"><strong>雨停之前</strong></a><br>
       <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><img src="assets/before-rain.jpg" width="100%" alt="雨停之前"></a><br>
       水珠悬在伞沿，整座城市的雨开始向上落。<br>
-      <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><strong>在线体验 3D</strong> · 26.5 MB</a>
+      <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><strong>在线体验 3D</strong> · 17.23 MB</a>
     </td>
   </tr>
 </table>
@@ -61,12 +61,24 @@
 
 ## 用 Agent 创作
 
-直接克隆仓库即可获得引擎、影片源码、原始混音和三个交互演示。只需要源码时，可以用下方的轻量克隆命令。
+克隆仓库即可获得引擎、影片源码和创作模板。原始混音和三个交互演示可以按需下载。
 
 ```sh
 git clone https://github.com/tingfeng347/windfilm.git
 cd windfilm
 ```
+
+只需要最新版时，可在克隆命令里加 `--depth 1`。导出网页、静帧无需下载音频。四部示例影片首次导出视频或验片时会自动获取原始无损混音。自己的 `films/<片名>/audio/mix.wav` 优先使用。新建影片可以不带声音。
+
+```sh
+python3 render.py assets last-jump   # 只缓存一部影片的混音
+python3 render.py assets --demos     # 三份离线网页及备用混剪
+python3 render.py assets --all       # 离线使用前备齐示例资源
+python3 render.py assets --list      # 查看缓存大小和完整性
+python3 render.py assets --clean     # 只清理校验通过的本版缓存
+```
+
+缓存目录为 `build/resources/assets-v1/`。程序按[版本和 SHA-256](resources.json)核对文件，用 FFmpeg 还原母带。下载或校验失败时中止导出，避免原声丢失。自己的音频请保存在影片目录。
 
 <details>
 <summary>只看源码或导出交互网页？可以跳过演示成品、图片和音频</summary>
@@ -79,7 +91,7 @@ cd windfilm
 git sparse-checkout set --no-cone '/*' '!/assets/' '!*.jpg' '!*.wav'
 ```
 
-此时可以运行 `python3 render.py web last-jump`。需要演示文件或导出带原声的视频时，先联网运行 `git sparse-checkout disable`，补齐当前版本的资源。
+可直接运行 `python3 render.py web last-jump`。需要图片、对白原件时运行 `git sparse-checkout disable`。
 
 </details>
 

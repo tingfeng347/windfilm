@@ -30,7 +30,7 @@
 
 ## 重建
 
-在[仓库根目录](../../README.md)执行，结果写入 `out/last-jump/`。工程自带[混音母带](audio/mix.wav)。
+在[仓库根目录](../../README.md)执行，结果写入 `out/last-jump/`。首次导出视频时自动获取[混音母带](https://github.com/tingfeng347/windfilm/releases/download/assets-v1/last-jump.flac)。
 
 ```sh
 python3 render.py still last-jump 35 227 437 700 --width 1024 --samples 2

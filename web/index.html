@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>/*TITLE*/ · WindFilm</title>
+<title>/*TITLE*/ · WindWorld</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 23'%3E%3Cpath fill='%23bbf4e7' d='M0 20 15 2h6L6 20zm10 0L25 2h7L17 20zm11 0 9-11v11z'/%3E%3C/svg%3E">
 <style>
 :root{color-scheme:dark;--edge:clamp(22px,3.4vw,90px);--accent:#bbf4e7}
@@ -60,13 +60,24 @@ h1{font-size:clamp(27px,2.7vw,56px);letter-spacing:.1em;font-weight:550;line-hei
 #action:not(:disabled):hover{background:#fff}
 #action:disabled{opacity:.75;cursor:wait}
 #touch,.mobile{display:none}
-#notice{pointer-events:none;display:grid;place-content:center;justify-items:center;gap:22px;background:#05090e;
-  padding:10vw;text-align:center;line-height:2;transition:opacity .48s,visibility .48s}
-#notice b{font-size:clamp(21px,2.4vw,38px);letter-spacing:.25em;font-weight:500;animation:appear 1s both}
-#notice small{letter-spacing:.22em;color:var(--accent)}
-#notice:before{content:"";width:34px;height:34px;border:1px solid #bbf4e73b;border-top-color:var(--accent);
-  border-radius:50%;animation:turn 1.2s linear infinite}
-.failed #notice:before,.fallback #notice:before{display:none}
+#notice{isolation:isolate;pointer-events:none;display:grid;place-content:center;justify-items:center;gap:18px;
+  background:radial-gradient(ellipse at 50% 64%,#102a35,#06101a 47%,#02060c 90%);
+  padding:5vw;text-align:center;transition:opacity .45s ease,visibility .45s}
+#notice b{font-size:clamp(22px,min(5vw,8vh),56px);font-weight:500;letter-spacing:.18em;
+  padding-left:.18em;line-height:1.4;overflow-wrap:anywhere;animation:reveal .85s cubic-bezier(.2,.7,.2,1) both}
+#notice small{font-size:11px;letter-spacing:.24em;color:var(--accent)}
+#notice .signature{display:flex;align-items:center;gap:12px;font-size:11px;letter-spacing:.38em;
+  font-weight:650;color:var(--accent);animation:appear .5s both}
+.signature svg{width:24px}
+.horizon{position:absolute;left:50%;top:0;width:max(105vw,720px);height:100%;transform:translateX(-50%);z-index:-1}
+#notice .glint{transform-origin:600px 1400px;animation:drift 6s ease-in-out infinite alternate}
+#notice .track{width:142px;max-width:58vw;height:1px;background:#bbf4e72b;overflow:hidden;margin-top:5px}
+.track:before{content:"";display:block;width:100%;height:100%;background:linear-gradient(90deg,transparent,#b7fff3,transparent);
+  animation:sweep 1.65s ease-in-out infinite}
+@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes drift{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+@keyframes reveal{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+.ready #notice .track:before,.ready #notice .glint{animation-play-state:paused}
 .fallback #notice{pointer-events:auto;overflow:auto;align-content:safe center;padding:var(--edge);gap:14px}
 .fallback #notice video{width:min(100%,960px);max-height:54vh;aspect-ratio:2;object-fit:contain}
 .fallback #notice p{max-width:38em;margin:0;color:#f0f4f9;line-height:1.7}
@@ -81,7 +92,7 @@ h1{font-size:clamp(27px,2.7vw,56px);letter-spacing:.1em;font-weight:550;line-hei
 .ready header,.ready footer{animation:appear .75s .25s both}
 .ready footer{animation-delay:.46s}
 @keyframes appear{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-@keyframes turn{to{transform:rotate(1turn)}}
+
 @media(pointer:coarse){
   .hints{display:none}.mobile{display:block;font-size:12px;letter-spacing:.06em}
   #touch{display:flex;gap:4px}#touch button{padding:0;width:40px;min-height:40px}
@@ -122,7 +133,7 @@ h1{font-size:clamp(27px,2.7vw,56px);letter-spacing:.1em;font-weight:550;line-hei
 <header>
   <div class="brand">
     <svg viewBox="0 0 32 23" fill="currentColor" aria-hidden="true"><path d="M0 20 15 2h6L6 20zm10 0L25 2h7L17 20z"/><path fill="var(--accent)" d="m21 20 9-11v11z"/></svg>
-    WINDFILM <button id="quality"><span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 5h13l-3-3m4 9H2l3 3"/></svg></button>
+    WINDWORLD <button id="quality"><span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 5h13l-3-3m4 9H2l3 3"/></svg></button>
     <button id="rate" hidden></button>
   </div>
   <nav>
@@ -164,7 +175,29 @@ h1{font-size:clamp(27px,2.7vw,56px);letter-spacing:.1em;font-weight:550;line-hei
   </div>
 </footer>
 </div>
-<div id="notice" role="status" data-reel="/*REEL*/"><b>/*TITLE*/</b><small>正在进入场景</small></div>
+<div id="notice" role="status" data-reel="/*REEL*/">
+  <svg class="horizon" viewBox="0 0 1200 700" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <radialGradient id="aura"><stop stop-color="#6bf4e5" stop-opacity=".42"/><stop offset="1" stop-color="#4091ae" stop-opacity="0"/></radialGradient>
+      <linearGradient id="night" x2="0" y2="1"><stop stop-color="#0b2331"/><stop offset=".12" stop-color="#020712"/></linearGradient>
+      <linearGradient id="rim"><stop stop-color="#6094ad" stop-opacity="0"/><stop offset=".5" stop-color="#96f7e8"/><stop offset="1" stop-color="#6094ad" stop-opacity="0"/></linearGradient>
+    </defs>
+    <g fill="#d5faff" opacity=".55">
+      <circle cx="203" cy="217" r="1"/><circle cx="268" cy="435" r=".8"/><circle cx="836" cy="90" r="1"/>
+      <circle cx="1049" cy="305" r="1.2"/><circle cx="932" cy="384" r=".7"/><circle cx="218" cy="392" r=".7"/>
+      <circle cx="404" cy="119" r=".7"/><circle cx="712" cy="188" r=".8"/><circle cx="570" cy="94" r=".6"/>
+    </g>
+    <ellipse cx="600" cy="525" rx="530" ry="178" fill="url(#aura)"/>
+    <circle cx="600" cy="1400" r="894" fill="none" stroke="url(#rim)" stroke-opacity=".23"/>
+    <circle cx="600" cy="1400" r="875" fill="url(#night)" stroke="url(#rim)"/>
+    <g class="glint"><ellipse cx="600" cy="525" rx="98" ry="24" fill="url(#aura)"/>
+      <ellipse cx="600" cy="525" rx="4" ry="2" fill="#effffb"/></g>
+  </svg>
+  <span class="signature" aria-hidden="true"><svg viewBox="0 0 32 23" fill="currentColor" aria-hidden="true"><path d="M0 20 15 2h6L6 20zm10 0L25 2h7L17 20z"/><path fill="var(--accent)" d="m21 20 9-11v11z"/></svg>WINDWORLD</span>
+  <b>/*TITLE*/</b>
+  <span class="track" aria-hidden="true"></span>
+  <small>正在进入场景</small>
+</div>
 <script id="scene" type="text/plain">/*SCENE*/</script>
 /*ASSETS*/
 <script type="module">/*SCRIPT*/</script>

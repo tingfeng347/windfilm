@@ -14,19 +14,19 @@
   <a href="renderer/dawn.cmake"><img src="https://img.shields.io/badge/WebGPU-Dawn-6277df?style=flat" alt="WebGPU · Dawn"></a>
 </p>
 
-<p align="center"><a href="https://tingfeng347.github.io/windworld/WindFilm.webm">观看混剪 · 16 秒</a> · <a href="https://tingfeng347.github.io/windworld/transit.html">体验 Transit · 140 KB</a> · <a href="https://github.com/tingfeng347/windworld/releases/tag/assets-v1">离线下载 · v2</a></p>
+<p align="center"><a href="https://tingfeng347.github.io/windworld/WindFilm.webm">观看混剪 · 16 秒</a> · <a href="https://tingfeng347.github.io/windworld/transit.html">体验 Transit · 244 KB</a> · <a href="https://github.com/tingfeng347/windworld/releases/tag/assets-v1">离线下载 · v3</a></p>
 
 <table>
   <tr>
     <td width="50%" valign="top">
       <a href="films/last-jump/"><strong>最后一次跃迁</strong></a><br>
       <a href="https://tingfeng347.github.io/windworld/last-jump.html"><img src="films/last-jump/cover.jpg" width="100%" alt="最后一次跃迁"></a><br>
-      <a href="https://tingfeng347.github.io/windworld/last-jump.html"><strong>在线体验 3D</strong> · 2.12 MB</a>
+      <a href="https://tingfeng347.github.io/windworld/last-jump.html"><strong>在线体验 3D</strong> · 2.26 MB</a>
     </td>
     <td width="50%" valign="top">
       <a href="films/before-rain/"><strong>雨停之前</strong></a><br>
       <a href="https://tingfeng347.github.io/windworld/before-rain.html"><img src="assets/before-rain.jpg" width="100%" alt="雨停之前"></a><br>
-      <a href="https://tingfeng347.github.io/windworld/before-rain.html"><strong>在线体验 3D</strong> · 23.31 MB</a>
+      <a href="https://tingfeng347.github.io/windworld/before-rain.html"><strong>在线体验 3D</strong> · 23.53 MB</a>
     </td>
   </tr>
 </table>

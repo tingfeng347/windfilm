@@ -14,19 +14,19 @@
   <a href="renderer/dawn.cmake"><img src="https://img.shields.io/badge/WebGPU-Dawn-6277df?style=flat" alt="WebGPU · Dawn"></a>
 </p>
 
-<p align="center"><a href="https://tingfeng347.github.io/windworld/WindFilm.webm">Watch reel · 16s</a> · <a href="https://tingfeng347.github.io/windworld/transit.html">Try Transit · 109 KB</a> · <a href="https://github.com/tingfeng347/windworld/releases/tag/assets-v1">Offline demos</a></p>
+<p align="center"><a href="https://tingfeng347.github.io/windworld/WindFilm.webm">Watch reel · 16s</a> · <a href="https://tingfeng347.github.io/windworld/transit.html">Try Transit · 140 KB</a> · <a href="https://github.com/tingfeng347/windworld/releases/tag/assets-v1">Offline demos · v2</a></p>
 
 <table>
   <tr>
     <td width="50%" valign="top">
       <a href="films/last-jump/"><strong>The Last Jump</strong></a><br>
       <a href="https://tingfeng347.github.io/windworld/last-jump.html"><img src="films/last-jump/cover.jpg" width="100%" alt="The Last Jump"></a><br>
-      <a href="https://tingfeng347.github.io/windworld/last-jump.html"><strong>Launch 3D demo</strong> · 2.14 MB</a>
+      <a href="https://tingfeng347.github.io/windworld/last-jump.html"><strong>Launch 3D demo</strong> · 2.12 MB</a>
     </td>
     <td width="50%" valign="top">
       <a href="films/before-rain/"><strong>Before the Rain Stops</strong></a><br>
       <a href="https://tingfeng347.github.io/windworld/before-rain.html"><img src="assets/before-rain.jpg" width="100%" alt="Before the Rain Stops"></a><br>
-      <a href="https://tingfeng347.github.io/windworld/before-rain.html"><strong>Launch 3D demo</strong> · 17.23 MB</a>
+      <a href="https://tingfeng347.github.io/windworld/before-rain.html"><strong>Launch 3D demo</strong> · 23.31 MB</a>
     </td>
   </tr>
 </table>

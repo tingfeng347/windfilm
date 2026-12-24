@@ -36,6 +36,12 @@ class ResourceTests(unittest.TestCase):
         self.assertFalse(path.exists())
         self.assertEqual(other.read_bytes(), b'local')
 
+    def test_versioned_download_preserves_local_demo_name(self):
+        self.files['test.html']['asset'] = 'test-v2.html'
+        with patch.object(assets, 'urlopen', return_value=BytesIO(self.data)) as get:
+            self.assertEqual(assets.fetch('test.html'), self.cache / 'test.html')
+            self.assertEqual(get.call_args.args[0], assets.URL + 'test-v2.html')
+
     def test_failed_transfer_does_not_replace_or_delete_edits(self):
         self.cache.mkdir()
         dest = self.cache / 'test.html'

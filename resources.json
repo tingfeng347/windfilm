@@ -11,8 +11,9 @@
       "wav_sha256": "52f93f3802304b7d21484d39dd80087749ec113ec0be515a1b2fdb27d785cddd"
     },
     "before-rain.html": {
-      "bytes": 17228570,
-      "sha256": "066c6a6191835aeec86906c16ed8c4c9f58bae5ba2d1a389fe4a9ff4a23f5723"
+      "bytes": 23309952,
+      "sha256": "4de1b9dea8fb741e0aaadadf7dc775150673113c506adab4d63645624e260ec4",
+      "asset": "before-rain-v2.html"
     },
     "knock-back.flac": {
       "bytes": 4108329,
@@ -25,8 +26,9 @@
       "wav_sha256": "e32b76f9d413159efdb92d2571387fecc37ce3f97d92e63449ac14f237e5a432"
     },
     "last-jump.html": {
-      "bytes": 2135751,
-      "sha256": "86682ff8f1d886feb6139dc9c5b39b29222160d537e30de7ec82ed1e965305d6"
+      "bytes": 2123687,
+      "sha256": "099a74eabc172ab6d937f67c215247682e0f193a1b8499df92cdf21322764c24",
+      "asset": "last-jump-v2.html"
     },
     "sunrise-mechanic.flac": {
       "bytes": 5170624,
@@ -34,8 +36,9 @@
       "wav_sha256": "f624c4db2c53d79a64b6c254661f0780843e9e60f280e9de5fd9ffffaba0375d"
     },
     "transit.html": {
-      "bytes": 109464,
-      "sha256": "61fa4c9b100deb3b93e2a394b2842d924ea0a8c7e9c718b7e50cc3bece661a3a"
+      "bytes": 140477,
+      "sha256": "3a1763c90e9109377c6e0e30b239439f0dda837912145c63ff5bf3616fca15ce",
+      "asset": "transit-v2.html"
     }
   }
 }

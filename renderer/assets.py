@@ -29,7 +29,7 @@ def download(name, path):
     entry = FILES[name]
     for attempt in range(3):
         try:
-            with urlopen(URL + name, timeout=45) as response, path.open('wb') as out:
+            with urlopen(URL + entry.get('asset', name), timeout=45) as response, path.open('wb') as out:
                 total = 0
                 for chunk in iter(lambda: response.read(256 * 1024), b''):
                     total += len(chunk)

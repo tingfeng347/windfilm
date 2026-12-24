@@ -31,8 +31,8 @@
 </p>
 
 <p align="center">
-  <strong>Interactive 3D demos</strong> · <a href="https://tingfeng347.github.io/windfilm/last-jump.html">The Last Jump (2.14 MB)</a> · <a href="https://tingfeng347.github.io/windfilm/transit.html">Transit starter (109 KB)</a><br>
-  Both demos support WebGPU and WebGL 2. Download the HTML files from <a href="assets/">assets</a> for offline use. To export the other three films locally, run the commands under their covers.
+  <strong>Interactive 3D demos</strong> · <a href="https://tingfeng347.github.io/windfilm/last-jump.html">The Last Jump (2.14 MB)</a> · <a href="https://tingfeng347.github.io/windfilm/before-rain.html">Before the Rain Stops (26.5 MB)</a> · <a href="https://tingfeng347.github.io/windfilm/transit.html">Transit starter (109 KB)</a><br>
+  All three demos support WebGPU and WebGL 2. Download the HTML files from <a href="assets/">assets</a> for offline use. To export the other two films locally, run the commands under their covers.
 </p>
 
 <table>
@@ -53,9 +53,9 @@
   <tr>
     <td width="50%" valign="top">
       <a href="films/before-rain/"><strong>Before the Rain Stops</strong></a><br>
-      <a href="films/before-rain/"><img src="assets/before-rain.jpg" width="100%" alt="Before the Rain Stops"></a><br>
+      <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><img src="assets/before-rain.jpg" width="100%" alt="Before the Rain Stops"></a><br>
       A drop freezes. Rain rises from the streets.<br>
-      <code>python3 render.py web before-rain</code>
+      <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><strong>Launch 3D demo</strong> · 26.5 MB</a>
     </td>
     <td width="50%" valign="top">
       <a href="films/knock-back/"><strong>Knock Back</strong></a><br>

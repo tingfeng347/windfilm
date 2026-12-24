@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdint>
 #include <map>
+#include <numeric>
 #include <vector>
 
 namespace {
@@ -68,9 +69,18 @@ void render(Renderer& r) {
         fleet.indices=gpu.indices(indices);
         // Keep ships near the edges of the final shot at the end. A new
         // viewpoint can then trim an invisible suffix without a GPU upload.
-        std::stable_sort(fleets.begin(),fleets.end(),[](Q a,Q b) {
+        // Sort indices so MSVC's stable_sort needs no over-aligned Vec4 storage.
+        std::vector<uint32_t> order(fleets.size());
+        std::iota(order.begin(),order.end(),0u);
+        std::stable_sort(order.begin(),order.end(),[&fleets](uint32_t i,uint32_t j) {
+            const auto& a=fleets[i];
+            const auto& b=fleets[j];
             return std::abs(a.x)*(236-b.z) < std::abs(b.x)*(236-a.z);
         });
+        std::vector<Q> sorted;
+        sorted.reserve(fleets.size());
+        for (auto index : order) sorted.push_back(fleets[index]);
+        fleets.swap(sorted);
     }
     auto vertices = gpu.storage(1,mesh.data(),mesh.size());
     auto instances = gpu.storage(2,fleets.data(),fleets.size());

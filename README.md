@@ -31,8 +31,8 @@
 </p>
 
 <p align="center">
-  <strong>3D 交互演示</strong> · 从下方四部影片中任选一部，或试试 <a href="https://tingfeng347.github.io/windfilm/transit.html">Transit 入门示例（109 KB）</a>。<br>
-  点击封面即可体验。演示优先用 WebGPU，不可用时自动切换至 WebGL 2。离线使用可从 <a href="assets/">assets</a> 下载对应的 HTML。
+  <strong>在线体验 3D</strong> · <a href="https://tingfeng347.github.io/windfilm/last-jump.html">最后一次跃迁（2.14 MB）</a> · <a href="https://tingfeng347.github.io/windfilm/transit.html">Transit 入门示例（109 KB）</a><br>
+  两个演示支持 WebGPU 和 WebGL 2，可从 <a href="assets/">assets</a> 下载 HTML 离线体验。其他三部影片可按封面下方的命令在本地导出。
 </p>
 
 <table>
@@ -41,25 +41,25 @@
       <a href="films/last-jump/"><strong>最后一次跃迁</strong></a><br>
       <a href="https://tingfeng347.github.io/windfilm/last-jump.html"><img src="films/last-jump/cover.jpg" width="100%" alt="最后一次跃迁"></a><br>
       穿过虫洞后，有人在等他们。<br>
-      <a href="https://tingfeng347.github.io/windfilm/last-jump.html"><strong>在线体验 3D</strong> · 6.8 MB</a>
+      <a href="https://tingfeng347.github.io/windfilm/last-jump.html"><strong>在线体验 3D</strong> · 2.14 MB</a>
     </td>
     <td width="50%" valign="top">
       <a href="films/sunrise-mechanic/"><strong>日出维修员</strong></a><br>
       太阳闪了两下，灭了。老人拿起扳手。<br>
-      <a href="https://tingfeng347.github.io/windfilm/sunrise-mechanic.html"><strong>在线体验 3D</strong> · 45 MB</a>
+      <code>python3 render.py web sunrise-mechanic</code>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <a href="films/before-rain/"><strong>雨停之前</strong></a><br>
-      <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><img src="assets/before-rain.jpg" width="100%" alt="雨停之前"></a><br>
+      <a href="films/before-rain/"><img src="assets/before-rain.jpg" width="100%" alt="雨停之前"></a><br>
       水珠悬在伞沿，整座城市的雨开始向上落。<br>
-      <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><strong>在线体验 3D</strong> · 26.5 MB</a>
+      <code>python3 render.py web before-rain</code>
     </td>
     <td width="50%" valign="top">
       <a href="films/knock-back/"><strong>回敲</strong></a><br>
       宇航员敲了三下冰面，屏住呼吸。<br>
-      <a href="https://tingfeng347.github.io/windfilm/knock-back.html"><strong>在线体验 3D</strong> · 83.8 MB</a>
+      <code>python3 render.py web knock-back</code>
     </td>
   </tr>
 </table>
@@ -73,7 +73,14 @@
 
 ## 用 Agent 创作
 
-把仓库克隆到本地，用能读写文件、运行命令的 AI Agent 打开项目根目录。请 Agent 检查[运行环境](#运行环境)。如果它没有自动加载项目技能，可以直接让它读取 [`.agents/skills/windfilm/SKILL.md`](.agents/skills/windfilm/SKILL.md)。
+只想试用或创作时，用浅克隆跳过历史版本中的大型演示文件。
+
+```sh
+git clone --depth 1 https://github.com/tingfeng347/windfilm.git
+cd windfilm
+```
+
+用能读写文件、运行命令的 AI Agent 打开项目根目录。请 Agent 检查[运行环境](#运行环境)。如果它没有自动加载项目技能，可以直接让它读取 [`.agents/skills/windfilm/SKILL.md`](.agents/skills/windfilm/SKILL.md)。
 
 第一次可以用内置的 [Transit 模板](.agents/skills/windfilm/assets/film.cpp)试拍。
 
@@ -110,7 +117,7 @@ python3 render.py movie last-jump --web
 
 - **自由探索**　按 **F** 切换第一人称，拖动转头，**WASD** 移动，**Q / E** 升降。触屏支持单指环视、双指平移和缩放。
 - **自由驾驶**　在视角菜单选择「自由驾驶」，用 **W / S** 推进或倒车，**A / D** 转向，按空格启动跃迁。这是该片的[自定义交互](films/last-jump/interaction.js)。
-- **画质**　默认 2K，点左上角可切至 4K。网页每帧只采样快门中点，暂停拖动后松手，画面保持在最后的视角。音轨和字幕保留在视频中。
+- **画质与帧率**　默认以 2K、24 FPS 播放。左上角可独立切换节能、2K、4K 和 24、48 FPS。节能档与 4K 档暂停并停止拖动后，画面以 4K 精绘。音轨和字幕保留在视频中。
 
 只需网页时，`python3 render.py web last-jump` 导出单片，`python3 render.py web` 生成可切换全部影片的 `out/web/index.html`。详见[网页导出与交互接口](web/README.md)。
 

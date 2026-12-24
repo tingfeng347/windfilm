@@ -8,8 +8,7 @@ from .export import export
 
 def main():
     sources = {
-        **{name: render.FILMS / name for name in
-           ('last-jump', 'sunrise-mechanic', 'before-rain', 'knock-back')},
+        'last-jump': render.FILMS / 'last-jump',
         'transit': render.ROOT / '.agents/skills/windfilm/assets',
     }
     assets = render.ROOT / 'assets'

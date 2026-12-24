@@ -2,7 +2,7 @@
 
 ![宇航员在蓝光旁单膝跪下](cover.jpg)
 
-[十帧剧照](frames.jpg) · [立体声母带](audio/mix.wav)
+[十帧剧照](frames.jpg) · [立体声母带](https://github.com/tingfeng347/windfilm/releases/download/assets-v1/knock-back.flac)
 
 木卫二。一个人向脚下的冰层敲了三下。第三声过去，他屏住呼吸。
 
@@ -48,7 +48,7 @@
 
 ## 重建
 
-在[仓库根目录](../../README.md)执行，结果写入 `out/knock-back/`。工程自带[混音母带](audio/mix.wav)。
+在[仓库根目录](../../README.md)执行，结果写入 `out/knock-back/`。首次导出视频时自动获取[混音母带](https://github.com/tingfeng347/windfilm/releases/download/assets-v1/knock-back.flac)。
 
 运行 `python3 render.py web knock-back` 生成交互版，用浏览器打开 `out/knock-back/web/index.html`。
 

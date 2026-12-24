@@ -27,7 +27,7 @@ windfilm/
 │   │   ├── interaction.json   # 可选的网页镜头名称、代表帧和机位高度
 │   │   ├── scene/             # 摄影机、伞、街道和城市模型
 │   │   ├── shaders/           # 雨幕、折射、街景、色调映射
-│   │   ├── audio/             # 混音母带和可选的声音制作脚本
+│   │   ├── audio/             # 本地混音、原始对白及声音制作脚本
 │   │   ├── verify.py          # 根据本片的剪辑、光照、声音检查成片
 │   │   ├── cover.jpg
 │   │   └── README.md
@@ -37,7 +37,8 @@ windfilm/
 ├── .agents/skills/windfilm/   # WindFilm Agent 技能、动画和配乐示例
 ├── .agents/skills/windfilm-360/ # 用户明确要求时生成全景视频的可选技能
 ├── .agents/skills/windfilm-character/ # 按明确要求为指定角色做精细建模
-├── assets/                    # 首页图标、混剪、剧照、人物渲染图和单文件 HTML 演示
+├── resources.json             # 发布版资源的体积和 SHA-256
+├── assets/                    # 首页图标、剧照和人物渲染图
 ├── tests/                     # 合成场景、接口测试和 Metal 对照
 ├── docs/
 │   └── character-modeling.md  # 人物定妆、材质与复拍记录表
@@ -46,7 +47,7 @@ windfilm/
 
 [主技能](../.agents/skills/windfilm/SKILL.md)负责常规定妆与上色。[精细人物建模](../.agents/skills/windfilm-character/SKILL.md)与 [360° 全景](../.agents/skills/windfilm-360/SKILL.md)分别按需启用。人物造型、配色和复拍的记录方法见[人物制作手册](character-modeling.md)。
 
-首页四张影片封面的画幅统一为 256∶135。《雨停之前》和《回敲》的首页剧照分别用第 701 帧和第 186 帧单独渲染，分辨率为 1536 × 810，每帧 12 次采样。影片页保留各自的原始画幅。
+首页两张影片封面的画幅统一为 256∶135。《雨停之前》的首页剧照用第 701 帧单独渲染，分辨率为 1536 × 810，每帧 12 次采样。影片页保留各自的原始画幅。
 
 [女职员全身四视图](../assets/clerk-turnaround.jpg)由同一个彩色 3D 模型在 Blender 中以 0°、45°、90° 和 180° 四个机位渲染而成。中英文首页共用这张 3072 × 1536 的展示图。
 
@@ -64,7 +65,7 @@ python3 render.py still one-file 0 1 2 --width 512
 - `describe()` 返回中文标题、画幅、采样数、帧数和帧率。需要时填写切黑帧、分段帧号、10 位母版、无损音频和动作检查入口。
 - `render(Renderer&)` 装载场景，在 `frames()` 回调中按当前镜头绘制。每个快门样本完成后调用一次 `accumulate()`，公共循环负责最后的后期处理和像素读回。
 
-影片可以各自定义 `Shot` 和骨架。画面复杂以后再拆分 `scene/` 和 `shaders/`。可选的 `audio/mix.wav` 和 `zh.srt` 会被自动加入成片，字幕默认关闭。片内可提供 `verify.py` 并接受 `--preview`，省略时只执行通用视频检查。
+影片可以各自定义 `Shot` 和骨架。画面复杂以后再拆分 `scene/` 和 `shaders/`。可选的 `audio/mix.wav` 和 `zh.srt` 会被自动加入成片，字幕默认关闭。示例片缺少本地母带时自动从版本化资源缓存获取。片内可提供 `verify.py` 并接受 `--preview`，省略时只执行通用视频检查。
 
 | 要调整的内容 | 对应文件 |
 | --- | --- |

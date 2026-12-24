@@ -2,7 +2,7 @@
 
 [首页](../README.md)提供三个在线演示。[《最后一次跃迁》](https://tingfeng347.github.io/windfilm/last-jump.html)提供七个镜头和自由驾驶。[《雨停之前》](https://tingfeng347.github.io/windfilm/before-rain.html)可以从五个镜头中选择机位。[Transit](https://tingfeng347.github.io/windfilm/transit.html) 由 [Agent 模板](../.agents/skills/windfilm/assets/film.cpp)生成，演示如何用[一段交互脚本](../.agents/skills/windfilm/assets/interaction.js)改变曝光。
 
-三个演示优先使用 [WebGPU](webgpu.js)。浏览器没有提供可用设备，或播放时设备断开，页面会尝试用 [WebGL 2](webgl.js) 继续绘制，保留镜头、视角和交互。WebGL 2 需要支持浮点颜色附件。两种方式都不可用时，在线演示才会加载 16 秒的 [WindFilm 混剪](../assets/WindFilm.webm)，并提供重试按钮。
+三个演示优先使用 [WebGPU](webgpu.js)。浏览器没有提供可用设备，或播放时设备断开，页面会尝试用 [WebGL 2](webgl.js) 继续绘制，保留镜头、视角和交互。WebGL 2 需要支持浮点颜色附件。两种方式都不可用时，在线演示才会加载 16 秒的 [WindFilm 混剪](https://github.com/tingfeng347/windfilm/releases/download/assets-v1/WindFilm.webm)，并提供重试按钮。
 
 在仓库根目录运行以下命令。
 
@@ -105,6 +105,12 @@ C++ 的相机参数以四个连续的 `Vec4` 开头，WGSL 对应四个 `vec4f`�
 - 画布输出不包含音轨和字幕。实际帧率受 GPU 和场景复杂度影响。播放时钟可跳过来不及显示的帧，暂停后可用逗号、句号单独查看。
 - 浏览器可以更新相机和着色参数，无法在运行中执行 C++ 重建网格。各帧需要能独立绘制，不依赖上一帧的画面。固定资源可在 `r.frames` 前初始化。暂不支持在绘制中读回计算着色器结果。
 
+网格按字节平面压缩。索引可以存为无符号差值，连续镜头的相同几何前缀可引用同一份基础数据。解码器恢复原始字节和绘制顺序，直接切镜时只需加载对应基础块。
+
+## 发布资源
+
+[清单](../resources.json)把每份资源固定到一个版本，并记录文件大小、SHA-256 和音频还原后的 WAV 校验值。发布新版本时保留旧 Release，更新清单中的版本与校验值。音频为双声道 48 kHz、24 位 FLAC。发布前三份网页和混剪要在同一目录通过下方回退测试。Pages 部署会重新下载并校验这四份文件，沿用现有网址。
+
 ## 验证
 
 要更新中英文 README 链接的三个演示，在仓库根目录运行 `python3 -m web.demos`。[生成脚本](demos.py)要求 Tint 编译成功才会替换 `assets/` 下的 HTML。部署时把 `WindFilm.webm` 放在这些页面旁边。其余影片用 `python3 render.py web <id>` 导出到 `out/`，无需将生成的 HTML 提交到仓库。
@@ -117,6 +123,7 @@ python3 render.py web
 python3 render.py web last-jump
 node tests/check-web.cjs last-jump
 node tests/check-web.cjs --cycle
+python3 render.py assets --demos
 node tests/check-fallback.cjs --compare
 ```
 

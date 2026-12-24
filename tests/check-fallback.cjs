@@ -5,7 +5,8 @@ const {chromium} = require('playwright');
 const {compareFrame,checkFlight} = require('./check-web.cjs');
 
 const demos = ['last-jump','before-rain','transit'];
-const base = process.env.WINDFILM_SITE || pathToFileURL('assets/').href;
+const {release} = require('../resources.json');
+const base = process.env.WINDFILM_SITE || pathToFileURL('build/resources/'+release+'/').href;
 const url = name => new URL(name+'.html',base).href;
 
 async function noGraphics(browser) {

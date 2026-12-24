@@ -80,7 +80,7 @@ python3 render.py movie last-jump --web
 
 - **自由探索**　按 **F** 切换第一人称，拖动转头，**WASD** 移动，**Q / E** 升降。触屏支持单指环视、双指平移和缩放。
 - **自由驾驶**　在视角菜单选择「自由驾驶」，用 **W / S** 推进或倒车，**A / D** 转向，按空格启动跃迁。这是该片的[自定义交互](../films/last-jump/interaction.js)。
-- **画质与帧率**　默认以 2K、48 FPS 播放。左上角可独立切换节能、2K、4K 和 24、48 FPS。节能档与 4K 档暂停并停止拖动后，画面以 4K 精绘。音轨和字幕保留在视频中。
+- **画质与帧率**　默认以 2K、48 FPS 播放。左上角可独立切换节能、2K、4K 和「48 FPS / 不限」。节能档与 4K 档暂停并停止拖动后，画面以 4K 精绘。音轨和字幕保留在视频中。
 
 只需网页时，`python3 render.py web last-jump` 导出单片，`python3 render.py web` 生成可切换全部影片的 `out/web/index.html`。详见[网页导出与交互接口](../web/README.md)。
 

@@ -17,19 +17,20 @@ async function start() {
   let entering = playing;
   // Keep navigation in authored frame units, including half frames when paused.
   const steps = scene.subframes || 1;
-  let smooth = steps > 1;
+  const cuts = new Set([...scene.shots.map(shot => shot.frame),...(scene.cuts || [])]);
+  let uncapped = false;
   const rate = $('rate');
   rate.hidden = steps === 1;
   function showRate() {
-    const fps = scene.fps * (smooth ? steps : 1);
-    rate.textContent = fps + ' FPS';
-    rate.title = '目标帧率 ' + fps + '，切换到 ' + scene.fps * (smooth ? 1 : steps) + ' 帧/秒';
+    const fixed = scene.fps * steps + ' FPS';
+    rate.textContent = uncapped ? '不限' : fixed;
+    rate.title = '目标帧率 ' + rate.textContent + '，切换到 ' + (uncapped ? fixed : '不限');
     rate.setAttribute('aria-label',rate.title);
-    rate.setAttribute('aria-pressed',String(smooth));
+    rate.setAttribute('aria-pressed',String(uncapped));
   }
   showRate();
   rate.onclick = () => {
-    smooth = !smooth;
+    uncapped = !uncapped;
     rate.blur();
     showRate();
     interact();
@@ -141,7 +142,7 @@ async function start() {
     index = frame;
   }
   function seek(frame, jump = true) {
-    position = clamp(frame,0,scene.frameCount-1/(smooth ? steps : 1));
+    position = clamp(frame,0,scene.frameCount-1/steps);
     entering = false;
     previous = undefined;
     locate(position,jump);
@@ -201,8 +202,7 @@ async function start() {
     const running = playing && !special;
     if (running) {
       position = (position + dt*scene.fps) % scene.frameCount;
-      const cadence = smooth ? steps : 1;
-      locate(Math.floor(position*cadence)/cadence);
+      locate(uncapped ? position : Math.floor(position*steps)/steps);
       if (position >= scene.fps*1.4 || chapter) entering = false;
     }
     if (special || running) elapsed += dt;
@@ -216,11 +216,18 @@ async function start() {
       dirty = false;
       const paused = !running && !special && !moving && !gestureTimer;
       const current = paused && profile === scene.economy ? scene : profile;
-      const sample = special ? scene.frameCount*steps : Math.round(index*steps);
+      const sample = special ? scene.frameCount*steps : Math.floor(index*steps);
       const batch = await store.frame(current,sample,running);
+      let blend;
+      const fraction = index*steps - sample;
+      if (uncapped && !special && fraction > 0 && sample+1 < scene.frameCount*steps &&
+          !cuts.has((sample+1)/steps)) {
+        const next = await store.frame(current,sample+1,running);
+        blend = cameraBlend(current,batch.commands,next,fraction);
+      }
       if (dirty || stopped) return !stopped;
       const refine = paused && current === scene ? custom.stillSample : undefined;
-      await execute(current,batch.commands,batch.assets,controls.uniform,camera,refine);
+      await execute(current,batch.commands,batch.assets,controls.uniform,camera,refine,blend);
       if (stopped) return false;
       if (!document.body.classList.contains('ready')) {
         document.body.classList.add('ready');
@@ -295,9 +302,8 @@ async function start() {
       entering = true;
     } else if ((name === ',' || name === '.') && !special) {
       setPlaying(false);
-      const cadence = smooth ? steps : 1;
-      const next = name === '.' ? Math.floor(index*cadence)+1 : Math.ceil(index*cadence)-1;
-      seek(next/cadence,false);
+      const next = name === '.' ? Math.floor(index*steps)+1 : Math.ceil(index*steps)-1;
+      seek(next/steps,false);
     } else if (name === '+' || name === '=' || name === '-') {
       camera.zoom(name === '-' ? 1.12 : 1/1.12);
       interact();

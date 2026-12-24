@@ -112,10 +112,11 @@ async function inspect(browser, name, cycle) {
   const live = (await get()).sizes[0];
   assert.equal(Number(live.split('x')[0]),Math.min(2560,info.width));
   await state('playing');
-  if (info.subframes > 1) {
+  if (films.includes(name)) {
     assert.equal(await page.textContent('#rate'),'48 FPS');
     await page.click('#rate');
-    assert.equal(await page.textContent('#rate'),'24 FPS');
+    assert.equal(await page.textContent('#rate'),'不限');
+    await page.waitForFunction(() => Number(document.querySelector('canvas').dataset.frame)*2 % 1 > 0);
     await page.click('#rate');
     assert.equal(await page.textContent('#rate'),'48 FPS');
   }

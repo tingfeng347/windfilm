@@ -143,6 +143,28 @@ function recordingStore(scene) {
   return {setup:profile => load(profile.initial), frame};
 }
 
+// Blend recorded float camera blocks (pose, time and lighting), never draw
+// commands or geometry. Match by draw and binding so mirrored views stay separate.
+function cameraBlend(profile, commands, next, fraction) {
+  const pairs = new Map();
+  for (let i=0; i<commands.length; ++i) {
+    const a = commands[i], b = next.commands[i];
+    if (a[0] !== 'draw' || b?.[0] !== 'draw' || a[1] !== b[1] || a[2] !== b[2]) continue;
+    for (let j=10; j<a.length; ++j) {
+      const [slot,id] = a[j];
+      if (!id || pairs.has(id) || profile.buffers[id][0] !== 'CAMERA' || b[j]?.[0] !== slot) continue;
+      const other = profile.buffers[b[j][1]];
+      if (other?.[0] !== 'CAMERA' || !other[4] || other[3] !== profile.buffers[id][3]) continue;
+      pairs.set(id,new Float32Array(next.assets.get(other[5]),other[2],other[3]/4));
+    }
+  }
+  return (id,values) => {
+    const target = pairs.get(id);
+    if (!target) return;
+    for (let i=0; i<values.length; ++i) values[i] += fraction*(target[i]-values[i]);
+  };
+}
+
 async function renderer(scene, store, retry, geometry) {
   let draw, failure;
   let device = await requestDevice();
@@ -198,7 +220,7 @@ async function renderer(scene, store, retry, geometry) {
 
 async function playback(scene, store, backend, geometry) {
   const buffers = new Map(), layers = new Map(), depthCache = new WeakMap();
-  async function execute(layer, commands, assets, update, camera) {
+  async function execute(layer, commands, assets, update, camera, blend) {
     const {profile,textures} = layer;
     const target = ([id,mip,slice]) => id ? [textures.get(id),mip,slice] : null;
     backend.begin();
@@ -225,6 +247,8 @@ async function playback(scene, store, backend, geometry) {
         let bytes = new Uint8Array(assets.get(block),offset,size);
         if (editable) {
           bytes = bytes.slice();
+          // Packed constant words are zero in both samples. Restore them last.
+          if (blend && dynamic && kind === 'CAMERA') blend(id,new Float32Array(bytes.buffer));
           if (constants) {
             const words = new Uint32Array(bytes.buffer);
             for (const [i,value] of constants) words[i] = value;
@@ -335,14 +359,14 @@ async function playback(scene, store, backend, geometry) {
     layers.set(profile,layer);
   }
   await prepare(scene.motion || scene);
-  return async (profile,commands,assets,update,camera,refine) => {
+  return async (profile,commands,assets,update,camera,refine,blend) => {
     if (!layers.has(profile)) await prepare(profile);
     if (canvas.width !== profile.width || canvas.height !== profile.height) {
       canvas.width = profile.width;
       canvas.height = profile.height;
     }
     const layer = layers.get(profile);
-    if (!refine) return execute(layer,commands,assets,update,camera);
+    if (!refine) return execute(layer,commands,assets,update,camera,blend);
 
     // Replay just the scene and accumulation passes, alternating the two HDR
     // textures. Only the final sample runs bloom and presents the canvas.
@@ -359,7 +383,7 @@ async function playback(scene, store, backend, geometry) {
         refine(slot,values,i);
       };
       await execute(i===1 ? {profile,textures:swapped} : layer,
-                    i===2 ? commands : prefix,assets,sample,camera);
+                    i===2 ? commands : prefix,assets,sample,camera,blend);
     }
   };
 }

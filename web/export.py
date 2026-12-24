@@ -362,6 +362,8 @@ def package(scene, binary, info, width, dimensions, navigation='', *, demo=False
     data, chunks = capture((width,height))
     data.update(title=info['title'], fps=info['fps'], frameCount=visible, shots=shots, explore=explore)
     data['subframes'] = steps
+    if steps > 1:
+        data['cuts'] = info['cuts']
     if dual_resolution:
         motion, live = capture(dimensions(info, 2560), 'live-')
         if motion['shader'] != data['shader']:

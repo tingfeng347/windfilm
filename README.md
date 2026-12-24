@@ -32,7 +32,7 @@
 
 <p align="center">
   <strong>在线体验 3D</strong> · <a href="https://tingfeng347.github.io/windfilm/last-jump.html">最后一次跃迁（2.14 MB）</a> · <a href="https://tingfeng347.github.io/windfilm/before-rain.html">雨停之前（26.5 MB）</a> · <a href="https://tingfeng347.github.io/windfilm/transit.html">Transit 入门示例（109 KB）</a><br>
-  三个演示支持 WebGPU 和 WebGL 2，可从 <a href="assets/">assets</a> 下载 HTML 离线体验。其他两部影片可按封面下方的命令在本地导出。
+  三个演示支持 WebGPU 和 WebGL 2，可从 <a href="assets/">assets</a> 下载 HTML 离线体验。
 </p>
 
 <table>
@@ -44,22 +44,10 @@
       <a href="https://tingfeng347.github.io/windfilm/last-jump.html"><strong>在线体验 3D</strong> · 2.14 MB</a>
     </td>
     <td width="50%" valign="top">
-      <a href="films/sunrise-mechanic/"><strong>日出维修员</strong></a><br>
-      太阳闪了两下，灭了。老人拿起扳手。<br>
-      <code>python3 render.py web sunrise-mechanic</code>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
       <a href="films/before-rain/"><strong>雨停之前</strong></a><br>
       <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><img src="assets/before-rain.jpg" width="100%" alt="雨停之前"></a><br>
       水珠悬在伞沿，整座城市的雨开始向上落。<br>
       <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><strong>在线体验 3D</strong> · 26.5 MB</a>
-    </td>
-    <td width="50%" valign="top">
-      <a href="films/knock-back/"><strong>回敲</strong></a><br>
-      宇航员敲了三下冰面，屏住呼吸。<br>
-      <code>python3 render.py web knock-back</code>
     </td>
   </tr>
 </table>
@@ -156,14 +144,12 @@ python3 render.py verify last-jump --panorama
 
 每部短片都从 `film.cpp` 开始。影片定义场景、动作和镜头，引擎负责[相机采样与曝光累积](renderer/main.cpp)、[GPU 渲染管线](renderer/gpu.cpp)和[视频编码](renderer/encode.py)。同一套代码通过 Dawn 在 macOS、Windows 和 Linux 上分别优先使用 Metal、D3D12 和 Vulkan。
 
-在《回敲》的近景中，摄影机在快门开启期间选取 16 个时刻，每次都改变光圈上的采样点和像素内的采样位置。引擎将这些样本累积成一帧，再处理[景深、辉光和色调映射](films/knock-back/shaders/optics.wgsl)。手套敲下时的运动模糊和远处冰脊的虚焦都随镜头变化。
+《最后一次跃迁》的[离线渲染程序](films/last-jump/film.cpp)默认每帧采样 8 次。每次采样时，摄影机的曝光时刻和像素内的采样位置都会变化。引擎把这些样本累积成一帧，再做[辉光与色调映射](films/last-jump/shaders/optics.wgsl)。
 
 | 镜头 | 实现方式 |
 | --- | --- |
 | 《最后一次跃迁》的行星环 | [WGSL 着色器](films/last-jump/shaders/planets.wgsl)计算视线与球面、环面的交点。环带和投在行星上的阴影共用同一套密度参数。 |
-| 《日出维修员》的手部动作 | [C++ 关节动画](films/sunrise-mechanic/scene/gestures.hpp)控制手指姿态，让抓握动作与工具位置配合。 |
 | 《雨停之前》的街道倒影 | [镜像摄影机](films/before-rain/film.cpp)从水面下方绘制街景，[水面着色器](films/before-rain/shaders/water.wgsl)再用雨滴激起的波纹扰动倒影。 |
-| 《回敲》的敲击动作 | [计算着色器](films/knock-back/shaders/contacts.wgsl)逐帧测量指尖与目标接触点的距离，检查敲击时机。 |
 
 ## 先看一帧
 

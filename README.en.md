@@ -61,10 +61,10 @@
 
 ## Create with an agent
 
-For a smaller download, use a shallow clone to skip large demo files in older revisions.
+A standard clone includes the engine, film sources, original audio mixes and three playable demos. For a smaller, source-only download, see the alternative below.
 
 ```sh
-git clone --depth 1 https://github.com/tingfeng347/windfilm.git
+git clone https://github.com/tingfeng347/windfilm.git
 cd windfilm
 ```
 

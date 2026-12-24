@@ -32,7 +32,7 @@
 
 <p align="center">
   <strong>Interactive 3D demos</strong> · <a href="https://tingfeng347.github.io/windfilm/last-jump.html">The Last Jump (2.14 MB)</a> · <a href="https://tingfeng347.github.io/windfilm/before-rain.html">Before the Rain Stops (26.5 MB)</a> · <a href="https://tingfeng347.github.io/windfilm/transit.html">Transit starter (109 KB)</a><br>
-  All three demos support WebGPU and WebGL 2. Download the HTML files from <a href="assets/">assets</a> for offline use. To export the other two films locally, run the commands under their covers.
+  All three demos support WebGPU and WebGL 2. Download the HTML files from <a href="assets/">assets</a> for offline use.
 </p>
 
 <table>
@@ -44,22 +44,10 @@
       <a href="https://tingfeng347.github.io/windfilm/last-jump.html"><strong>Launch 3D demo</strong> · 2.14 MB</a>
     </td>
     <td width="50%" valign="top">
-      <a href="films/sunrise-mechanic/"><strong>The Sunrise Mechanic</strong></a><br>
-      The sun goes out. A mechanic reaches for his wrench.<br>
-      <code>python3 render.py web sunrise-mechanic</code>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
       <a href="films/before-rain/"><strong>Before the Rain Stops</strong></a><br>
       <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><img src="assets/before-rain.jpg" width="100%" alt="Before the Rain Stops"></a><br>
       A drop freezes. Rain rises from the streets.<br>
       <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><strong>Launch 3D demo</strong> · 26.5 MB</a>
-    </td>
-    <td width="50%" valign="top">
-      <a href="films/knock-back/"><strong>Knock Back</strong></a><br>
-      Three knocks on the ice. An astronaut holds his breath.<br>
-      <code>python3 render.py web knock-back</code>
     </td>
   </tr>
 </table>
@@ -156,14 +144,12 @@ In a 360° player, viewers can look around as the camera follows the film. Use t
 
 Each film starts in `film.cpp`, which defines the scene, action and camera moves. The engine handles [camera sampling and exposure accumulation](renderer/main.cpp), [GPU render passes](renderer/gpu.cpp) and [video encoding](renderer/encode.py). Through Dawn, the same code prefers Metal on macOS, D3D12 on Windows and Vulkan on Linux.
 
-For a close-up in *Knock Back*, the camera samples 16 moments while the shutter is open. Each sample also shifts the point on the lens and the position within the pixel. The engine accumulates the samples into one frame, then applies [depth of field, bloom and tone mapping](films/knock-back/shaders/optics.wgsl). As the camera moves, the glove blurs during the knock and distant ice ridges fall out of focus.
+The [offline renderer for *The Last Jump*](films/last-jump/film.cpp) takes eight samples per frame by default. Each sample uses a different time within the shutter interval and a different position within the pixel. The engine combines the samples into one frame before applying [bloom and tone mapping](films/last-jump/shaders/optics.wgsl).
 
 | Shot | Implementation |
 | --- | --- |
 | Planetary rings in *The Last Jump* | A [WGSL shader](films/last-jump/shaders/planets.wgsl) intersects rays with the planet and its ring plane. The rings and their shadows share a density function. |
-| Hand animation in *The Sunrise Mechanic* | [C++ joint animation](films/sunrise-mechanic/scene/gestures.hpp) coordinates the mechanic’s grip with the position of his tools. |
 | Street reflections in *Before the Rain Stops* | A [mirrored camera](films/before-rain/film.cpp) renders the street from below the water. A [water shader](films/before-rain/shaders/water.wgsl) distorts the reflection with rain ripples. |
-| Knock timing in *Knock Back* | A [compute shader](films/knock-back/shaders/contacts.wgsl) measures the distance from the fingertip to the intended contact point in every frame. |
 
 ## Render a frame
 

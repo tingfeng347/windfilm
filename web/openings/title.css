@@ -5,18 +5,18 @@
 #notice picture{z-index:-3}
 .veil{z-index:-1;background:linear-gradient(#0006,transparent 27%,transparent 60%,#0009)}
 .light{z-index:-2}
-.signature,.arrival{position:absolute;left:var(--edge);display:flex;align-items:center;
+.signature,.arrival{color:var(--hint);position:absolute;left:var(--edge);display:flex;align-items:center;
   gap:11px;text-shadow:0 1px 8px #0009}
 .signature{top:max(6vh,env(safe-area-inset-top));font-size:11px;letter-spacing:.32em;font-weight:600}
 .signature svg{width:25px}
 .arrival{bottom:max(6vh,env(safe-area-inset-bottom));font-size:12px;letter-spacing:.16em}
 .arrival:before{content:"";width:68px;height:1px;background:linear-gradient(90deg,#ffffff40,white,#ffffff40) 0/200% 100%;
   animation:scan 1.4s ease-in-out infinite alternate}
-.lockup{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:94vw;
+.lockup{color:white;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:94vw;
   text-shadow:0 2px 20px #0009;animation:resolve .75s ease-out both}
-.lockup b{display:block;font:500 clamp(24px,min(5vw,9vh),100px)/1.35 "Songti SC","STSong","Noto Serif CJK SC",serif;
+.lockup b{opacity:.88;display:block;font:500 clamp(24px,min(5vw,9vh),100px)/1.35 "Songti SC","STSong","Noto Serif CJK SC",serif;
   letter-spacing:.18em;padding-left:.18em;overflow-wrap:anywhere}
-.lockup span{display:block;margin-top:1em;letter-spacing:.44em;padding-left:.44em;
+.lockup span{opacity:.82;display:block;margin-top:1em;letter-spacing:.44em;padding-left:.44em;
   font:500 clamp(9px,1vw,19px)/1.4 system-ui,sans-serif}
 .lockup span:empty{display:none}
 @keyframes resolve{from{opacity:.3;filter:blur(5px)}to{opacity:1;filter:none}}

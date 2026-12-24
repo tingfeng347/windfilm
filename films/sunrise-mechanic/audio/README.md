@@ -1,6 +1,8 @@
 # 《日出维修员》声音工程
 
-[完整混音](mix.wav) 是一条 30 秒、48 kHz、24 位立体声 WAV。剪辑时把下面三条轨道从第 0 帧起对齐，保留各自原始音量并相加，就能还原混音。仓库只保留母带和干声。要生成这三条分轨，可按下方命令重建混音。
+在仓库根目录执行 `python3 render.py assets sunrise-mechanic` 可以获取原始混音，程序会打印还原后的 WAV 路径。这里的 `mix.wav` 指本地另行制作的混音，会优先用于导出。
+
+[完整混音](https://github.com/tingfeng347/windfilm/releases/download/assets-v1/sunrise-mechanic.flac) 是一条 30 秒、48 kHz、24 位立体声 WAV。剪辑时把下面三条轨道从第 0 帧起对齐，保留各自原始音量并相加，就能还原混音。仓库保留干声，母带随资源包发布。要生成这三条分轨，可按下方命令重建混音。
 
 | 分轨 | 内容 |
 | --- | --- |
@@ -22,7 +24,7 @@
 
 ## 重建
 
-正常渲染直接使用 [mix.wav](mix.wav)。以下命令从仓库根目录执行，仅用于重新制作声音，**会替换工作区的混音母带**。需要 uv 和 FFmpeg，Python 依赖版本写在 [mix.py](mix.py) 开头。
+正常渲染自动获取[无损混音](https://github.com/tingfeng347/windfilm/releases/download/assets-v1/sunrise-mechanic.flac)。以下命令从仓库根目录执行，仅用于重新制作声音，**会替换工作区的混音母带**。需要 uv 和 FFmpeg，Python 依赖版本写在 [mix.py](mix.py) 开头。
 
 ```sh
 uv run --no-project --script films/sunrise-mechanic/audio/mix.py --stems

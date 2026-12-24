@@ -6,11 +6,10 @@ out/
 *.zip
 **/audio/stems/
 
-# Ship only the three featured browser demos. Local exports belong in out/.
+# Release assets and locally authored masters are never committed.
 /assets/*.html
-!/assets/before-rain.html
-!/assets/last-jump.html
-!/assets/transit.html
+/assets/WindFilm.webm
+/films/*/audio/mix.wav
 
 # Local dependencies, generated voice models and editor files
 .model/

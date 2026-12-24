@@ -45,7 +45,7 @@ function fail(error) {
   console.error(error);
 }
 
-async function unpack(id) {
+async function unpack(id, block) {
   const element = $(id);
   const encoded = element.textContent;
   if (id === 'scene') element.remove();
@@ -71,12 +71,21 @@ async function unpack(id) {
   const records = Number(element.dataset.records) || 0;
   const offset = lanes.length - records*4;
   const count = offset / stride;
-  const bytes = new Uint8Array(records ? records*stride : lanes.length);
-  for (let i=0, out=0; i<(records || count); i++) {
+  const head = Number(element.dataset.head) || 0;
+  const bytes = new Uint8Array(head + (records ? records*stride : lanes.length));
+  if (head) {
+    const base = await block(Number(element.dataset.base));
+    bytes.set(new Uint8Array(base, 0, head));
+  }
+  for (let i=0, out=head; i<(records || count); i++) {
     const p = offset+i;
     const record = records ? lanes[p] | (lanes[p+records] << 8) |
       (lanes[p+2*records] << 16) | (lanes[p+3*records] << 24) : i;
     for (let lane=0; lane<stride; lane++) bytes[out++] = lanes[lane*count+record];
+  }
+  if (element.dataset.delta) {
+    const indices = new Uint32Array(bytes.buffer, head);
+    for (let i=1; i<indices.length; i++) indices[i] += indices[i-1];
   }
   return bytes.buffer;
 }
@@ -87,11 +96,12 @@ async function readJSON(id) {
 
 function recordingStore(scene) {
   const blocks = new Map(), batches = new Map();
+  function block(id) {
+    if (!blocks.has(id)) blocks.set(id, unpack('assets-'+id, block));
+    return blocks.get(id);
+  }
   function load(ids) {
-    return Promise.all(ids.map(async id => {
-      if (!blocks.has(id)) blocks.set(id, unpack('assets-'+id));
-      return [id, await blocks.get(id)];
-    })).then(entries => new Map(entries));
+    return Promise.all(ids.map(async id => [id, await block(id)])).then(entries => new Map(entries));
   }
   function request(profile,index) {
     const key = profile.prefix+index;

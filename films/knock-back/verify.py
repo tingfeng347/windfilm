@@ -3,6 +3,7 @@ from array import array
 from fractions import Fraction
 from hashlib import sha256
 import json
+import os
 from math import log10
 from pathlib import Path
 import re
@@ -41,7 +42,7 @@ def audio(path):
     return run(*ff,'-i',path,'-map','0:a:0','-f','s24le','-')
 
 def analyze_sound(path,lossless):
-    source=root/'audio/mix.wav'
+    source=Path(os.environ.get('WINDFILM_MIX', root/'audio/mix.wav'))
     samples=array('f',run(*ff,'-i',path,'-map','0:a:0','-f','f32le','-'))
     n=len(samples)//2
     # AAC emits whole blocks. Any final padding is outside the 30 s MP4 edit.

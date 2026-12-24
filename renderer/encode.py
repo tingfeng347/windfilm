@@ -78,7 +78,7 @@ def check_frames(path, frames, *, streams=None):
 
 def tracks(film, master, *, faststart=True):
     inputs, maps = [], ['-map', '0:v:0']
-    mix, subs = film.source / 'audio/mix.wav', film.source / 'zh.srt'
+    mix, subs = getattr(film, 'mix', film.source / 'audio/mix.wav'), film.source / 'zh.srt'
     if mix.is_file():
         inputs += ['-i', mix]
         maps += ['-map', '1:a:0']

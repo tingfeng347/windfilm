@@ -3,8 +3,8 @@ on:
   push:
     branches: [main]
     paths:
-      - 'assets/*.html'
-      - 'assets/WindFilm.webm'
+      - 'resources.json'
+      - 'renderer/assets.py'
       - '.github/workflows/demos.yml'
   workflow_dispatch:
 
@@ -30,8 +30,10 @@ jobs:
       - name: Stage standalone demos
         run: |
           mkdir site
-          cp assets/{last-jump,before-rain,transit}.html site/
-          cp assets/WindFilm.webm site/
+          python3 render.py assets --demos
+          cache=$(python3 -c 'from renderer.assets import CACHE; print(CACHE)')
+          cp "$cache"/{last-jump,before-rain,transit}.html site/
+          cp "$cache/WindFilm.webm" site/
           # Keep old bookmarks useful without shipping the two large exports.
           for film in sunrise-mechanic knock-back; do
             url="https://github.com/$GITHUB_REPOSITORY/tree/main/films/$film"

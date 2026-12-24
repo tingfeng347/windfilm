@@ -3,9 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>/*TITLE*/ · WindWorld</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 23'%3E%3Cpath fill='%23bbf4e7' d='M0 20 15 2h6L6 20zm10 0L25 2h7L17 20zm11 0 9-11v11z'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 23'%3E%3Cpath fill='%23ffffff' d='M0 20 15 2h6L6 20zm10 0L25 2h7L17 20zm11 0 9-11v11z'/%3E%3C/svg%3E">
 <style>
-:root{color-scheme:dark;--edge:clamp(22px,3.4vw,90px);--accent:#bbf4e7}
+:root{color-scheme:dark;--edge:clamp(22px,3.4vw,90px)}
 *{box-sizing:border-box}
 body{margin:0;background:#05090e;color:#fff;font:14px system-ui,sans-serif;overflow:hidden;user-select:none}
 canvas,#notice,#overlay{position:fixed;inset:0;width:100%;height:100%}
@@ -28,9 +28,9 @@ footer{align-items:flex-end}
 #quality:disabled svg{display:none}
 button,select{font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:42px;
   color:inherit;padding:0 16px;cursor:pointer;border:1px solid #ffffff52;border-radius:24px;
-  background:#060d1766;backdrop-filter:blur(16px);pointer-events:auto;touch-action:none;transition:background .2s}
-button:hover,select:hover{background-color:#415366b3}
-button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+  background:#11111466;backdrop-filter:blur(16px);pointer-events:auto;touch-action:none;transition:background .2s}
+button:hover,select:hover{background-color:#49494db3}
+button:focus-visible,select:focus-visible{outline:2px solid white;outline-offset:4px}
 select{appearance:none;-webkit-appearance:none;max-width:32vw;text-overflow:ellipsis;letter-spacing:.06em;
   padding:0 38px 0 19px;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1.5 1.75 4.5 4.5 4.5-4.5' fill='none' stroke='white' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -38,26 +38,24 @@ select{appearance:none;-webkit-appearance:none;max-width:32vw;text-overflow:elli
 [hidden],.details:empty{display:none!important}
 .controls{flex-direction:column;align-items:flex-end}
 .tools{gap:9px}
-#play{background:var(--accent);color:#061a1b;font-weight:600;min-width:92px}
-#play:hover{background:white}
+#play{min-width:92px}
 #play[aria-label="播放"] .pause,#play[aria-label="暂停"] .play{display:none}
 #play svg{fill:currentColor;stroke:none}
 .first-person canvas{cursor:crosshair}
-.first-person #mode{border-color:var(--accent);color:var(--accent)}
+.first-person #mode{border-color:white;color:white}
 .first-person .hints .orbit-hint,.first-person .hints .pan-hint{display:none}
 button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65}
 #hide{width:42px;padding:0}
-#zone,#hud{color:var(--accent);letter-spacing:.14em;font-size:12px}
+#zone,#hud{color:white;letter-spacing:.14em;font-size:12px}
 #hud{font:12px ui-monospace,monospace;letter-spacing:.07em}
 .details:not(:has(span:not(:empty))){display:none}
 .details span:empty{display:none}
 h1{font-size:clamp(27px,2.7vw,56px);letter-spacing:.1em;font-weight:550;line-height:1.45;margin:5px 0 10px}
-.hints{font-size:13px;letter-spacing:.04em;color:#f0f4f9;gap:24px}
+.hints{font-size:13px;letter-spacing:.04em;color:#fff;gap:24px}
 .hints span{display:inline-flex;align-items:center;gap:6px}
-.hints svg{width:17px;height:17px;stroke:var(--accent);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.hints svg{width:17px;height:17px;stroke:white;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 #help:not(:empty){border-left:1px solid #ffffff60;padding-left:20px}
-#action{background:var(--accent);border:0;color:#03151b;font-weight:600;padding:0 22px;min-height:47px}
-#action:not(:disabled):hover{background:#fff}
+#action{padding:0 22px;min-height:47px}
 #action:disabled{opacity:.75;cursor:wait}
 #touch,.mobile{display:none}
 #notice{isolation:isolate;pointer-events:none;display:grid;place-content:center;justify-items:center;gap:18px;
@@ -65,13 +63,13 @@ h1{font-size:clamp(27px,2.7vw,56px);letter-spacing:.1em;font-weight:550;line-hei
   padding:5vw;text-align:center;transition:opacity .45s ease,visibility .45s}
 #notice b{font-size:clamp(22px,min(5vw,8vh),56px);font-weight:500;letter-spacing:.18em;
   padding-left:.18em;line-height:1.4;overflow-wrap:anywhere;animation:reveal .85s cubic-bezier(.2,.7,.2,1) both}
-#notice small{font-size:11px;letter-spacing:.24em;color:var(--accent)}
+#notice small{font-size:11px;letter-spacing:.24em;color:white}
 #notice .signature{display:flex;align-items:center;gap:12px;font-size:11px;letter-spacing:.38em;
-  font-weight:650;color:var(--accent);animation:appear .5s both}
+  font-weight:650;color:white;animation:appear .5s both}
 .signature svg{width:24px}
 .horizon{position:absolute;left:50%;top:0;width:max(105vw,720px);height:100%;transform:translateX(-50%);z-index:-1}
 #notice .glint{transform-origin:600px 1400px;animation:drift 6s ease-in-out infinite alternate}
-#notice .track{width:142px;max-width:58vw;height:1px;background:#bbf4e72b;overflow:hidden;margin-top:5px}
+#notice .track{width:142px;max-width:58vw;height:1px;background:#ffffff2b;overflow:hidden;margin-top:5px}
 .track:before{content:"";display:block;width:100%;height:100%;background:linear-gradient(90deg,transparent,#b7fff3,transparent);
   animation:sweep 1.65s ease-in-out infinite}
 @keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
@@ -80,8 +78,7 @@ h1{font-size:clamp(27px,2.7vw,56px);letter-spacing:.1em;font-weight:550;line-hei
 .ready #notice .track:before,.ready #notice .glint{animation-play-state:paused}
 .fallback #notice{pointer-events:auto;overflow:auto;align-content:safe center;padding:var(--edge);gap:14px}
 .fallback #notice video{width:min(100%,960px);max-height:54vh;aspect-ratio:2;object-fit:contain}
-.fallback #notice p{max-width:38em;margin:0;color:#f0f4f9;line-height:1.7}
-.fallback #notice button{background:var(--accent);color:#061a1b;font-weight:600}
+.fallback #notice p{max-width:38em;margin:0;color:#fff;line-height:1.7}
 @media(min-width:560px) and (max-height:500px){
   .fallback #notice:has(video){grid-template-columns:minmax(0,1.7fr) minmax(190px,1fr);gap:8px 20px}
   .fallback #notice video{grid-area:1/1/5/2;max-height:85vh;align-self:center}
@@ -132,7 +129,7 @@ h1{font-size:clamp(27px,2.7vw,56px);letter-spacing:.1em;font-weight:550;line-hei
 <div id="overlay">
 <header>
   <div class="brand">
-    <svg viewBox="0 0 32 23" fill="currentColor" aria-hidden="true"><path d="M0 20 15 2h6L6 20zm10 0L25 2h7L17 20z"/><path fill="var(--accent)" d="m21 20 9-11v11z"/></svg>
+    <svg viewBox="0 0 32 23" fill="currentColor" aria-hidden="true"><path d="M0 20 15 2h6L6 20zm10 0L25 2h7L17 20z"/><path fill="white" d="m21 20 9-11v11z"/></svg>
     WINDWORLD <button id="quality"><span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 5h13l-3-3m4 9H2l3 3"/></svg></button>
     <button id="rate" hidden></button>
   </div>
@@ -193,7 +190,7 @@ h1{font-size:clamp(27px,2.7vw,56px);letter-spacing:.1em;font-weight:550;line-hei
     <g class="glint"><ellipse cx="600" cy="525" rx="98" ry="24" fill="url(#aura)"/>
       <ellipse cx="600" cy="525" rx="4" ry="2" fill="#effffb"/></g>
   </svg>
-  <span class="signature" aria-hidden="true"><svg viewBox="0 0 32 23" fill="currentColor" aria-hidden="true"><path d="M0 20 15 2h6L6 20zm10 0L25 2h7L17 20z"/><path fill="var(--accent)" d="m21 20 9-11v11z"/></svg>WINDWORLD</span>
+  <span class="signature" aria-hidden="true"><svg viewBox="0 0 32 23" fill="currentColor" aria-hidden="true"><path d="M0 20 15 2h6L6 20zm10 0L25 2h7L17 20z"/><path fill="white" d="m21 20 9-11v11z"/></svg>WINDWORLD</span>
   <b>/*TITLE*/</b>
   <span class="track" aria-hidden="true"></span>
   <small>正在进入场景</small>

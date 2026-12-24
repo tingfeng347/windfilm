@@ -13,12 +13,18 @@ strong{margin-right:auto;font-size:clamp(20px,3vw,44px);letter-spacing:.09em}
 button{pointer-events:auto;font:inherit;color:white;background:#11111466;backdrop-filter:blur(12px);border:1px solid #ffffff52;border-radius:30px;padding:10px 17px;cursor:pointer}
 button:hover{background:#49494db3}
 @media(max-width:640px){strong{width:100%}button{padding:9px 12px}header{font-size:11px}}
+#fullscreen{width:42px;height:42px;flex:none;padding:10px}
+#fullscreen svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:480px){header span{display:none}#fullscreen{margin-left:auto}}
 </style>
 <video id="movie" muted loop playsinline hidden src="data:video/mp4;base64,/*MP4*/"></video>
 <canvas></canvas>
-<header>WINDWORLD <small>360°</small><span style="margin-left:auto;letter-spacing:.03em">拖动环视 · 滚轮缩放</span></header>
+<header>WINDWORLD <small>360°</small><span style="margin-left:auto;letter-spacing:.03em">拖动环视 · 滚轮缩放</span><button id="fullscreen" hidden aria-label="浏览器全屏">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg>
+    </button></header>
 <footer><strong>/*TITLE*/</strong><button id="play">播放</button><button id="sound">开启声音</button><button id="reset">视角复位</button></footer>
 <script>
+/*FULLSCREEN*/
 const movie = document.querySelector('video');
 const canvas = document.querySelector('canvas');
 const play = document.getElementById('play');

@@ -380,7 +380,7 @@ def package(scene, binary, info, width, dimensions, navigation='', *, demo=False
             data['economy'] = economy
             chunks = extra + '\n' + chunks
     logic = script.read_text('utf8') if custom else 'function createInteraction() { return {}; }'
-    scripts = ['runtime.js', 'webgpu.js', 'camera.js', 'noise.js']
+    scripts = ['fullscreen.js', 'runtime.js', 'webgpu.js', 'camera.js', 'noise.js']
     if compiler:
         try:
             stages = glsl.shaders(compiler, data['shader'], entries, storage_slots)

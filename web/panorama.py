@@ -11,6 +11,7 @@ def viewer(film, movie, folder):
     """Downscale the preview without changing the spherical master."""
     template = Path(__file__).with_name('panorama.html')
     prefix, suffix = template.read_bytes().split(b'/*MP4*/')
+    suffix = suffix.replace(b'/*FULLSCREEN*/', template.with_name('fullscreen.js').read_bytes())
     title = html.escape(film.info['title']).encode('utf8')
     preview = folder / 'viewer.mp4'
     sp.run(encode.FFMPEG + ['-i', movie, '-map', '0:v:0', '-map', '0:a?',

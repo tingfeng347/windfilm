@@ -45,7 +45,7 @@ select{appearance:none;-webkit-appearance:none;max-width:32vw;text-overflow:elli
 .first-person #mode{border-color:white;color:white}
 .first-person .hints .orbit-hint,.first-person .hints .pan-hint{display:none}
 button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65}
-#hide{width:42px;padding:0}
+#hide,#fullscreen{width:42px;padding:0}
 #zone,#hud{color:white;letter-spacing:.14em;font-size:12px}
 #hud{font:12px ui-monospace,monospace;letter-spacing:.07em}
 .details:not(:has(span:not(:empty))){display:none}
@@ -122,6 +122,17 @@ h1{font-size:clamp(27px,2.7vw,56px);letter-spacing:.1em;font-weight:550;line-hei
   header:has(#scenes) .brand:has(#rate:not([hidden])) #quality{margin-left:0}
   header:has(#rate:not([hidden])){gap:5px}
 }
+@media(max-width:780px){
+  header:has(#scenes){flex-wrap:wrap}
+  header:has(#scenes) nav{display:contents}
+  #scenes{order:1;max-width:100%;margin-left:auto}
+  header:has(#scenes) .brand{margin-right:auto}
+}
+@media(max-width:390px){
+  header .brand>svg{display:none}
+  header #quality{margin-left:0}
+  #reset,#hide,#fullscreen{width:36px;min-height:36px}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:370px){header:has(#scenes) .brand>svg{display:none}header:has(#scenes) #quality{margin-left:0}}
 </style>
@@ -140,6 +151,9 @@ h1{font-size:clamp(27px,2.7vw,56px);letter-spacing:.1em;font-weight:550;line-hei
     </button>
     <button id="hide" title="隐藏界面 (H)，双击画面恢复" aria-label="隐藏界面">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
+    <button id="fullscreen" hidden aria-label="浏览器全屏">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg>
     </button>
   </nav>
 </header>

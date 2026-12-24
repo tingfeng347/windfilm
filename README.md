@@ -14,7 +14,7 @@
   <a href="renderer/dawn.cmake"><img src="https://img.shields.io/badge/WebGPU-Dawn-6277df?style=flat" alt="WebGPU · Dawn"></a>
 </p>
 
-<p align="center"><a href="https://tingfeng347.github.io/windworld/WindFilm.webm">观看混剪 · 16 秒</a> · <a href="https://tingfeng347.github.io/windworld/transit.html">体验 Transit · 244 KB</a> · <a href="https://github.com/tingfeng347/windworld/releases/tag/assets-v1">离线下载 · v3</a></p>
+<p align="center"><a href="https://tingfeng347.github.io/windworld/WindFilm.webm">观看混剪 · 16 秒</a> · <a href="https://tingfeng347.github.io/windworld/transit.html">体验 Transit · 245 KB</a> · <a href="https://github.com/tingfeng347/windworld/releases/tag/assets-v1">离线下载 · v4</a></p>
 
 <table>
   <tr>

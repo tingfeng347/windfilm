@@ -25,6 +25,8 @@ Job arguments(int argc, char** argv, const FilmInfo& info) {
         std::string_view option = argv[i];
 #ifndef WINDFILM_WEB
         if (option == "--cubemap") { job.cubemap = true; continue; }
+#else
+        if (option == "--playback") { job.playback = true; continue; }
 #endif
         if (option == "--master") { job.master = true; continue; }
         if (option == "--deep") { job.deep = true; continue; }
@@ -53,6 +55,8 @@ Job arguments(int argc, char** argv, const FilmInfo& info) {
     if (job.width<256 || job.width>8192 || job.height<120 || job.height>8192 ||
         job.samples<1 || job.samples>128)
         throw std::invalid_argument("Invalid render size or sample count");
+    if (job.playback && job.samples != 1)
+        throw std::invalid_argument("Playback profiles require a single sample");
     if (job.cubemap && job.width != job.height)
         throw std::invalid_argument("Cubemap faces must be square");
     if (job.frames.empty()) {
@@ -83,6 +87,9 @@ void printInfo(const FilmInfo& f) {
               << "{\"title\":" << std::quoted(f.title)
               << ",\"width\":" << f.width << ",\"height\":" << f.height
               << ",\"fps\":" << f.fps << ",\"frames\":" << f.frames
+#ifdef WINDFILM_WEB
+              << ",\"subframes\":" << f.webSubframes
+#endif
               << ",\"cutBlack\":" << f.cutBlack
               << ",\"samples\":" << f.samples << ",\"deep\":" << f.highDepth
               << ",\"check\":" << (f.check != nullptr)
@@ -110,8 +117,10 @@ Sample cameraSample(int index, int count) {
 Renderer::Renderer(const FilmInfo& info, const Job& job)
     : info(info), job(job), width(job.width), height(job.height),
       color(gpu.texture(width,height)), depth(gpu.texture(width,height,depthFormat)),
-      layers{gpu.texture(width,height),gpu.texture(width,height)},
-      bloom(gpu.texture(width/2,height/2,hdr,true)),
+      // The motion profiles never replay the accumulation pass for still samples.
+      // Bind a placeholder for the unused previous sample, preserving texture IDs.
+      layers{gpu.texture(width,height),job.playback ? gpu.texture(1,1) : gpu.texture(width,height)},
+      bloom(gpu.texture(width/2,height/2,hdr,true,1,info.bloomLevels)),
       output(gpu.texture(width,height,job.deep ? Format::RGBA16Uint : Format::BGRA8Unorm)) {
     if (job.cubemap) gpu.cubeFace = 0;
 }
@@ -156,25 +165,30 @@ void Renderer::frames(const std::function<void(int)>& draw) {
     for (int frame : job.frames) {
         interactive = job.interactive || (job.explore >= 0 && done+1 == job.frames.size());
 #ifdef WINDFILM_WEB
-        std::cout << "[\"frame\"," << frame << "]\n";
-#endif
+        int steps=interactive ? 1 : info.webSubframes;
+        for (int step=0;step<steps;++step) {
+            frameOffset=float(step)/steps;
+            std::cout << "[\"frame\"," << frame << "]\n";
+            samples=0;
+            focus=false;
+            draw(frame);
+            finishFrame();
+        }
+#else
         for (int face = 0; face < (job.cubemap ? 6 : 1); ++face) {
             samples=0;
             focus=false;
             gpu.cubeFace = job.cubemap ? face : -1;
-#ifndef WINDFILM_WEB
             gpu.faceCameras.clear();
-#endif
             if (frame >= info.cutBlack) {
-#ifndef WINDFILM_WEB
                 if (black.empty()) black.resize(size_t(width)*height*(job.deep ? 8 : 4));
                 writePixels(black);
-#endif
             } else {
                 draw(frame);
                 finishFrame();
             }
         }
+#endif
         ++done;
         if (done==1 || done%24==0 || done==job.frames.size()) {
             std::chrono::duration<double> elapsed=std::chrono::steady_clock::now()-start;

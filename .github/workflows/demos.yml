@@ -30,8 +30,13 @@ jobs:
       - name: Stage standalone demos
         run: |
           mkdir site
-          cp assets/{last-jump,sunrise-mechanic,before-rain,knock-back,transit}.html site/
+          cp assets/{last-jump,before-rain,transit}.html site/
           cp assets/WindFilm.webm site/
+          # Keep old bookmarks useful without shipping the two large exports.
+          for film in sunrise-mechanic knock-back; do
+            url="https://github.com/$GITHUB_REPOSITORY/tree/main/films/$film"
+            printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=%s"><title>%s</title><a href="%s">Film source and export instructions</a>\n' "$url" "$film" "$url" > "site/$film.html"
+          done
           echo '<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><meta http-equiv="refresh" content="0; url=last-jump.html"><title>WindFilm</title><a href="last-jump.html">The Last Jump</a>' > site/index.html
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

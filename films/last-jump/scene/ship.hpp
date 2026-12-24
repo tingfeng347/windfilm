@@ -30,10 +30,7 @@ inline void slab(V a,V b,V c,V d,V up,float h,int m,float f=1,int edge=-1){
     face(d,a,a+t,d+t,d-c,edge,f*.93f);
 }
 inline void box(V p,V s,int m,float f=1,V x=X,V y=Y,V z=Z){
-    x*=s.x*.5f; y*=s.y*.5f; z*=s.z*.5f;
-    V a=p-x-y-z,b=p+x-y-z,c=p+x-y+z,d=p-x-y+z;
-    slab(a,b,c,d,y,2,m,f);
-    face(a,b,c,d,-y,m,f);
+    boxes.emplace_back(p,x*s.x,y*s.y,z*s.z,float(m),f);
 }
 // Closed tubing, with independently adjustable radii and smooth side normals.
 inline void tube(V a,V b,float r,int m,int N=8,float f=1,float endR=-1){

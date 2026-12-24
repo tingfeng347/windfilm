@@ -38,11 +38,36 @@ fn model(@builtin(vertex_index) id: u32, @builtin(instance_index) instance: u32)
         };
         p = b.xyz + p*b.w;
     }
+    return projectShip(p,a.n.xyz,vec2f(a.p.w,a.n.w));
+}
+
+fn projectShip(p: vec3f, normal: vec3f, materialInfo: vec2f) -> Out {
     let delta = p - shot.eye.xyz;
     let z = dot(delta, shot.ahead.xyz);
     var pos = vec2f(dot(delta, shot.right.xyz), dot(delta, shot.up.xyz))/(shot.eye.w*vec2f(1.0, shot.right.w));
     pos -= shot.info.zw*vec2f(2.0, -2.0)*z/shot.info.xy;
-    return Out(vec4f(pos, z - 0.3, z), p, a.n.xyz, vec2f(a.p.w, a.n.w));
+    return Out(vec4f(pos, z - 0.3, z), p, normal, materialInfo);
+}
+
+// Each box uses four vec4 columns from windfilm::Instance.
+
+fn boxPoint(local: vec3f, base: u32) -> vec3f {
+    return placements[base].xyz + placements[base+1u].xyz*local.x +
+        placements[base+2u].xyz*local.y + placements[base+3u].xyz*local.z;
+}
+@vertex fn boxShadow(@builtin(vertex_index) i:u32,@builtin(instance_index) j:u32) -> @builtin(position) vec4f {
+    let p=vec3f(vec3u(i,i>>1u,i>>2u)&vec3u(1u))-.5;
+    return vec4f(lightSpace(boxPoint(p,j*4u),shot),1.);
+}
+@group(0) @binding(28) var<storage, read> panelOffsets: array<vec4f>;
+
+@vertex fn boxModel(@builtin(vertex_index) i:u32,@builtin(instance_index) j:u32) -> Out {
+    let v=vertices[i];
+    let offsets=panelOffsets[j/4u];
+    let base=4u*(j+u32(offsets[j%4u]));
+    let p=boxPoint(v.p.xyz,base);
+    let n=normalize(placements[base+1u].xyz*v.n.x+placements[base+2u].xyz*v.n.y+placements[base+3u].xyz*v.n.z);
+    return projectShip(p,n,vec2f(placements[base].w,placements[base+1u].w*v.n.w));
 }
 
 fn occlusion(p: vec3f, N: vec3f, s: Shot, map: texture_depth_2d) -> f32 {
@@ -153,7 +178,8 @@ fn material(v: Out) -> @location(0) vec4f {
     let plate = (0.84 + 0.22*coarse + 0.21*(wash - 0.5) + 0.14*(details - 0.5))*(1.0 - 0.65*gap + 0.12*reverse);
     base *= tone*mix(0.94, plate, 0.16 + 0.84*visibility);
     let rough = (select(select(0.203, 0.28, m == 0), 0.126, m == 14 || m == 4)) + 0.096*(coarse - 0.5);
-    let shade = occlusion(p, N, shot, depth2);
+    var shade: f32 = 0.0;
+    if (ndl > 0.0) { shade = occlusion(p, N, shot, depth2); }
     var ambient = mix(vec3f(0.009, 0.015, 0.026), vec3f(0.102, 0.146, 0.21), 0.5 + 0.5*N.y);
     var key = vec3f(1.85, 1.28, 0.74);
     if (t >= 23.0) {
@@ -174,6 +200,7 @@ fn material(v: Out) -> @location(0) vec4f {
     for (var j: i32 = 0; j < 12; j++) {
         let probe = axes[j*3].xyz;
         let weight = saturate(dot(probe, N));
+        if (weight == 0.0) { continue; }
         let tc = 0.5 + vec2f(dot(offset, axes[j*3 + 1].xyz), -dot(offset, axes[j*3 + 2].xyz))/112.0;
         let brightness = textureSampleCompareLevel(ambientDepth, compareDepth, tc, j, 0.49968 - dot(probe, offset)/112.0);
         ambientSum += brightness*weight;

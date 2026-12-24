@@ -4,7 +4,7 @@ const {pathToFileURL} = require('node:url');
 const {chromium} = require('playwright');
 const {compareFrame,checkFlight} = require('./check-web.cjs');
 
-const demos = ['last-jump','before-rain','sunrise-mechanic','knock-back','transit'];
+const demos = ['last-jump','before-rain','transit'];
 const base = process.env.WINDFILM_SITE || pathToFileURL('assets/').href;
 const url = name => new URL(name+'.html',base).href;
 
@@ -93,6 +93,11 @@ async function inspect(browser, name, compare) {
   assert.ok(await page.locator('canvas').evaluate(element => element.width >= 3840));
   await page.click('#quality');
   await state();
+  if (await page.locator('#quality span').textContent() === '节能') {
+    assert.ok(await page.locator('canvas').evaluate(element => element.width >= 3840));
+    await page.click('#quality');
+    await state();
+  }
   assert.equal(await page.locator('canvas').evaluate(element => element.width),size.width);
   if (name === 'last-jump') {
     await checkFlight(page,() => page.tap('#action'));

@@ -1,4 +1,5 @@
 """Package WindFilm draw commands and resources into a standalone document."""
+from array import array
 import base64
 import gzip
 import hashlib
@@ -82,13 +83,41 @@ def chapters(info, options):
     return visible, shots, explore
 
 
-def blocks(data, source, batch_size=24, block_bytes=12*1024*1024, shared=None, prefix=''):
+def camera_constants(source, transfers):
+    """Factor constant camera words (e.g. viewport size) out of all time samples."""
+    cameras = [item for item in transfers if item[0] == 'CAMERA' and item[4]]
+    if len(cameras) < 2 or len({item[3] for item in cameras}) != 1 or cameras[0][3] % 4:
+        return {}
+    fields = None
+    with source.open('rb') as assets:
+        for _, _, offset, size, _ in cameras:
+            assets.seek(offset)
+            words = memoryview(assets.read(size)).cast('I')
+            if fields is None:
+                fields = {i: value for i, value in enumerate(words) if value}
+            else:
+                fields = {i: value for i, value in fields.items() if words[i] == value}
+    return fields
+
+
+def blocks(data, source, batch_size=24, block_bytes=12*1024*1024, shared=None, prefix='', steps=1,
+           tracks=None):
     frames = data.pop('frames')
     transfers = list(data['buffers'].values())
     for commands in [data['setup'], *frames]:
         transfers.extend(command for command in commands if command[0] == 'upload')
     if shared is None:
         shared = {}
+    # Split the payload, not just the commands. Shared geometry stays in one
+    # place. Buffers referenced in several phases keep one copy, by first use.
+    phase = {}
+    if steps > 1:
+        for i, frame in enumerate(frames):
+            for cmd in frame:
+                if cmd[0] == 'draw':
+                    for token in [cmd[9], *(b[1] for b in cmd[10:])]:
+                        if token and data['buffers'][token][4]:
+                            phase.setdefault(data['buffers'][token][2], i % steps)
     ranges = []
     previous_end = 0
     for transfer in sorted(transfers, key=lambda item: item[2]):
@@ -105,6 +134,10 @@ def blocks(data, source, batch_size=24, block_bytes=12*1024*1024, shared=None, p
     if previous_end != source.stat().st_size:
         raise ValueError('网页缓冲数据不完整')
 
+    constants = camera_constants(source, transfers) if steps > 1 else {}
+    if constants:
+        data['cameraWords'] = list(constants.items())
+
     def dependencies(commands):
         used = set()
         for command in commands:
@@ -118,40 +151,91 @@ def blocks(data, source, batch_size=24, block_bytes=12*1024*1024, shared=None, p
                         used.add(data['buffers'][buffer][-1])
         return sorted(used)
 
-    def embed(key, payload, stride=0):
+    def embed(key, payload, kind=None):
         encoded = pack(payload)
         layout = ''
-        # Group corresponding bytes of uint32 indices or 48-byte mesh vertices.
-        # Other storage layouts may compress better without rearrangement.
-        if stride and len(payload) % stride == 0:
-            shuffled = pack(b''.join(payload[i::stride] for i in range(stride)))
+        # Choose a byte-plane layout from a bounded sample. Keep the original
+        # bytes unless the gain also holds for the complete buffer.
+        strides = {'INDEX': (4,), 'STORAGE': (32, 48, 64)}.get(kind, ())
+        candidates = [n for n in strides if len(payload) % n == 0]
+        if candidates:
+            def shuffle(data, stride):
+                return b''.join(data[i::stride] for i in range(stride))
+            sample = payload[:96*1024]
+            stride = min(candidates, key=lambda n: len(pack(shuffle(sample, n))))
+            shuffled = pack(shuffle(payload, stride))
             if len(shuffled) < len(encoded) * .95:
                 encoded = shuffled
                 layout = f' data-stride="{stride}"'
+            # Compress repeated records without using a different GPU index
+            # order (which can change derivatives at subpixel triangle edges).
+            if kind == 'STORAGE' and len(payload) <= block_bytes:
+                rows = [sample[i:i+stride] for i in range(0, len(sample), stride)]
+                if len(set(rows)) < .8*len(rows):
+                    table = {}
+                    indices = array('I')
+                    for i in range(0, len(payload), stride):
+                        indices.append(table.setdefault(payload[i:i+stride], len(table)))
+                    if sys.byteorder != 'little':
+                        indices.byteswap()
+                    dictionary = shuffle(b''.join(table), stride)
+                    compact = pack(dictionary + shuffle(indices.tobytes(), 4))
+                    if len(compact) < len(encoded) * .95:
+                        encoded = compact
+                        layout = f' data-stride="{stride}" data-records="{len(indices)}"'
         return f'<script id="{key}" type="text/plain"{layout}>{encoded}</script>'
 
     chunks = []
     with source.open('rb') as assets:
         for begin, _, _, entries in ranges:
-            end = entries[-1][2] + entries[-1][3]
-            payload = assets.read(end-begin)
-            digest = hashlib.sha256(payload).digest()
-            if digest not in shared:
-                shared[digest] = len(shared)
-                stride = 0
-                if len(entries) == 1 and len(payload) > 256*1024:
-                    stride = {'INDEX': 4, 'STORAGE': 48}.get(entries[0][0], 0)
-                chunks.append(embed(f'assets-{shared[digest]}', payload, stride))
+            groups = {}
             for transfer in entries:
-                transfer[2] -= begin
-                transfer.append(shared[digest])
+                groups.setdefault(phase.get(transfer[2], 0), []).append(transfer)
+            assets.seek(begin)
+            raw = assets.read(entries[-1][2] + entries[-1][3] - begin)
+            if constants and any(item[0] == 'CAMERA' and item[4] for item in entries):
+                raw = bytearray(raw)
+                for kind, _, offset, size, dynamic in entries:
+                    if kind == 'CAMERA' and dynamic:
+                        words = memoryview(raw)[offset-begin:offset-begin+size].cast('I')
+                        for i in constants:
+                            words[i] = 0
+            for group in groups.values():
+                payload = raw if len(groups) == 1 else b''.join(
+                    raw[offset-begin:offset-begin+size] for _, _, offset, size, *_ in group)
+                digest = hashlib.sha256(payload).digest()
+                if digest not in shared:
+                    shared[digest] = len(shared)
+                    kind = group[0][0] if len(group) == 1 and len(payload) > 256*1024 else None
+                    chunks.append(embed(f'assets-{shared[digest]}', payload, kind))
+                offset = 0
+                for transfer in group:
+                    transfer[2] = offset
+                    offset += transfer[3]
+                    transfer.append(shared[digest])
     data.update(batchSize=batch_size, batches=[], initial=dependencies(data['setup']),
                 screen=frames[0][-1][1], prefix=prefix)
-    for start in range(0, len(frames), batch_size):
-        batch = frames[start:start+batch_size]
-        commands = (command for frame in batch for command in frame)
-        data['batches'].append(dependencies(commands))
-        chunks.append(embed(f'{prefix}frames-{start//batch_size}', json.dumps(batch, separators=(',', ':')).encode()))
+    # One track per sample offset. Only track 0 includes the optional explore frame.
+    for phase_index in range(steps):
+        track = dict(batches=[], prefix=f'{prefix}sub{phase_index}-') if phase_index else data
+        if phase_index:
+            data.setdefault('subtracks', []).append(track)
+        packed = []
+        for start in range(phase_index, len(frames), batch_size*steps):
+            batch = frames[start:start+batch_size*steps:steps]
+            commands = (command for frame in batch for command in frame)
+            track['batches'].append(dependencies(commands))
+            packed.append(json.dumps(batch, separators=(',', ':')).encode())
+        # request() caches both commands and their exact dependencies per prefix.
+        if tracks is not None:
+            key = (tuple(hashlib.sha256(raw).digest() for raw in packed),
+                   tuple(tuple(ids) for ids in track['batches']))
+            if key in tracks:
+                track['prefix'] = tracks[key]
+                continue
+            tracks[key] = track['prefix']
+        for i, raw in enumerate(packed):
+            chunks.append(embed(f"{track['prefix']}frames-{i}", raw))
     return '\n'.join(chunks)
 
 
@@ -167,7 +251,7 @@ def share_setup(master, motion):
     targets = [item for item in master['setup'] if item[0] == 'texture']
     same = {item[1] for item in targets if source.get(item[1]) == item}
     for item in master['setup']:
-        if item[0] == 'upload' and item[1] not in same:
+        if item[0] in ('upload', 'noise') and item[1] not in same:
             return
         if item[0] == 'pass' and any(view[0] and view[0] not in same for view in item[1:3]):
             return
@@ -201,6 +285,7 @@ def package(scene, binary, info, width, dimensions, navigation='', *, demo=False
     config = scene / 'interaction.json'
     options = json.loads(config.read_text('utf8')) if config.exists() else {}
     visible, shots, explore = chapters(info, options)
+    steps = info.get('subframes', 1) if not custom or explore else 1
     args = [binary, '--start', '0', '--count', str(visible)]
     if explore is not None:
         if not custom:
@@ -209,16 +294,19 @@ def package(scene, binary, info, width, dimensions, navigation='', *, demo=False
     elif custom:
         args.append('--interactive')
     shared = {}
+    tracks = {} if steps > 1 else None
     entries = set()
     storage_slots = set()
 
     def capture(size, prefix=''):
         cmd = args + ['--width', str(size[0]), '--height', str(size[1])]
         cmd.extend(['--samples', '1'])
+        if prefix:
+            cmd.append('--playback')
         with TemporaryDirectory(dir=binary.parent.parent) as folder:
             relative = Path(folder).relative_to(ROOT)
             lines = sp.check_output(cmd, cwd=ROOT, env=dict(os.environ, WINDFILM_CAPTURE=str(relative)))
-            profile = recording(lines, visible + int(explore is not None))
+            profile = recording(lines, visible * steps + int(explore is not None))
             if compiler:
                 storage_slots.update(slot for kind, slot, *_ in profile['buffers'].values() if kind == 'STORAGE')
                 for commands in [profile['setup'], *profile['frames']]:
@@ -226,10 +314,11 @@ def package(scene, binary, info, width, dimensions, navigation='', *, demo=False
                         if command[0] == 'draw':
                             entries.update(name for name in command[1:3] if name)
             profile.update(width=size[0], height=size[1], shader=(Path(folder) / 'scene.wgsl').read_text('utf8'))
-            return profile, blocks(profile, Path(folder) / 'assets.bin', shared=shared, prefix=prefix)
+            return profile, blocks(profile, Path(folder) / 'assets.bin', shared=shared, prefix=prefix, steps=steps, tracks=tracks)
 
     data, chunks = capture((width,height))
     data.update(title=info['title'], fps=info['fps'], frameCount=visible, shots=shots, explore=explore)
+    data['subframes'] = steps
     if dual_resolution:
         motion, live = capture(dimensions(info, 2560), 'live-')
         if motion['shader'] != data['shader']:
@@ -238,8 +327,15 @@ def package(scene, binary, info, width, dimensions, navigation='', *, demo=False
         share_setup(data, motion)
         data['motion'] = motion
         chunks = live + '\n' + chunks
+        if steps > 1:
+            economy, extra = capture(dimensions(info, 1600), 'eco-')
+            if economy.pop('shader') != data['shader']:
+                raise ValueError('低功耗档与母版需要使用相同的 WGSL')
+            share_setup(economy, motion)
+            data['economy'] = economy
+            chunks = extra + '\n' + chunks
     logic = script.read_text('utf8') if custom else 'function createInteraction() { return {}; }'
-    scripts = ['runtime.js', 'webgpu.js', 'camera.js']
+    scripts = ['runtime.js', 'webgpu.js', 'camera.js', 'noise.js']
     if compiler:
         try:
             stages = glsl.shaders(compiler, data['shader'], entries, storage_slots)

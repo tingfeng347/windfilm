@@ -1,5 +1,6 @@
 import base64
 import gzip
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -141,7 +142,7 @@ gl_FragDepth = clamp(z, uintBitsToFloat(tint_immediates[0u]), uintBitsToFloat(ti
         self.assertEqual(commands[0][-1], [4, -1, 0])
 
     def test_large_mesh_bytes_round_trip(self):
-        for kind, stride in [('INDEX', 4), ('STORAGE', 48)]:
+        for kind, stride in [('INDEX', 4), ('STORAGE', 32), ('STORAGE', 48), ('STORAGE', 64)]:
             raw = b''.join(i.to_bytes(stride, 'little') for i in range(70000))
             data = dict(buffers={1: [kind, -1, 0, len(raw), False]},
                         setup=[], frames=[[['present', 5]]])
@@ -155,6 +156,99 @@ gl_FragDepth = clamp(z, uintBitsToFloat(tint_immediates[0u]), uintBitsToFloat(ti
             for lane in range(stride):
                 restored[lane::stride] = lanes[lane*70000:(lane+1)*70000]
             self.assertEqual(raw, restored)
+
+    @unittest.skipUnless(shutil.which('node'), 'requires Node.js')
+    def test_vertex_dictionary_preserves_bytes_and_order(self):
+        # Include non-float bit patterns and repeat records at different distances.
+        raw = b''.join(hashlib.sha256(str((i*i) % 1009).encode()).digest() for i in range(20003))
+        data = dict(buffers={1: ['STORAGE', 1, 0, len(raw), False]}, setup=[], frames=[[['present', 5]]])
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / 'assets.bin'
+            source.write_bytes(raw)
+            page = blocks(data, source)
+        stride, count, encoded = re.search(r'data-stride="(\d+)" data-records="(\d+)">([^<]+)', page).groups()
+        run = """
+const source = require('node:fs').readFileSync(0,'utf8');
+const document = {querySelector() {}, getElementById() {
+  return {textContent:source,dataset:{stride:process.argv[1],records:process.argv[2]}};
+}};
+"""
+        run += (render.ROOT / 'web/runtime.js').read_text()
+        run += "\nunpack('assets-0').then(bytes => process.stdout.write(new Uint8Array(bytes)));"
+        restored = subprocess.check_output(['node','-e',run,stride,count], input=encoded.encode())
+        self.assertEqual(raw, restored)
+
+    @unittest.skipUnless(shutil.which('node'), 'requires Node.js')
+    def test_web_noise_matches_native_mt19937(self):
+        source = (render.ROOT / 'web/noise.js').read_text()
+        # SHA-256 of all 512*512 little-endian words from std::mt19937(seed).
+        expected = {
+            83: '8d660c0e2769955039fb336aee349bccc66f2b6d6464a6d1c49455039a09627d',
+            482: '48c8303bd071967729716edb5262f566c605f77693a5a6e325e5fa7ead90a881',
+            467: '89913058f0009ad82fb4f11c59898bea7946c6ae17a8ab3d86a5bb9dc7a04a34',
+        }
+        for seed, digest in expected.items():
+            image = subprocess.check_output(['node', '-e', source+f'\nprocess.stdout.write(noiseRGBA({seed}))'])
+            self.assertEqual(hashlib.sha256(image).hexdigest(), digest)
+
+    @unittest.skipUnless(shutil.which('node'), 'requires Node.js')
+    def test_ship_geometry(self):
+        subprocess.run(['node', 'tests/check-ship-geometry.cjs'], cwd=render.ROOT, check=True)
+
+    @unittest.skipUnless(shutil.which('cmake'), 'requires CMake and C++20')
+    def test_ship_playback(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(glsl, 'compiler', return_value=None):
+            page = export(render.ROOT / 'films/last-jump', Path(folder), None, render.dimensions).read_text()
+        scene = json.loads(unpack(page, 'scene'))
+        self.assertEqual((scene['frameCount'], scene['fps'], scene['subframes']), (714, 24, 2))
+        shared = {c[1]: c for c in scene['motion']['setup'] if c[0] == 'texture'}
+        self.assertEqual([c[2] for c in scene['motion']['setup'] if c[0] == 'noise'], [83])
+        self.assertEqual(next(c[5] for c in shared.values() if c[2:4] == [8192, 4096]), 1)
+        for layer, width in [(scene, 4096), (scene['motion'], 2560), (scene['economy'], 1600)]:
+            self.assertEqual(layer['width'], width)
+            self.assertEqual(layer['prefix'], scene['prefix'])
+            self.assertEqual(layer['batches'], scene['batches'])
+            self.assertEqual(layer['subtracks'], scene['subtracks'])
+            # Per-profile constants are restored before orbit controls or still jitter.
+            camera = dict(layer['cameraWords'])
+            for index, value in [(7, layer['height']/width), (28, width), (29, layer['height'])]:
+                self.assertEqual(camera[index], struct.unpack('<I', struct.pack('<f', value))[0])
+            def track_frames(track):
+                return [frame for i in range(len(track['batches']))
+                        for frame in json.loads(unpack(page, f"{track['prefix']}frames-{i}"))]
+            extra, = layer['subtracks']
+            whole, halves = track_frames(layer), track_frames(extra)
+            self.assertEqual((len(whole), len(halves)), (715, 714))
+            self.assertEqual(sum(c[:3] == ['draw', 'screen', 'downsample'] for c in whole[0]), 7)
+            composite = next(c for c in whole[0] if c[:3] == ['draw', 'screen', 'composite'])
+            history = next(view[0] for slot, _, view in composite[10:] if slot == 10)
+            textures = {i: shared[i] for i in layer.get('sharedTextures', [])}
+            textures.update({c[1]: c for c in layer['setup'] if c[0] == 'texture'})
+            self.assertEqual(textures[history][2:4], [4096, 2160] if layer is scene else [1, 1])
+            def camera_block(frame):
+                draw = next(c for c in frame if c[:2] == ['draw', 'boxModel'])
+                return layer['buffers'][str(draw[10][1])][-1]
+            self.assertNotIn(camera_block(halves[0]), layer['batches'][0])
+            self.assertNotIn(camera_block(whole[0]), extra['batches'][0])
+            frames = [f for pair in zip(whole, halves) for f in pair] + [whole[-1]]
+            def revision(frame):
+                return next(c[6] for c in frames[frame] if c[0] == 'pass' and len(c) == 7)
+            self.assertEqual(revision(0), revision(719))
+            self.assertNotEqual(revision(720), revision(721))
+            self.assertEqual(revision(1104), revision(1427))
+            self.assertTrue(any(c[:3] == ['draw', 'screen', 'horizon'] for c in frames[-1]))
+            for frame, background in [(whole[0], 'drawSky'), (whole[690], 'drawSky'), (whole[-1], 'horizon')]:
+                sky = next(i for i, c in enumerate(frame) if c[:3] == ['draw', 'screen', background])
+                self.assertEqual(frame[sky][3], 4)  # Read-only depth test, after opaque draws.
+                self.assertEqual(frame[sky-1][2], 'material')
+                self.assertEqual(frame[sky+1], ['end'])
+            boxes = next(c for c in frames[0] if c[:2] == ['draw', 'boxModel'])
+            self.assertEqual(boxes[6], 36)
+            self.assertGreater(boxes[7], 10000)
+            self.assertNotEqual(boxes[9], 0)
+        self.assertEqual(set(scene['economy']['sharedTextures']) - set(scene['sharedTextures']), {history})
+        self.assertTrue(set(scene['sharedTextures']).issubset(scene['economy']['sharedTextures']))
+        self.assertTrue(scene['sharedTextures'])
 
     def test_rejects_missing_frame_end(self):
         with self.assertRaises(ValueError):

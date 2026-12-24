@@ -36,11 +36,11 @@ fn atlas(@builtin(position) frag: vec4f) -> @location(0) vec4f {
     return vec4f(bg, 1.0);
 }
 
-fn cosmos(sky: texture_2d<f32>, initialD: vec3f, lod: f32) -> vec3f {
+fn cosmos(sky: texture_2d<f32>, initialD: vec3f) -> vec3f {
     var d = initialD;
     d = normalize(d);
     let uv = 0.5 + vec2f(atan2(d.x, -d.z)/tau, asin(d.y)/pi);
-    return textureSampleLevel(sky, mipRepeat, uv, lod).xyz;
+    return textureSampleLevel(sky, linearRepeat, uv, 0.0).xyz;
 }
 
 fn star(d: vec3f, center: vec3f, radius: f32, hue: vec3f, energy: f32) -> vec3f {
@@ -93,16 +93,23 @@ fn portal(rd: vec3f, t: f32, sky: texture_2d<f32>, n: texture_2d<f32>) -> vec3f 
     let radius = 0.003 + 0.212*w + 0.031*smoothstep(8.0, 13.0, t) + 0.044*pow(max(0.0, t - 12.1), 2.82);
     let unitP = p/r;
     let b = r/radius;
-    let warped = p*(1.0 - 1.0/(b*b)) - 0.011*rush;
-    let outer = cosmos(sky, vec3f(warped, -1.0), 0.0)*vec3f(0.86, 0.94, 1.1);
-    let a = atan2(p.y, p.x);
-    let refraction = unitP*(asin(min(1.0, b)) + 0.026*log(0.01 + abs(b - 1.0)));
-    var other = cosmos(sky, vec3f(rot(refraction, t*0.014) + 1.11, -0.52), 0.0)*1.15;
-    other += island(rot(refraction, 0.15) - vec2f(0.12, 0.075), n, t);
-    other *= vec3f(0.74, 0.97, 1.26);
-    var color = mix(other, outer, smoothstep(0.991, 1.003, b));
+    let blend = smoothstep(0.991, 1.003, b);
+    var outer = vec3f(0.0);
+    var other = vec3f(0.0);
+    if (blend > 0.0) {
+        let warped = p*(1.0 - 1.0/(b*b)) - 0.011*rush;
+        outer = cosmos(sky, vec3f(warped, -1.0))*vec3f(0.86, 0.94, 1.1);
+    }
+    if (blend < 1.0) {
+        let refraction = unitP*(asin(min(1.0, b)) + 0.026*log(0.01 + abs(b - 1.0)));
+        other = cosmos(sky, vec3f(rot(refraction, t*0.014) + 1.11, -0.52))*1.15;
+        other += island(rot(refraction, 0.15) - vec2f(0.12, 0.075), n, t);
+        other *= vec3f(0.74, 0.97, 1.26);
+    }
+    var color = mix(other, outer, blend);
     // The lensed source is strongest on the sunward limb.
     let u = b - 1.0;
+    let a = atan2(p.y, p.x);
     let striae = clouds(n, vec2f(16.0*a, 31.0*u - 0.3*t), 6);
     let side = 0.55 + 0.41*cos(a - 0.55) + 0.26*cos(3.0*a + 1.4);
     let bright = pow(max(0.06, side + 0.52*striae), 2.0);
@@ -115,7 +122,7 @@ fn portal(rd: vec3f, t: f32, sky: texture_2d<f32>, n: texture_2d<f32>) -> vec3f 
     color += vec3f(0.5, 0.73, 1.0)*g((u + 0.104 + 0.017*striae)*80.0)*(0.18 + 0.14*cos(a*5.0));
     color += star(vec3f(p, -1.0), vec3f(0.91, 0.42, 0.0)*radius, 0.004 + 0.003*w, vec3f(1.0, 0.55, 0.21), w*2.0);
     color += trails(p, (t - 11.5)*(t - 11.5)*0.37, rush, 0.57)*rush*0.84;
-    return mix(cosmos(sky, rd, 0.0), color, smoothstep(5.03, 5.9, t));
+    return mix(cosmos(sky, rd), color, smoothstep(5.03, 5.9, t));
 }
 
 // A sequence of warped annular space-time sheets in perspective. Changing
@@ -128,7 +135,7 @@ fn throat(uv: vec2f, t: f32, sky: texture_2d<f32>, n: texture_2d<f32>) -> vec3f 
     let r = max(0.001, length(p));
     let a = atan2(p.y, p.x);
     let inv = 1.0/(r + 0.075);
-    var color = cosmos(sky, vec3f(rot(p, h*0.6 + inv*0.32), -0.18), 0.0)*vec3f(0.68, 0.88, 1.34);
+    var color = cosmos(sky, vec3f(rot(p, h*0.6 + inv*0.32), -0.18))*vec3f(0.68, 0.88, 1.34);
     let z = inv + progress*2.5;
     let around = p/r;
     let flow = rot(around, -h*0.34 + 0.18*inv + 0.23*sin(z*0.75));
@@ -160,13 +167,15 @@ fn throat(uv: vec2f, t: f32, sky: texture_2d<f32>, n: texture_2d<f32>) -> vec3f 
         let radius = length(q);
         let ang2 = atan2(q.y, q.x);
         var k = radius*depth*(1.0 + 0.155*sin(3.0*ang2 + ang + h*0.61) + 0.19*sin(ang2 + idx*3.0)) - 0.56;
-        let weight = smoothstep(0.1, 0.67, depth)*(1.0 - smoothstep(5.8, 7.65, depth));
         let axis = q/max(radius, 0.0001);
         let wav = val(n, axis*4.0 + ang + vec2f(k*2.0, h*0.24)) - 0.5;
         k += 0.023*wav;
+        let weight = smoothstep(0.1, 0.67, depth)*(1.0 - smoothstep(5.8, 7.65, depth));
+        // The widest lobe, exp(-(10*k)^2), underflows for k > 1.08.
+        if (weight == 0.0 || k > 1.08) { continue; }
         let ribbons = mix(ice, ember, 0.5 + 0.5*cos(ang2 + ang));
         let bright = sq(0.52 + 0.44*sin(ang2*2.0 + ang + h*0.37) + 0.46*wav);
-        let refVal = cosmos(sky, vec3f(axis*(1.0 + 0.6*sin(22.0*k)), 2.3*sin(k*8.0 + ang)), 0.0);
+        let refVal = cosmos(sky, vec3f(axis*(1.0 + 0.6*sin(22.0*k)), 2.3*sin(k*8.0 + ang)));
         var ridge = g(k*146.0)*1.49 + g(k*37.0)*0.44 + 0.096*g(k*10.0);
         ridge += g((k - 0.021 - 0.014*wav)*192.0)*0.51 + g((k + 0.046)*120.0)*0.11;
         color = mix(color, refVal*3.0 + ribbons*0.019, weight*g(k*10.0)*0.69);
@@ -185,7 +194,10 @@ fn drawSky(@builtin(position) f: vec4f) -> @location(0) vec4f {
     let uv = screenPlane((f.xy + shot.info.zw)/shot.info.xy, shot);
     let rd = ray(uv, shot);
     let t = shot.time.x;
-    var bg = cosmos(tex1, rd, 0.0);
+    var bg = vec3f(0.0);
+    if (t < 5.0 || (windfilmPanorama && t < 23.0)) {
+        bg = cosmos(tex1, rd);
+    }
     if (t < 5.0) {
         let sat = normalize(vec3f(-1.31, 0.003, -1.0));
         let sun = normalize(vec3f(0.71, 0.30, -0.64));
@@ -217,7 +229,7 @@ fn drawSky(@builtin(position) f: vec4f) -> @location(0) vec4f {
             d2.x = pair.x;
             d2.z = pair.y;
         };
-        bg = cosmos(tex1, d2, 0.0);
+        bg = cosmos(tex1, d2);
         bg += star(rd, vec3f(-0.298, 0.116, -1.0), 0.022, vec3f(1.0, 0.52, 0.145), 1.25);
         bg += star(rd, vec3f(-0.166, 0.167, -1.0), 0.0102, vec3f(0.56, 0.77, 1.0), 0.95);
         bg += star(rd, vec3f(-0.093, 0.087, -1.0), 0.0078, vec3f(1.0, 0.32, 0.105), 0.86);

@@ -15,6 +15,10 @@ struct FilmInfo {
     // Optional internal frame boundaries for resumable encoding.
     std::vector<int> cuts;
     bool losslessAudio = false;
+    // Opt-in for films that evaluate motion continuously using Renderer::frameOffset.
+    int webSubframes = 1;
+    // Limit the glow pyramid to levels sampled by the grade. Zero keeps the full chain.
+    uint32_t bloomLevels = 0;
 };
 
 struct Job {
@@ -26,6 +30,7 @@ struct Job {
     bool web = false;
     bool cubemap = false;
     int explore = -1;
+    bool playback = false;
 };
 
 // A sample specifies a shutter offset, a subpixel shift and an aperture point.
@@ -41,6 +46,7 @@ public:
     const FilmInfo& info;
     const Job& job;
     const int width, height;
+    float frameOffset = 0;
     Texture color, depth;
     Sample sample(int index, int count) const {
         auto point = cameraSample(index, count);

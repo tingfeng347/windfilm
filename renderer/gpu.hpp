@@ -40,7 +40,7 @@ using Bindings = std::initializer_list<Binding>;
 constexpr auto hdr = Format::RGBA16Float;
 constexpr auto depthFormat = Format::Depth32Float;
 
-enum class Depth { Off, Less, Greater, Write };
+enum class Depth { Off, Less, Greater, Write, LessReadOnly };
 struct Pipeline {
     std::string vertex;
     std::string fragment;
@@ -60,6 +60,9 @@ struct Range {
 struct Target {
     View view;
     Format format = Format::Undefined;
+    // Nonzero only for a depth-only pass whose result is independent of
+    // user camera/input. Change this key whenever any shadow caster or light changes.
+    uint32_t depthRevision = 0;
     Target() = default;
     Target(const Texture& texture, uint32_t mip = 0, uint32_t layer = 0);
 };
@@ -101,7 +104,7 @@ public:
               std::string preamble = {});
     void loadSource(const std::string& filmSource);
     Texture texture(uint32_t width, uint32_t height, Format format = hdr,
-                    bool mips = false, uint32_t layers = 1);
+                    bool mips = false, uint32_t layers = 1, uint32_t maxLevels = 0);
     Texture noise(uint32_t seed);
     void upload(const Texture& texture, const void* data, size_t bytes);
     void mipmaps(const Texture& texture, const Texture& bloomSource = {});

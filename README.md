@@ -61,10 +61,10 @@
 
 ## 用 Agent 创作
 
-只想试用或创作时，用浅克隆跳过历史版本中的大型演示文件。
+直接克隆仓库即可获得引擎、影片源码、原始混音和三个交互演示。只需要源码时，可以用下方的轻量克隆命令。
 
 ```sh
-git clone --depth 1 https://github.com/tingfeng347/windfilm.git
+git clone https://github.com/tingfeng347/windfilm.git
 cd windfilm
 ```
 

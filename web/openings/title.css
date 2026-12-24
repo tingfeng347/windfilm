@@ -1,0 +1,34 @@
+/* The still and its lighting dissolve together over the parked first frame. */
+#notice{pointer-events:none;isolation:isolate;display:grid;place-content:center;justify-items:center;gap:18px;
+  background:#08080b;text-align:center;overflow:hidden}
+#notice picture,#notice picture img,.veil,.light{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#notice picture{z-index:-3}
+.veil{z-index:-1;background:linear-gradient(#0006,transparent 27%,transparent 60%,#0009)}
+.light{z-index:-2}
+.signature,.arrival{position:absolute;left:var(--edge);display:flex;align-items:center;
+  gap:11px;text-shadow:0 1px 8px #0009}
+.signature{top:max(6vh,env(safe-area-inset-top));font-size:11px;letter-spacing:.32em;font-weight:600}
+.signature svg{width:25px}
+.arrival{bottom:max(6vh,env(safe-area-inset-bottom));font-size:12px;letter-spacing:.16em}
+.arrival:before{content:"";width:68px;height:1px;background:linear-gradient(90deg,#ffffff40,white,#ffffff40) 0/200% 100%;
+  animation:scan 1.4s ease-in-out infinite alternate}
+.lockup{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:94vw;
+  text-shadow:0 2px 20px #0009;animation:resolve .75s ease-out both}
+.lockup b{display:block;font:500 clamp(24px,min(5vw,9vh),100px)/1.35 "Songti SC","STSong","Noto Serif CJK SC",serif;
+  letter-spacing:.18em;padding-left:.18em;overflow-wrap:anywhere}
+.lockup span{display:block;margin-top:1em;letter-spacing:.44em;padding-left:.44em;
+  font:500 clamp(9px,1vw,19px)/1.4 system-ui,sans-serif}
+.lockup span:empty{display:none}
+@keyframes resolve{from{opacity:.3;filter:blur(5px)}to{opacity:1;filter:none}}
+@keyframes scan{to{background-position:100%}}
+@keyframes dissolve{to{opacity:0}}
+.ready #notice{opacity:0;visibility:hidden;animation:handoff .82s both}
+@keyframes handoff{0%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
+.ready .arrival,.ready .signature,.ready .lockup{animation:dissolve .48s both}
+.ready .light,.ready .light:before,.ready .light:after,.ready .arrival:before{animation-play-state:paused}
+.ready header,.ready footer{animation:appear .55s .66s both}
+.ready footer{animation-delay:.78s}
+@media(max-aspect-ratio:1/1){
+  .lockup b{font-size:clamp(28px,8vw,60px)}
+  .lockup span{font-size:clamp(9px,2.5vw,15px)}
+}

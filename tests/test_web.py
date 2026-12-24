@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 import render
 from web import glsl
-from web.export import blocks, chapters, collection, export, recording
+from web.export import blocks, chapters, collection, export, opening, recording
 
 
 def unpack(page, name):
@@ -23,6 +23,23 @@ def unpack(page, name):
 
 
 class WebExport(unittest.TestCase):
+    def test_openings_are_self_contained_and_specific_to_the_film(self):
+        template = (render.ROOT / 'web/index.html').read_text('utf8')
+        scenes = [render.FILMS / name for name in
+                  ('last-jump', 'before-rain', 'knock-back', 'sunrise-mechanic')]
+        scenes.append(render.ROOT / '.agents/skills/windworld/assets')
+        posters = set()
+        for scene in scenes:
+            page = opening(template, scene)
+            images = re.findall(r'data:image/webp;base64,([^"]+)', page)
+            self.assertEqual(len(images), 2)
+            for image in images:
+                self.assertEqual(base64.b64decode(image, validate=True)[8:12], b'WEBP')
+                posters.add(image)
+            self.assertNotIn('/*OPENING_CSS*/', page)
+        self.assertEqual(len(posters), 2 * len(scenes))
+        self.assertNotIn('<picture', opening(template, render.FILMS / 'new-scene'))
+
     def test_direct_script_forwards_to_render(self):
         script = render.ROOT / 'web/export.py'
         help_text = subprocess.check_output([sys.executable, '-I', script, '--help'])

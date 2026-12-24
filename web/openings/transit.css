@@ -1,0 +1,7 @@
+.lockup b{font:300 min(7vw,12vh)/1.2 system-ui,sans-serif;text-transform:uppercase;
+  letter-spacing:.45em;padding-left:.45em}
+.veil{background:linear-gradient(#03041b66,#100e3544,#03061a80)}
+.light{background:linear-gradient(118deg,transparent 40%,#ffdbb86b,transparent 60%) 100% 0/300% 100%;
+  mix-blend-mode:screen;animation:orbit 3.6s ease-in-out infinite}
+@keyframes orbit{to{background-position:0 0}}
+@media(max-aspect-ratio:1/1){.lockup b{font-size:8vw;letter-spacing:.32em}}

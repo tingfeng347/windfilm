@@ -315,6 +315,35 @@ def prepare(scene):
     return binary, info
 
 
+def opening(page, scene):
+    """Only embed the selected film's stills. New scenes get a neutral title."""
+    folder = WEB / 'openings'
+    css = (folder / 'title.css').read_text('utf8')
+    titles = {
+        'last-jump': 'THE LAST JUMP',
+        'before-rain': 'BEFORE THE RAIN',
+        'knock-back': 'KNOCK BACK',
+        'sunrise-mechanic': 'THE SUNRISE MECHANIC',
+        'transit': '',
+    }
+    key = scene.name if scene.parent == ROOT / 'films' else None
+    if scene == ROOT / '.agents/skills/windworld/assets':
+        key = 'transit'
+    poster = ''
+    if key in titles:
+        css += (folder / f'{key}.css').read_text('utf8')
+
+        def still(suffix):
+            data = (folder / f'{key}{suffix}.webp').read_bytes()
+            return 'data:image/webp;base64,' + base64.b64encode(data).decode('ascii')
+
+        poster = ('<picture aria-hidden="true">'
+                  f'<source media="(max-aspect-ratio: 4/5)" srcset="{still("-portrait")}">'
+                  f'<img alt="" src="{still("")}" fetchpriority="high"></picture>')
+    return (page.replace('/*OPENING_CSS*/', css).replace('/*POSTER*/', poster)
+            .replace('/*SUBTITLE*/', titles.get(key, '')))
+
+
 def package(scene, binary, info, width, dimensions, navigation='', *, demo=False):
     from . import glsl
 
@@ -395,6 +424,7 @@ def package(scene, binary, info, width, dimensions, navigation='', *, demo=False
     sources = [(WEB / name).read_text('utf8') for name in scripts]
     module = '\n'.join([*sources, logic, (WEB / 'app.js').read_text('utf8')]).replace('</script', '<\\/script')
     page = (WEB / 'index.html').read_text('utf8').replace('/*NAVIGATION*/', navigation)
+    page = opening(page, scene)
     page = page.replace('/*REEL*/', 'WindFilm.webm' if demo else '')
     page = page.replace('/*TITLE*/', html.escape(info['title']))
     page = page.replace('/*SCENE*/', pack(json.dumps(data, separators=(',', ':')).encode()))

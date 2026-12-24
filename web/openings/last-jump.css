@@ -1,0 +1,14 @@
+.lockup{left:78%;top:62%;color:#fff4dd}
+.lockup b{font-size:min(4.4vw,9vh);font-family:system-ui,sans-serif;font-weight:300}
+.lockup span{color:#efd2ab}
+.light{background:radial-gradient(ellipse 22% 12% at 84% 6%,#ffedc48c,transparent);
+  animation:flare 2.6s ease-in-out infinite alternate}
+.light:after{content:"";position:absolute;top:6%;left:55%;width:56%;height:1px;transform:rotate(-7deg);
+  background:linear-gradient(90deg,transparent,#fff6d9,transparent);box-shadow:0 0 15px #ffc96c}
+@keyframes flare{from{opacity:.2}to{opacity:1}}
+@media(max-aspect-ratio:3/2){
+  .lockup{left:50%;top:73%}
+  .lockup b{font-size:min(8vw,8vh)}
+  .veil{background:linear-gradient(#0005,transparent 35%,#080407c9)}
+  .light{display:none}
+}

@@ -1,0 +1,6 @@
+.lockup{top:74%;color:#fff1d8}
+.lockup span{color:#ffe4c2}
+.veil{background:linear-gradient(#2b0d2655,transparent 40%,#15091399 78%,#130810bb)}
+.light{background:radial-gradient(ellipse 35% 32% at 52% 46%,#fff5bbcf,#ff9e4a4a 45%,transparent);
+  mix-blend-mode:screen;animation:sunrise 3s ease-in-out infinite alternate}
+@keyframes sunrise{from{opacity:.1;transform:translateY(4%)}to{opacity:1;transform:none}}

@@ -230,7 +230,11 @@ async function start() {
       await execute(current,batch.commands,batch.assets,controls.uniform,camera,refine,blend);
       if (stopped) return false;
       if (!document.body.classList.contains('ready')) {
+        // Hold frame zero until the cover has dissolved. Reduced motion has no animation.
+        const notice = $('notice');
         document.body.classList.add('ready');
+        await Promise.allSettled(notice.getAnimations().map(animation => animation.finished));
+        notice.querySelector('picture')?.remove();
         previous = undefined;
       }
       canvas.dataset.frame = frame;

@@ -24,13 +24,13 @@
 - [雨水](shaders/water.wgsl)使用程序粒子、局部折射、弹道飞溅和屏幕空间光学近似。降雨速度平滑降为零，上升时由同一条增强曲线驱动，车辆和路牌各有脱离阈值。镜头附近按可见范围循环采样，单帧最多发出 59,000 个水粒子实例。远处的雨幕和龙卷由体积场表现。没有对数百万个水滴逐一求解流体方程。
 - [飞船和城市全景](scene/finale.hpp)按千米建模，环形舰外径约 30 千米，中心高度约 9.25 千米。上海地标和楼群为艺术化布局。[体积着色](shaders/finale.wgsl)以螺旋流场和沿视线的密度采样生成倒挂水龙卷。
 - [后期](shaders/optics.wgsl)合成快门时间内的多次采样、焦外散景、镜头水滴、多尺度辉光和胶片颗粒。每帧默认 8 个时空样本，云上镜头使用 10 个。
-- [声音说明](audio/README.md)和[合成脚本](audio/sound.py)记录雨声、伞骨、城市交通、反向水声和超低频机械轰鸣的制作。可下载[无损母带](https://github.com/tingfeng347/windfilm/releases/download/assets-v1/before-rain.flac)。
+- [声音说明](audio/README.md)和[合成脚本](audio/sound.py)记录雨声、伞骨、城市交通、反向水声和超低频机械轰鸣的制作。可下载[无损母带](https://github.com/tingfeng347/windworld/releases/download/assets-v1/before-rain.flac)。
 
 ## 重建
 
-在[仓库根目录](../../README.md)执行，结果写入 `out/before-rain/`。首次导出视频时自动获取[混音母带](https://github.com/tingfeng347/windfilm/releases/download/assets-v1/before-rain.flac)。
+在[仓库根目录](../../README.md)执行，结果写入 `out/before-rain/`。首次导出视频时自动获取[混音母带](https://github.com/tingfeng347/windworld/releases/download/assets-v1/before-rain.flac)。
 
-[在线体验《雨停之前》](https://tingfeng347.github.io/windfilm/before-rain.html)。运行 `python3 render.py web before-rain` 可生成本地交互版 `out/before-rain/web/index.html`。
+[在线体验《雨停之前》](https://tingfeng347.github.io/windworld/before-rain.html)。运行 `python3 render.py web before-rain` 可生成本地交互版 `out/before-rain/web/index.html`。
 
 ```sh
 python3 render.py still before-rain 35 227 437 700 --width 1024 --samples 2

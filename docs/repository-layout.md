@@ -1,9 +1,9 @@
-# WindFilm 的目录和构建方式
+# WindWorld 的目录和构建方式
 
 改一部片从 [films/](../films/) 开始。各片共用的渲染接口和视频后端在 [renderer/](../renderer/)，网页导出、播放和交互相机在 [web/](../web/)。单目 360° 全景是按需输出。Windows、macOS 和 Linux 使用同一份工程。
 
 ```text
-windfilm/
+windworld/
 ├── CMakeLists.txt             # 自动发现影片，每部片单独构建
 ├── render.py                  # list、build、still、movie、panorama、web、verify
 ├── web/                       # C++ 指令记录、分批加载、WebGPU 和 WebGL 2 播放、交互相机与全景播放器

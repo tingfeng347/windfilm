@@ -14,7 +14,7 @@ MANIFEST = json.loads((ROOT / 'resources.json').read_text(encoding='utf8'))
 FILES = MANIFEST['files']
 VERSION = MANIFEST['release']
 CACHE = ROOT / 'build' / 'resources' / VERSION
-URL = f'https://github.com/tingfeng347/windfilm/releases/download/{VERSION}/'
+URL = f'https://github.com/tingfeng347/windworld/releases/download/{VERSION}/'
 
 
 def checksum(path):

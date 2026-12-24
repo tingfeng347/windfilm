@@ -1,8 +1,8 @@
 # 浏览器交互场景
 
-[首页](../README.md)提供三个在线演示。[《最后一次跃迁》](https://tingfeng347.github.io/windfilm/last-jump.html)提供七个镜头和自由驾驶。[《雨停之前》](https://tingfeng347.github.io/windfilm/before-rain.html)可以从五个镜头中选择机位。[Transit](https://tingfeng347.github.io/windfilm/transit.html) 由 [Agent 模板](../.agents/skills/windfilm/assets/film.cpp)生成，演示如何用[一段交互脚本](../.agents/skills/windfilm/assets/interaction.js)改变曝光。
+[首页](../README.md)提供三个在线演示。[《最后一次跃迁》](https://tingfeng347.github.io/windworld/last-jump.html)提供七个镜头和自由驾驶。[《雨停之前》](https://tingfeng347.github.io/windworld/before-rain.html)可以从五个镜头中选择机位。[Transit](https://tingfeng347.github.io/windworld/transit.html) 由 [Agent 模板](../.agents/skills/windfilm/assets/film.cpp)生成，演示如何用[一段交互脚本](../.agents/skills/windfilm/assets/interaction.js)改变曝光。
 
-三个演示优先使用 [WebGPU](webgpu.js)。浏览器没有提供可用设备，或播放时设备断开，页面会尝试用 [WebGL 2](webgl.js) 继续绘制，保留镜头、视角和交互。WebGL 2 需要支持浮点颜色附件。两种方式都不可用时，在线演示才会加载 16 秒的 [WindFilm 混剪](https://github.com/tingfeng347/windfilm/releases/download/assets-v1/WindFilm.webm)，并提供重试按钮。
+三个演示优先使用 [WebGPU](webgpu.js)。浏览器没有提供可用设备，或播放时设备断开，页面会尝试用 [WebGL 2](webgl.js) 继续绘制，保留镜头、视角和交互。WebGL 2 需要支持浮点颜色附件。两种方式都不可用时，在线演示才会加载 16 秒的 [WindFilm 混剪](https://github.com/tingfeng347/windworld/releases/download/assets-v1/WindFilm.webm)，并提供重试按钮。
 
 在仓库根目录运行以下命令。
 
@@ -129,4 +129,4 @@ node tests/check-fallback.cjs --compare
 
 不指定片名的交互检查要求四部片的独立页都已生成。检查会比较同一帧的浏览器截图与原生单样本 RGB、松手前后的截图，以及实际 GPU 纹理尺寸。循环测试使用合集页面逐片检查所有镜头。
 
-`node tests/check-fallback.cjs` 用 Chrome 和 Playwright 检查三个演示的 WebGL 2 交互及无图形设备时的混剪播放。加 `--compare` 会对照《最后一次跃迁》和《雨停之前》各个镜头的原生单样本画面，需要已构建的原生程序和 FFmpeg。可设置 `WINDFILM_SITE=https://tingfeng347.github.io/windfilm/` 检查线上版本。
+`node tests/check-fallback.cjs` 用 Chrome 和 Playwright 检查三个演示的 WebGL 2 交互及无图形设备时的混剪播放。加 `--compare` 会对照《最后一次跃迁》和《雨停之前》各个镜头的原生单样本画面，需要已构建的原生程序和 FFmpeg。可设置 `WINDFILM_SITE=https://tingfeng347.github.io/windworld/` 检查线上版本。

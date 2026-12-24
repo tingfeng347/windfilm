@@ -1,21 +1,21 @@
 <p align="center">
-  <a href="assets/windfilm.svg"><img src="assets/windfilm.gif" width="220" alt="WindFilm"></a>
+  <a href="assets/windfilm.svg"><img src="assets/windfilm.gif" width="220" alt="WindWorld"></a>
 </p>
 
 <p align="center">中文 · <a href="README.en.md">English</a></p>
 
-<p align="center"><strong>WindFilm · 面向 AI Agent 的 3D 创作工具集</strong><br>
-  你描述想拍的画面，Agent 用仓库里的技能和模板搭建场景、编排镜头，再调用渲染器试拍。<br>
-  看过预览后，用自然语言告诉 Agent 怎么改，再从同一份场景导出 <strong>4K 视频</strong>和<strong>可交互的 3D 网页</strong>。
+<p align="center"><strong>WindWorld · 面向 AI Agent 的三维创作框架</strong><br>
+  用自然语言描述人物、环境和动作，Agent 用 C++ 构建模型与动画，用 WGSL 编写材质和光照。<br>
+  同一份场景可以导出<strong>交互式 3D 网页</strong>、<strong>4K 视频</strong>和<strong>360° 全景</strong>。数字孪生与物理仿真是后续拓展方向。
 </p>
 
 <p align="center">
-  <a href="https://github.com/tingfeng347/windfilm/actions/workflows/check.yml"><img src="https://github.com/tingfeng347/windfilm/actions/workflows/check.yml/badge.svg?branch=main" alt="Build and test"></a>
-  <a href="https://github.com/tingfeng347/windfilm/stargazers"><img src="https://img.shields.io/github/stars/tingfeng347/windfilm?style=flat&amp;label=Stars&amp;color=007ec6" alt="GitHub Stars"></a>
-  <a href="https://github.com/tingfeng347/windfilm/commits/main"><img src="https://img.shields.io/github/last-commit/tingfeng347/windfilm/main?style=flat&amp;color=2f9e69" alt="Last commit"></a>
+  <a href="https://github.com/tingfeng347/windworld/actions/workflows/check.yml"><img src="https://github.com/tingfeng347/windworld/actions/workflows/check.yml/badge.svg?branch=main" alt="Build and test"></a>
+  <a href="https://github.com/tingfeng347/windworld/stargazers"><img src="https://img.shields.io/github/stars/tingfeng347/windworld?style=flat&amp;label=Stars&amp;color=007ec6" alt="GitHub Stars"></a>
+  <a href="https://github.com/tingfeng347/windworld/commits/main"><img src="https://img.shields.io/github/last-commit/tingfeng347/windworld/main?style=flat&amp;color=2f9e69" alt="Last commit"></a>
   <a href="CMakeLists.txt"><img src="https://img.shields.io/badge/C%2B%2B-20-00599c?style=flat" alt="C++20"></a>
   <a href="renderer/dawn.cmake"><img src="https://img.shields.io/badge/WebGPU-Dawn-6277df?style=flat" alt="WebGPU · Dawn"></a>
-  <a href=".agents/skills/windfilm/SKILL.md"><img src="https://img.shields.io/badge/Agent%20Skill-windfilm-8659c9?style=flat" alt="Agent Skill · WindFilm"></a>
+  <a href=".agents/skills/windfilm/SKILL.md"><img src="https://img.shields.io/badge/Agent%20Skill-windfilm-8659c9?style=flat" alt="Agent Skill · $windfilm"></a>
 </p>
 
 <p align="center">
@@ -26,28 +26,28 @@
 </p>
 
 <p align="center">
-  <a href="https://tingfeng347.github.io/windfilm/WindFilm.webm"><strong>▶ 播放 WindFilm 混剪</strong></a>
-  · 16 秒 · <a href="https://github.com/tingfeng347/windfilm/releases/download/assets-v1/WindFilm.webm">下载 WebM (4.73 MB)</a>
+  <a href="https://tingfeng347.github.io/windworld/WindFilm.webm"><strong>▶ 播放 WindFilm 混剪</strong></a>
+  · 16 秒 · <a href="https://github.com/tingfeng347/windworld/releases/download/assets-v1/WindFilm.webm">下载 WebM (4.73 MB)</a>
 </p>
 
 <p align="center">
-  <strong>在线体验 3D</strong> · <a href="https://tingfeng347.github.io/windfilm/last-jump.html">最后一次跃迁（2.14 MB）</a> · <a href="https://tingfeng347.github.io/windfilm/before-rain.html">雨停之前（17.23 MB）</a> · <a href="https://tingfeng347.github.io/windfilm/transit.html">Transit 入门示例（109 KB）</a><br>
-  三个演示支持 WebGPU 和 WebGL 2，可从 <a href="https://github.com/tingfeng347/windfilm/releases/tag/assets-v1">GitHub Releases</a> 下载 HTML 离线体验。
+  <strong>在线体验 3D</strong> · <a href="https://tingfeng347.github.io/windworld/last-jump.html">最后一次跃迁（2.14 MB）</a> · <a href="https://tingfeng347.github.io/windworld/before-rain.html">雨停之前（17.23 MB）</a> · <a href="https://tingfeng347.github.io/windworld/transit.html">Transit 入门示例（109 KB）</a><br>
+  三个演示支持 WebGPU 和 WebGL 2，可从 <a href="https://github.com/tingfeng347/windworld/releases/tag/assets-v1">GitHub Releases</a> 下载 HTML 离线体验。
 </p>
 
 <table>
   <tr>
     <td width="50%" valign="top">
       <a href="films/last-jump/"><strong>最后一次跃迁</strong></a><br>
-      <a href="https://tingfeng347.github.io/windfilm/last-jump.html"><img src="films/last-jump/cover.jpg" width="100%" alt="最后一次跃迁"></a><br>
+      <a href="https://tingfeng347.github.io/windworld/last-jump.html"><img src="films/last-jump/cover.jpg" width="100%" alt="最后一次跃迁"></a><br>
       穿过虫洞后，有人在等他们。<br>
-      <a href="https://tingfeng347.github.io/windfilm/last-jump.html"><strong>在线体验 3D</strong> · 2.14 MB</a>
+      <a href="https://tingfeng347.github.io/windworld/last-jump.html"><strong>在线体验 3D</strong> · 2.14 MB</a>
     </td>
     <td width="50%" valign="top">
       <a href="films/before-rain/"><strong>雨停之前</strong></a><br>
-      <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><img src="assets/before-rain.jpg" width="100%" alt="雨停之前"></a><br>
+      <a href="https://tingfeng347.github.io/windworld/before-rain.html"><img src="assets/before-rain.jpg" width="100%" alt="雨停之前"></a><br>
       水珠悬在伞沿，整座城市的雨开始向上落。<br>
-      <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><strong>在线体验 3D</strong> · 17.23 MB</a>
+      <a href="https://tingfeng347.github.io/windworld/before-rain.html"><strong>在线体验 3D</strong> · 17.23 MB</a>
     </td>
   </tr>
 </table>
@@ -61,11 +61,13 @@
 
 ## 用 Agent 创作
 
+项目原名 WindFilm。为兼容已有工作流，技能仍使用 `$windfilm`、`$windfilm-character` 和 `$windfilm-360`。
+
 克隆仓库即可获得引擎、影片源码和创作模板。原始混音和三个交互演示可以按需下载。
 
 ```sh
-git clone https://github.com/tingfeng347/windfilm.git
-cd windfilm
+git clone https://github.com/tingfeng347/windworld.git
+cd windworld
 ```
 
 只需要最新版时，可在克隆命令里加 `--depth 1`。导出网页、静帧无需下载音频。四部示例影片首次导出视频或验片时会自动获取原始无损混音。自己的 `films/<片名>/audio/mix.wav` 优先使用。新建影片可以不带声音。
@@ -86,8 +88,8 @@ python3 render.py assets --clean     # 只清理校验通过的本版缓存
 新克隆时也可以改用下面的命令。它会保留全部影片的场景和着色器，以及 Agent 模板。
 
 ```sh
-git clone --depth 1 --filter=blob:none --sparse https://github.com/tingfeng347/windfilm.git
-cd windfilm
+git clone --depth 1 --filter=blob:none --sparse https://github.com/tingfeng347/windworld.git
+cd windworld
 git sparse-checkout set --no-cone '/*' '!/assets/' '!*.jpg' '!*.wav'
 ```
 
@@ -128,7 +130,7 @@ python3 render.py movie last-jump --web
 | 视频 | `最后一次跃迁-4K.mp4`、`最后一次跃迁.mp4` | [原生渲染器](renderer/main.cpp)累积多个快门样本，再[编码](renderer/encode.py)为 4K HEVC 和 1080p H.264。 |
 | 交互网页 | `web/index.html` | [网页后端](web/export.cpp)记录绘制指令和资源，[网页运行时](web/runtime.js)按当前视角实时绘制。单个 HTML 包含整部片的可见镜头。 |
 
-在[《最后一次跃迁》演示](https://tingfeng347.github.io/windfilm/last-jump.html)里，按 **空格** 暂停，选择「引力之门」，拖动鼠标绕到飞船另一侧。再按空格继续播放，仍然可以移动视角。
+在[《最后一次跃迁》演示](https://tingfeng347.github.io/windworld/last-jump.html)里，按 **空格** 暂停，选择「引力之门」，拖动鼠标绕到飞船另一侧。再按空格继续播放，仍然可以移动视角。
 
 - **自由探索**　按 **F** 切换第一人称，拖动转头，**WASD** 移动，**Q / E** 升降。触屏支持单指环视、双指平移和缩放。
 - **自由驾驶**　在视角菜单选择「自由驾驶」，用 **W / S** 推进或倒车，**A / D** 转向，按空格启动跃迁。这是该片的[自定义交互](films/last-jump/interaction.js)。
@@ -203,7 +205,7 @@ python3 render.py verify last-jump
 
 Agent 用 C++20 定义场景、动画和镜头，用 WGSL 编写材质，用 JavaScript 添加作品特有的交互。引擎负责资源打包、离线渲染、浏览器实时绘制、播放控制和交互相机。
 
-可以从 [Transit 演示](https://tingfeng347.github.io/windfilm/transit.html)开始。暂停后点「提亮暗面」，观察同一帧里的行星背光面。
+可以从 [Transit 演示](https://tingfeng347.github.io/windworld/transit.html)开始。暂停后点「提亮暗面」，观察同一帧里的行星背光面。
 
 1. 把 [`film.cpp`](.agents/skills/windfilm/assets/film.cpp) 复制到 `films/<片名>/film.cpp`，修改场景、材质和镜头。用 `gpu.camera(shot)` 绑定相机，即可获得环绕和第一人称控制。
 2. 需要专属动作时，添加 [`interaction.js`](.agents/skills/windfilm/assets/interaction.js)。需要自定义镜头名称和暂停选镜头的落点时，添加 [`interaction.json`](films/last-jump/interaction.json)。两个文件均可省略。

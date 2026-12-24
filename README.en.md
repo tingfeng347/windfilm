@@ -1,21 +1,21 @@
 <p align="center">
-  <a href="assets/windfilm.svg"><img src="assets/windfilm.gif" width="220" alt="WindFilm"></a>
+  <a href="assets/windfilm.svg"><img src="assets/windfilm.gif" width="220" alt="WindWorld"></a>
 </p>
 
 <p align="center"><a href="README.md">中文</a> · English</p>
 
-<p align="center"><strong>WindFilm · A 3D creation toolkit for AI agents</strong><br>
-  Describe a shot. Your agent uses the project’s skills, templates and renderer to build and preview the scene.<br>
-  Refine the shot in conversation, then export a <strong>4K video</strong> and an <strong>interactive 3D web page</strong> from the same scene.
+<p align="center"><strong>WindWorld · A 3D creation framework for AI agents</strong><br>
+  Describe characters, environments and movement. Your agent builds models and animation in C++ and writes materials and lighting in WGSL.<br>
+  Export <strong>interactive 3D pages</strong>, <strong>4K video</strong> and <strong>360° panoramas</strong> from the same scene. Digital twins and physics simulation are future directions.
 </p>
 
 <p align="center">
-  <a href="https://github.com/tingfeng347/windfilm/actions/workflows/check.yml"><img src="https://github.com/tingfeng347/windfilm/actions/workflows/check.yml/badge.svg?branch=main" alt="Build and test"></a>
-  <a href="https://github.com/tingfeng347/windfilm/stargazers"><img src="https://img.shields.io/github/stars/tingfeng347/windfilm?style=flat&amp;label=Stars&amp;color=007ec6" alt="GitHub Stars"></a>
-  <a href="https://github.com/tingfeng347/windfilm/commits/main"><img src="https://img.shields.io/github/last-commit/tingfeng347/windfilm/main?style=flat&amp;color=2f9e69" alt="Last commit"></a>
+  <a href="https://github.com/tingfeng347/windworld/actions/workflows/check.yml"><img src="https://github.com/tingfeng347/windworld/actions/workflows/check.yml/badge.svg?branch=main" alt="Build and test"></a>
+  <a href="https://github.com/tingfeng347/windworld/stargazers"><img src="https://img.shields.io/github/stars/tingfeng347/windworld?style=flat&amp;label=Stars&amp;color=007ec6" alt="GitHub Stars"></a>
+  <a href="https://github.com/tingfeng347/windworld/commits/main"><img src="https://img.shields.io/github/last-commit/tingfeng347/windworld/main?style=flat&amp;color=2f9e69" alt="Last commit"></a>
   <a href="CMakeLists.txt"><img src="https://img.shields.io/badge/C%2B%2B-20-00599c?style=flat" alt="C++20"></a>
   <a href="renderer/dawn.cmake"><img src="https://img.shields.io/badge/WebGPU-Dawn-6277df?style=flat" alt="WebGPU · Dawn"></a>
-  <a href=".agents/skills/windfilm/SKILL.md"><img src="https://img.shields.io/badge/Agent%20Skill-windfilm-8659c9?style=flat" alt="Agent Skill · WindFilm"></a>
+  <a href=".agents/skills/windfilm/SKILL.md"><img src="https://img.shields.io/badge/Agent%20Skill-windfilm-8659c9?style=flat" alt="Agent Skill · $windfilm"></a>
 </p>
 
 <p align="center">
@@ -26,28 +26,28 @@
 </p>
 
 <p align="center">
-  <a href="https://tingfeng347.github.io/windfilm/WindFilm.webm"><strong>▶ Watch the WindFilm reel</strong></a>
-  · 16 seconds · <a href="https://github.com/tingfeng347/windfilm/releases/download/assets-v1/WindFilm.webm">Download WebM (4.73 MB)</a>
+  <a href="https://tingfeng347.github.io/windworld/WindFilm.webm"><strong>▶ Watch the WindFilm reel</strong></a>
+  · 16 seconds · <a href="https://github.com/tingfeng347/windworld/releases/download/assets-v1/WindFilm.webm">Download WebM (4.73 MB)</a>
 </p>
 
 <p align="center">
-  <strong>Interactive 3D demos</strong> · <a href="https://tingfeng347.github.io/windfilm/last-jump.html">The Last Jump (2.14 MB)</a> · <a href="https://tingfeng347.github.io/windfilm/before-rain.html">Before the Rain Stops (17.23 MB)</a> · <a href="https://tingfeng347.github.io/windfilm/transit.html">Transit starter (109 KB)</a><br>
-  All three demos support WebGPU and WebGL 2. Download the HTML files from <a href="https://github.com/tingfeng347/windfilm/releases/tag/assets-v1">GitHub Releases</a> for offline use.
+  <strong>Interactive 3D demos</strong> · <a href="https://tingfeng347.github.io/windworld/last-jump.html">The Last Jump (2.14 MB)</a> · <a href="https://tingfeng347.github.io/windworld/before-rain.html">Before the Rain Stops (17.23 MB)</a> · <a href="https://tingfeng347.github.io/windworld/transit.html">Transit starter (109 KB)</a><br>
+  All three demos support WebGPU and WebGL 2. Download the HTML files from <a href="https://github.com/tingfeng347/windworld/releases/tag/assets-v1">GitHub Releases</a> for offline use.
 </p>
 
 <table>
   <tr>
     <td width="50%" valign="top">
       <a href="films/last-jump/"><strong>The Last Jump</strong></a><br>
-      <a href="https://tingfeng347.github.io/windfilm/last-jump.html"><img src="films/last-jump/cover.jpg" width="100%" alt="The Last Jump"></a><br>
+      <a href="https://tingfeng347.github.io/windworld/last-jump.html"><img src="films/last-jump/cover.jpg" width="100%" alt="The Last Jump"></a><br>
       Someone is waiting beyond the wormhole.<br>
-      <a href="https://tingfeng347.github.io/windfilm/last-jump.html"><strong>Launch 3D demo</strong> · 2.14 MB</a>
+      <a href="https://tingfeng347.github.io/windworld/last-jump.html"><strong>Launch 3D demo</strong> · 2.14 MB</a>
     </td>
     <td width="50%" valign="top">
       <a href="films/before-rain/"><strong>Before the Rain Stops</strong></a><br>
-      <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><img src="assets/before-rain.jpg" width="100%" alt="Before the Rain Stops"></a><br>
+      <a href="https://tingfeng347.github.io/windworld/before-rain.html"><img src="assets/before-rain.jpg" width="100%" alt="Before the Rain Stops"></a><br>
       A drop freezes. Rain rises from the streets.<br>
-      <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><strong>Launch 3D demo</strong> · 17.23 MB</a>
+      <a href="https://tingfeng347.github.io/windworld/before-rain.html"><strong>Launch 3D demo</strong> · 17.23 MB</a>
     </td>
   </tr>
 </table>
@@ -61,11 +61,13 @@
 
 ## Create with an agent
 
+WindWorld (formerly WindFilm) retains the original `$windfilm`, `$windfilm-character` and `$windfilm-360` skill names for compatibility.
+
 Clone the engine, film sources and templates. Download the original mixes and three interactive demos as needed.
 
 ```sh
-git clone https://github.com/tingfeng347/windfilm.git
-cd windfilm
+git clone https://github.com/tingfeng347/windworld.git
+cd windworld
 ```
 
 For a smaller first download, add `--depth 1` to the clone command. The web exporter and still renders need no audio. Video export and verification of the four bundled films fetch their original lossless mixes on first use. Your own `films/<id>/audio/mix.wav` always takes priority. New films can be silent.
@@ -86,8 +88,8 @@ Downloads are pinned by [version and SHA-256](resources.json). The cache lives i
 For a fresh clone, you can use these commands instead. They keep all film scenes, shaders and agent templates.
 
 ```sh
-git clone --depth 1 --filter=blob:none --sparse https://github.com/tingfeng347/windfilm.git
-cd windfilm
+git clone --depth 1 --filter=blob:none --sparse https://github.com/tingfeng347/windworld.git
+cd windworld
 git sparse-checkout set --no-cone '/*' '!/assets/' '!*.jpg' '!*.wav'
 ```
 
@@ -121,14 +123,14 @@ Run this command from the repository root. On Windows, use `py -3` in place of `
 python3 render.py movie last-jump --web
 ```
 
-WindFilm uses the same [scene and animation](films/last-jump/film.cpp) and [shaders](films/last-jump/shaders/) for both outputs in `out/last-jump/`.
+WindWorld uses the same [scene and animation](films/last-jump/film.cpp) and [shaders](films/last-jump/shaders/) for both outputs in `out/last-jump/`.
 
 | Output | Files | Rendering |
 | --- | --- | --- |
 | Video | `最后一次跃迁-4K.mp4` and `最后一次跃迁.mp4` | The [native renderer](renderer/main.cpp) accumulates shutter samples before [encoding](renderer/encode.py) the 4K HEVC master and 1080p H.264 copy. |
 | Interactive page | `web/index.html` | The [web backend](web/export.cpp) captures draw commands and resources for all visible shots. The [browser runtime](web/runtime.js) draws the scene from your current viewpoint. |
 
-In [The Last Jump](https://tingfeng347.github.io/windfilm/last-jump.html), press **Space** to pause, select the gate shot (引力之门), then drag to see the ship from the other side. Press Space again to resume. You can keep moving the camera during playback.
+In [The Last Jump](https://tingfeng347.github.io/windworld/last-jump.html), press **Space** to pause, select the gate shot (引力之门), then drag to see the ship from the other side. Press Space again to resume. You can keep moving the camera during playback.
 
 - **Explore** with **F** for first person. Drag to look around, use **WASD** to move and **Q / E** to descend or rise. On a touchscreen, drag with one finger and pan or pinch with two.
 - **Pilot the ship** by selecting 自由驾驶 from the camera menu. Use **W / S** for thrust and reverse, **A / D** to steer and **Space** to jump. The film supplies this [custom interaction](films/last-jump/interaction.js).
@@ -197,13 +199,13 @@ WebGPU export requires Python 3.9+, CMake 3.22+ and a C++20 compiler. Include [D
 | Windows x64 | [VS 2022 17.14 or newer](docs/repository-layout.md#本地构建) with Desktop development with C++, CMake tools and the Windows 11 SDK | D3D12 | NVENC, Quick Sync, AMF |
 | Linux x86-64 | GCC or Clang | Vulkan | NVENC, Quick Sync, VAAPI, AMF |
 
-WindFilm supports 4K 10-bit video. Automatic export tests the available encoders at the film’s resolution, frame rate and bit depth. Install libx265 as a fallback if hardware encoding is unavailable.
+WindWorld supports 4K 10-bit video. Automatic export tests the available encoders at the film’s resolution, frame rate and bit depth. Install libx265 as a fallback if hardware encoding is unavailable.
 
 ## How an agent builds a scene
 
 The agent uses C++20 for scenes, animation and camera moves, WGSL for materials and JavaScript for custom interactions. The engine handles asset packaging, offline rendering, real-time browser rendering, playback and camera controls.
 
-Start with [Transit](https://tingfeng347.github.io/windfilm/transit.html). Pause and click 提亮暗面 to brighten the unlit side of the planet in the same frame.
+Start with [Transit](https://tingfeng347.github.io/windworld/transit.html). Pause and click 提亮暗面 to brighten the unlit side of the planet in the same frame.
 
 1. Copy [`film.cpp`](.agents/skills/windfilm/assets/film.cpp) into `films/<id>/film.cpp` and adapt the scene, materials and camera moves. Bind the camera with `gpu.camera(shot)` to enable orbit and first-person controls.
 2. Optionally add [`interaction.js`](.agents/skills/windfilm/assets/interaction.js) for custom actions or [`interaction.json`](films/last-jump/interaction.json) to name shots and select their representative frames when paused.
@@ -211,7 +213,7 @@ Start with [Transit](https://tingfeng347.github.io/windfilm/transit.html). Pause
 
 ## Character references and detailed modeling
 
-The [WindFilm skill](.agents/skills/windfilm/SKILL.md) produces character references in color. It reuses approved colors and notes any inferred colors separately. If you only need reference images, the workflow stops there.
+The [`$windfilm` skill](.agents/skills/windfilm/SKILL.md) produces character references in color. It reuses approved colors and notes any inferred colors separately. If you only need reference images, the workflow stops there.
 
 The [character modeling skill](.agents/skills/windfilm-character/SKILL.md) runs only when you explicitly request high-detail modeling for a particular character. A realistic close-up, recoloring, rigging or animation alone uses the regular workflow. You can request detailed modeling and 360° output independently.
 

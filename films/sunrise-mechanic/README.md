@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | `日出维修员.mp4` | 2048 × 1080，H.264 | 日常播放和分享 |
 | `日出维修员-4K.mp4` | 4096 × 2160，HEVC Main 10，BT.709 | 大屏放映 |
-| [音频母带](https://github.com/tingfeng347/windfilm/releases/download/assets-v1/sunrise-mechanic.flac) | 48 kHz，24 位 PCM | 重新剪辑时保留无损声轨 |
+| [音频母带](https://github.com/tingfeng347/windworld/releases/download/assets-v1/sunrise-mechanic.flac) | 48 kHz，24 位 PCM | 重新剪辑时保留无损声轨 |
 
 ## 制作
 
@@ -38,7 +38,7 @@
 
 ## 重建
 
-在[仓库根目录](../../README.md)执行，结果写入 `out/sunrise-mechanic/`。首次导出视频时自动获取[混音母带](https://github.com/tingfeng347/windfilm/releases/download/assets-v1/sunrise-mechanic.flac)。
+在[仓库根目录](../../README.md)执行，结果写入 `out/sunrise-mechanic/`。首次导出视频时自动获取[混音母带](https://github.com/tingfeng347/windworld/releases/download/assets-v1/sunrise-mechanic.flac)。
 
 运行 `python3 render.py web sunrise-mechanic` 生成交互版，用浏览器打开 `out/sunrise-mechanic/web/index.html`。
 

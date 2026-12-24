@@ -2,7 +2,7 @@
 
 在仓库根目录执行 `python3 render.py assets before-rain` 可以获取原始混音，程序会打印还原后的 WAV 路径。这里的 `mix.wav` 指本地另行制作的混音，会优先用于导出。
 
-[声音母带](https://github.com/tingfeng347/windfilm/releases/download/assets-v1/before-rain.flac)由[合成脚本](sound.py)独立生成，未使用录音、采样库或对白。脚本使用固定随机种子，依赖版本在文件头部。可在本目录运行以下两条命令重建母带、检查响度。
+[声音母带](https://github.com/tingfeng347/windworld/releases/download/assets-v1/before-rain.flac)由[合成脚本](sound.py)独立生成，未使用录音、采样库或对白。脚本使用固定随机种子，依赖版本在文件头部。可在本目录运行以下两条命令重建母带、检查响度。
 
 ```sh
 uv run --no-project sound.py

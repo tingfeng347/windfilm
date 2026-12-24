@@ -80,6 +80,21 @@ git clone --depth 1 https://github.com/tingfeng347/windfilm.git
 cd windfilm
 ```
 
+<details>
+<summary>Only need the source or a web export? Skip packaged demos, images and audio</summary>
+
+For a fresh clone, you can use these commands instead. They keep all film scenes, shaders and agent templates.
+
+```sh
+git clone --depth 1 --filter=blob:none --sparse https://github.com/tingfeng347/windfilm.git
+cd windfilm
+git sparse-checkout set --no-cone '/*' '!/assets/' '!*.jpg' '!*.wav'
+```
+
+You can now run `python3 render.py web last-jump`. Before using the packaged demos or rendering a video with its original soundtrack, run `git sparse-checkout disable` while online to fetch the remaining files for this revision.
+
+</details>
+
 Open the project folder in an AI agent that can edit files and run commands. Ask the agent to check the [requirements](#requirements). If it doesn’t load project skills automatically, point it to [`.agents/skills/windfilm/SKILL.md`](.agents/skills/windfilm/SKILL.md).
 
 Try the built-in [Transit template](.agents/skills/windfilm/assets/film.cpp) for your first shot.

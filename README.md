@@ -80,6 +80,21 @@ git clone --depth 1 https://github.com/tingfeng347/windfilm.git
 cd windfilm
 ```
 
+<details>
+<summary>只看源码或导出交互网页？可以跳过演示成品、图片和音频</summary>
+
+新克隆时也可以改用下面的命令。它会保留全部影片的场景和着色器，以及 Agent 模板。
+
+```sh
+git clone --depth 1 --filter=blob:none --sparse https://github.com/tingfeng347/windfilm.git
+cd windfilm
+git sparse-checkout set --no-cone '/*' '!/assets/' '!*.jpg' '!*.wav'
+```
+
+此时可以运行 `python3 render.py web last-jump`。需要演示文件或导出带原声的视频时，先联网运行 `git sparse-checkout disable`，补齐当前版本的资源。
+
+</details>
+
 用能读写文件、运行命令的 AI Agent 打开项目根目录。请 Agent 检查[运行环境](#运行环境)。如果它没有自动加载项目技能，可以直接让它读取 [`.agents/skills/windfilm/SKILL.md`](.agents/skills/windfilm/SKILL.md)。
 
 第一次可以用内置的 [Transit 模板](.agents/skills/windfilm/assets/film.cpp)试拍。

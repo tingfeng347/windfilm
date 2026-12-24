@@ -1,6 +1,5 @@
 #include "gpu.hpp"
 #include <fstream>
-#include <random>
 #include <stdexcept>
 
 namespace windfilm {
@@ -15,15 +14,6 @@ void GPU::load(const std::filesystem::path& directory, std::initializer_list<std
     for (const auto& file : files) source += loadText(directory / (file + ".wgsl"));
     source = std::string("const windfilmPanorama = ") + (cubeFace >= 0 ? "true" : "false") + ";\n" + source;
     loadSource(source + loadText("renderer/shaders/output.wgsl"));
-}
-
-Texture GPU::noise(uint32_t seed) {
-    auto result = texture(512, 512, Format::RGBA8Unorm);
-    std::mt19937 generator(seed);
-    std::vector<uint32_t> values(512*512);
-    for (auto& value : values) value = generator();
-    upload(result, values.data(), values.size()*sizeof(uint32_t));
-    return result;
 }
 
 Binding sampled(uint32_t slot, const Texture& texture) {

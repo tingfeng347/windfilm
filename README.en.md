@@ -31,8 +31,8 @@
 </p>
 
 <p align="center">
-  <strong>Interactive 3D demos</strong> · Choose a film below or try the <a href="https://tingfeng347.github.io/windfilm/transit.html">Transit starter (109 KB)</a>.<br>
-  Click a cover to play. The demos use WebGPU and switch to WebGL 2 when needed. For offline use, download the HTML file from <a href="assets/">assets</a>.
+  <strong>Interactive 3D demos</strong> · <a href="https://tingfeng347.github.io/windfilm/last-jump.html">The Last Jump (2.14 MB)</a> · <a href="https://tingfeng347.github.io/windfilm/before-rain.html">Before the Rain Stops (26.5 MB)</a> · <a href="https://tingfeng347.github.io/windfilm/transit.html">Transit starter (109 KB)</a><br>
+  All three demos support WebGPU and WebGL 2. Download the HTML files from <a href="assets/">assets</a> for offline use. To export the other two films locally, run the commands under their covers.
 </p>
 
 <table>
@@ -41,12 +41,12 @@
       <a href="films/last-jump/"><strong>The Last Jump</strong></a><br>
       <a href="https://tingfeng347.github.io/windfilm/last-jump.html"><img src="films/last-jump/cover.jpg" width="100%" alt="The Last Jump"></a><br>
       Someone is waiting beyond the wormhole.<br>
-      <a href="https://tingfeng347.github.io/windfilm/last-jump.html"><strong>Launch 3D demo</strong> · 6.8 MB</a>
+      <a href="https://tingfeng347.github.io/windfilm/last-jump.html"><strong>Launch 3D demo</strong> · 2.14 MB</a>
     </td>
     <td width="50%" valign="top">
       <a href="films/sunrise-mechanic/"><strong>The Sunrise Mechanic</strong></a><br>
       The sun goes out. A mechanic reaches for his wrench.<br>
-      <a href="https://tingfeng347.github.io/windfilm/sunrise-mechanic.html"><strong>Launch 3D demo</strong> · 45 MB</a>
+      <code>python3 render.py web sunrise-mechanic</code>
     </td>
   </tr>
   <tr>
@@ -59,7 +59,7 @@
     <td width="50%" valign="top">
       <a href="films/knock-back/"><strong>Knock Back</strong></a><br>
       Three knocks on the ice. An astronaut holds his breath.<br>
-      <a href="https://tingfeng347.github.io/windfilm/knock-back.html"><strong>Launch 3D demo</strong> · 83.8 MB</a>
+      <code>python3 render.py web knock-back</code>
     </td>
   </tr>
 </table>
@@ -73,7 +73,29 @@
 
 ## Create with an agent
 
-Clone the repository and open its root folder in an AI agent that can edit files and run commands. Ask the agent to check the [requirements](#requirements). If it doesn’t load project skills automatically, point it to [`.agents/skills/windfilm/SKILL.md`](.agents/skills/windfilm/SKILL.md).
+For a smaller download, use a shallow clone to skip large demo files in older revisions.
+
+```sh
+git clone --depth 1 https://github.com/tingfeng347/windfilm.git
+cd windfilm
+```
+
+<details>
+<summary>Only need the source or a web export? Skip packaged demos, images and audio</summary>
+
+For a fresh clone, you can use these commands instead. They keep all film scenes, shaders and agent templates.
+
+```sh
+git clone --depth 1 --filter=blob:none --sparse https://github.com/tingfeng347/windfilm.git
+cd windfilm
+git sparse-checkout set --no-cone '/*' '!/assets/' '!*.jpg' '!*.wav'
+```
+
+You can now run `python3 render.py web last-jump`. Before using the packaged demos or rendering a video with its original soundtrack, run `git sparse-checkout disable` while online to fetch the remaining files for this revision.
+
+</details>
+
+Open the project folder in an AI agent that can edit files and run commands. Ask the agent to check the [requirements](#requirements). If it doesn’t load project skills automatically, point it to [`.agents/skills/windfilm/SKILL.md`](.agents/skills/windfilm/SKILL.md).
 
 Try the built-in [Transit template](.agents/skills/windfilm/assets/film.cpp) for your first shot.
 
@@ -110,7 +132,7 @@ In [The Last Jump](https://tingfeng347.github.io/windfilm/last-jump.html), press
 
 - **Explore** with **F** for first person. Drag to look around, use **WASD** to move and **Q / E** to descend or rise. On a touchscreen, drag with one finger and pan or pinch with two.
 - **Pilot the ship** by selecting 自由驾驶 from the camera menu. Use **W / S** for thrust and reverse, **A / D** to steer and **Space** to jump. The film supplies this [custom interaction](films/last-jump/interaction.js).
-- **Switch resolution** from the default 2K to 4K in the upper left. The page uses one sample at the center of the shutter interval so a paused frame stays still when you release the mouse. Audio and subtitles are included in the video only.
+- **Quality and frame rate** default to 2K at 24 FPS. Use the controls at the top left to select Eco, 2K or 4K and choose 24 or 48 FPS independently. Eco and 4K refine the paused image at 4K once the camera stops moving. Audio and subtitles are included in the video only.
 
 For web output alone, use `python3 render.py web last-jump`. To build the collection with a film selector at `out/web/index.html`, run `python3 render.py web`. See the [web export guide](web/README.md).
 

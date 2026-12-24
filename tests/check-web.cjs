@@ -25,7 +25,19 @@ function observeGPU() {
   const pipeline = GPUDevice.prototype.createRenderPipeline;
   const bind = GPURenderPassEncoder.prototype.setPipeline;
   const apertures = new WeakSet();
-  window.stats = {draws:0, aperture:0, sizes:[], shots:[], frames:[]};
+  window.stats = {draws:0, aperture:0, sizes:[], shots:[], frames:[], groups:0, buffers:0, subframes:0};
+  for (const [method,counter] of [['createBindGroup','groups'],['createBuffer','buffers']]) {
+    const create = GPUDevice.prototype[method];
+    GPUDevice.prototype[method] = function(desc) {
+      window.stats[counter]++;
+      return create.call(this,desc);
+    };
+  }
+  const element = document.getElementById.bind(document);
+  document.getElementById = id => {
+    if (id.includes('sub1-frames-')) window.stats.subframes++;
+    return element(id);
+  };
   GPUCanvasContext.prototype.getCurrentTexture = function() {
     const target = texture.call(this);
     const size = target.width + 'x' + target.height;
@@ -100,6 +112,15 @@ async function inspect(browser, name, cycle) {
   const live = (await get()).sizes[0];
   assert.equal(Number(live.split('x')[0]),Math.min(2560,info.width));
   await state('playing');
+  if (name === 'last-jump' && !cycle) {
+    // At normal speed, the first shot only rewrites its camera uniform.
+    const warm = await get();
+    await page.waitForFunction(n => window.stats.draws >= n+8,warm.draws);
+    const played = await get();
+    assert.equal(played.groups,warm.groups);
+    assert.equal(played.buffers,warm.buffers);
+    assert.equal(played.subframes,0);
+  }
   async function drag(button = 'left') {
     await page.mouse.move(540,360);
     await page.mouse.down({button});
@@ -222,6 +243,25 @@ async function inspect(browser, name, cycle) {
   await state('playing');
   const result = await get();
   assert.deepEqual(result.sizes,[live,info.width+'x'+info.height]);
+  if (name === 'last-jump') {
+    await page.click('#rate');
+    assert.equal(await page.textContent('#rate'),'48 FPS');
+    await page.click('#quality');
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('canvas');
+      return canvas.width === 1600 && Number(canvas.dataset.frame) % 1 === .5;
+    });
+    assert.ok((await get()).subframes > 0);
+    await page.click('#play');
+    await state('settled');
+    assert.equal(await page.locator('canvas').evaluate(c => c.width),info.width);
+    const still = await get();
+    await page.keyboard.press('.');
+    await state('settled',still.draws);
+    assert.equal(+(await get()).frame,+still.frame+.5);
+    await page.click('#play');
+    await state('playing');
+  }
   if (name === 'last-jump' && await page.locator('#glsl').count()) {
     await page.keyboard.press('Space');
     await state('settled');

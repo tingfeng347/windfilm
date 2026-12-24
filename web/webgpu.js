@@ -39,16 +39,35 @@ async function webGPU(scene, device) {
     return views.get(key);
   }
   function pipeline(vertex, fragment, depth, additive, strip, format, hasDepth) {
-    const key = JSON.stringify([vertex,fragment,depth,additive,strip,format,hasDepth]);
+    const key = [vertex,fragment,depth,additive,strip,format,hasDepth].join(':');
     if (!pipelines.has(key)) pipelines.set(key, device.createRenderPipeline({
       layout:'auto', vertex:{module, entryPoint:vertex},
       primitive:{topology:strip ? 'triangle-strip' : 'triangle-list'},
       fragment:fragment ? {module, entryPoint:fragment, targets:[{format,
         blend:additive ? {color:blend, alpha:blend} : undefined}]} : undefined,
-      depthStencil:hasDepth ? {format:'depth32float', depthWriteEnabled:depth !== 0,
-        depthCompare:['always','less','greater','always'][depth]} : undefined
+      depthStencil:hasDepth ? {format:'depth32float', depthWriteEnabled:depth !== 0 && depth !== 4,
+        depthCompare:['always','less','greater','always','less'][depth]} : undefined
     }));
     return pipelines.get(key);
+  }
+  // Key by pipeline and exact slot/resource pairs. Weak keys allow replaced
+  // buffers and views to leave the cache when a scene or dynamic batch expires.
+  const groups = new WeakMap();
+  function group(program,bindings) {
+    if (!groups.has(program)) groups.set(program,{layout:program.getBindGroupLayout(0)});
+    const root = groups.get(program);
+    let node = root;
+    for (const [slot,buffer,target] of bindings) {
+      const object = buffer ? buffer.resource : target ? view(...target) : samplers[slot];
+      const branch = node[slot] ??= new WeakMap();
+      if (!branch.has(object)) branch.set(object,{});
+      node = branch.get(object);
+    }
+    return node.group ??= device.createBindGroup({
+      layout:root.layout,
+      entries:bindings.map(([binding,buffer,target]) => ({binding,
+        resource:buffer ? {buffer:buffer.resource} : target ? view(...target) : samplers[binding]}))
+    });
   }
   let encoder, pass, format, hasDepth;
   return {
@@ -81,9 +100,7 @@ async function webGPU(scene, device) {
     draw([,vertex,fragment,depth,additive,strip,count,instances,first],indices,bindings) {
       const program = pipeline(vertex,fragment,depth,additive,strip,format,hasDepth);
       pass.setPipeline(program);
-      if (bindings.length) pass.setBindGroup(0,device.createBindGroup({layout:program.getBindGroupLayout(0),
-        entries:bindings.map(([binding,buffer,target]) => ({binding,
-          resource:buffer ? {buffer:buffer.resource} : target ? view(...target) : samplers[binding]}))}));
+      if (bindings.length) pass.setBindGroup(0,group(program,bindings));
       if (indices) {
         pass.setIndexBuffer(indices.resource,'uint32');
         pass.drawIndexed(count,instances,first);

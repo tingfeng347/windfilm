@@ -66,10 +66,17 @@ async function unpack(id) {
   const stride = Number(element.dataset.stride);
   if (!stride) return buffer;
   const lanes = new Uint8Array(buffer);
-  const bytes = new Uint8Array(lanes.length);
-  const count = lanes.length / stride;
-  for (let record = 0, out = 0; record < count; record++) {
-    for (let lane = 0; lane < stride; lane++) bytes[out++] = lanes[lane * count + record];
+  // Optional dictionary followed by four little-endian byte planes of
+  // record indices. Expand in the exact order of the original storage buffer.
+  const records = Number(element.dataset.records) || 0;
+  const offset = lanes.length - records*4;
+  const count = offset / stride;
+  const bytes = new Uint8Array(records ? records*stride : lanes.length);
+  for (let i=0, out=0; i<(records || count); i++) {
+    const p = offset+i;
+    const record = records ? lanes[p] | (lanes[p+records] << 8) |
+      (lanes[p+2*records] << 16) | (lanes[p+3*records] << 24) : i;
+    for (let lane=0; lane<stride; lane++) bytes[out++] = lanes[lane*count+record];
   }
   return bytes.buffer;
 }
@@ -93,16 +100,23 @@ function recordingStore(scene) {
     }
     return batches.get(key);
   }
+  const steps = scene.subframes || 1;
+  const tracks = [scene,scene.motion,scene.economy].filter(Boolean)
+    .flatMap(profile => [profile,...(profile.subtracks || [])]);
   let active = -1;
   async function frame(profile,index,playing) {
+    const phase = index % steps;
+    const track = phase ? profile.subtracks[phase-1] : profile;
+    index = Math.floor(index / steps);
     const current = Math.floor(index/profile.batchSize);
-    const [frames, assets] = await request(profile,current);
+    const [frames, assets] = await request(track,current);
     if (active !== current) {
       active = current;
       const next = (current+1) % scene.batches.length;
       const keep = new Set(), keys = new Set();
-      for (const layer of [scene,scene.motion].filter(Boolean)) {
+      for (const layer of tracks) {
         for (const batch of [current,next]) {
+          if (!layer.batches[batch]) continue;
           keys.add(layer.prefix+batch);
           for (const block of layer.batches[batch]) keep.add(block);
         }
@@ -111,15 +125,15 @@ function recordingStore(scene) {
       for (const id of batches.keys()) if (!keys.has(id)) batches.delete(id);
     }
     if (playing && index % scene.batchSize >= scene.batchSize/3) {
-      const next = current+1 < scene.batches.length ? current+1 : 0;
-      if (!batches.has(profile.prefix+next)) request(profile,next).catch(fail);
+      const next = (current+1) % track.batches.length;
+      if (!batches.has(track.prefix+next)) request(track,next).catch(fail);
     }
     return {commands:frames[index % scene.batchSize], assets};
   }
   return {setup:profile => load(profile.initial), frame};
 }
 
-async function renderer(scene, store, retry) {
+async function renderer(scene, store, retry, geometry) {
   let draw, failure;
   let device = await requestDevice();
   if (device) {
@@ -132,7 +146,7 @@ async function renderer(scene, store, retry) {
     device.lost.then(() => lost(Error('图形设备连接中断。')));
     try {
       canvas.dataset.backend = 'webgpu';
-      draw = await playback(scene,store,await webGPU(scene,device));
+      draw = await playback(scene,store,await webGPU(scene,device),geometry);
     } catch (error) {
       failure = error;
     }
@@ -168,40 +182,57 @@ async function renderer(scene, store, retry) {
     }
     const backend = webGL(await readJSON('glsl'));
     canvas.dataset.backend = 'webgl2';
-    return playback(scene,store,backend);
+    return playback(scene,store,backend,geometry);
   }
 }
 
-async function playback(scene, store, backend) {
-  const buffers = new Map(), layers = new Map(), depthCache = new Map();
+async function playback(scene, store, backend, geometry) {
+  const buffers = new Map(), layers = new Map(), depthCache = new WeakMap();
   async function execute(layer, commands, assets, update, camera) {
     const {profile,textures} = layer;
     const target = ([id,mip,slice]) => id ? [textures.get(id),mip,slice] : null;
     backend.begin();
     const output = commands.at(-1)?.[0] === 'present' ? commands.at(-1)[1] : null;
-    const used = new Set();
+    // Assign a distinct buffer to every live uniform in this submission.
+    // The next submission can safely overwrite it via ordered queue writes.
+    const live = new Map(), used = new Set();
+    let uniformIndex = 0, shot;
     function buffer(id) {
+      if (live.has(id)) return live.get(id);
       const [kind,slot,offset,size,dynamic,block] = profile.buffers[id];
-      const key = [kind,slot,block,offset,size].join(':');
-      const fresh = !buffers.has(key);
       const type = kind === 'CAMERA' ? 'UNIFORM' : kind;
-      if (fresh) buffers.set(key,{dynamic, resource:backend.buffer(type,size)});
-      const {resource} = buffers.get(key);
-      const editable = (camera && kind === 'CAMERA') || (dynamic && update && type === 'UNIFORM');
-      if (!used.has(key) && (fresh || editable)) {
+      const stream = dynamic && type === 'UNIFORM';
+      const key = stream ? 'uniform:'+(uniformIndex++)+':'+size : [kind,slot,block,offset,size].join(':');
+      let entry = buffers.get(key);
+      const fresh = !entry;
+      if (fresh) {
+        entry = {dynamic,resource:backend.buffer(type,size)};
+        buffers.set(key,entry);
+      }
+      const constants = dynamic && kind === 'CAMERA' && profile.cameraWords;
+      const editable = constants || (camera && kind === 'CAMERA') || (stream && update);
+      if (fresh || stream || editable) {
         let bytes = new Uint8Array(assets.get(block),offset,size);
         if (editable) {
           bytes = bytes.slice();
+          if (constants) {
+            const words = new Uint32Array(bytes.buffer);
+            for (const [i,value] of constants) words[i] = value;
+          }
           const values = new Float32Array(bytes.buffer);
-          update?.(slot, values);
-          if (kind === 'CAMERA') camera.apply(values, profile.lenses[id]);
+          update?.(slot,values);
+          if (kind === 'CAMERA') {
+            camera?.apply(values,profile.lenses[id]);
+            shot = values;
+          }
         }
-        resource.write(bytes);
+        entry.resource.write(bytes);
       }
       used.add(key);
-      return resource;
+      live.set(id,entry.resource);
+      return entry.resource;
     }
-    let depthKey, depthCommand, skip = false;
+    let revisions, depthKey, depthCommand, skip = false;
     let focusTarget, sharp;
     for (const command of commands) {
       if (skip) {
@@ -212,11 +243,14 @@ async function playback(scene, store, backend) {
       if (op === 'texture') {
         const [id,width,height,layers,mipLevelCount,type] = args;
         textures.set(id,id === profile.screen ? null : backend.texture(width,height,layers,mipLevelCount,type));
+      } else if (op === 'noise') {
+        const [id,seed] = args;
+        backend.upload(textures.get(id),noiseRGBA(seed));
       } else if (op === 'upload') {
         const [id,offset,size,block] = args;
         backend.upload(textures.get(id),new Uint8Array(assets.get(block),offset,size));
       } else if (op === 'pass') {
-        const [color,depth,keep,clear,focusSource] = args;
+        const [color,depth,keep,clear,focusSource,revision] = args;
         if (camera?.first && focusSource) {
           focusTarget = color[0];
           sharp = focusSource;
@@ -225,27 +259,50 @@ async function playback(scene, store, backend) {
         }
         depthCommand = null;
         if (depth[0]) {
+          // Profiles may share a texture, or use the same ID for distinct textures.
+          const texture = textures.get(depth[0]);
+          if (!depthCache.has(texture)) depthCache.set(texture,new Map());
+          revisions = depthCache.get(texture);
           depthKey = depth.join(':');
-          if (!color[0] && !keep && !update) {
-            if (depthCache.get(depthKey) === command) {
+          if (!color[0] && !keep && (revision || !update)) {
+            depthCommand = revision || command;
+            if (revisions.get(depthKey) === depthCommand) {
               skip = true;
               continue;
             }
-            depthCommand = command;
           }
-          depthCache.delete(depthKey);
+          revisions.delete(depthKey);
         }
         backend.pass(target(color),target(depth),keep,clear,color[0] === output);
       } else if (op === 'draw') {
         const indices = command[9];
         const bindings = command.slice(10).map(([slot,id,view]) => {
-          if (!id || profile.buffers[id][0] === 'CAMERA') depthCommand = null;
+          if (Array.isArray(depthCommand) && (!id || profile.buffers[id][0] === 'CAMERA')) depthCommand = null;
           return [slot,id ? buffer(id) : null,target(view[0] === focusTarget ? sharp : view)];
         });
-        backend.draw(command,indices ? buffer(indices) : null,bindings);
+        // A film may choose an equivalent draw range from its baked geometry
+        // after interactive camera edits. Never mutate the seekable recording.
+        const adjust = geometry?.[command[1]];
+        let draw = command;
+        if (adjust && shot) {
+          const range = {count:command[6],instances:command[7],first:command[8]};
+          const storage = slot => {
+            const [,id] = command.slice(10).find(b => b[0] === slot);
+            const [,,offset,size,,block] = profile.buffers[id];
+            return new Float32Array(assets.get(block),offset,size/4);
+          };
+          const write = (slot,values) => bindings.find(b => b[0] === slot)[1].write(values);
+          adjust(shot,range,storage,write);
+          if (!range.count || !range.instances) continue;
+          draw = command.slice(0,9);
+          draw[6] = range.count;
+          draw[7] = range.instances;
+          draw[8] = range.first;
+        }
+        backend.draw(draw,indices ? buffer(indices) : null,bindings);
       } else if (op === 'end') {
         backend.end();
-        if (depthCommand) depthCache.set(depthKey,depthCommand);
+        if (depthCommand) revisions.set(depthKey,depthCommand);
       }
       else if (op !== 'present') throw Error(`未知绘制指令：${op}`);
     }
@@ -268,20 +325,31 @@ async function playback(scene, store, backend) {
     layers.set(profile,layer);
   }
   await prepare(scene.motion || scene);
-  return async (profile,commands,assets,update,camera) => {
+  return async (profile,commands,assets,update,camera,refine) => {
     if (!layers.has(profile)) await prepare(profile);
     if (canvas.width !== profile.width || canvas.height !== profile.height) {
       canvas.width = profile.width;
       canvas.height = profile.height;
     }
-    const quality = $('quality');
-    const label = profile.width >= 3840 ? '4K' : profile.width === 2560 ? '2K' : profile.width + ' PX';
-    if (quality.querySelector('span').textContent !== label) {
-      quality.querySelector('span').textContent = label;
-      const target = profile === scene ? scene.motion : scene;
-      quality.title = profile.width + ' × ' + profile.height + (target ? '，切换至 ' + target.width + ' × ' + target.height : '');
-      quality.setAttribute('aria-label', quality.title);
+    const layer = layers.get(profile);
+    if (!refine) return execute(layer,commands,assets,update,camera);
+
+    // Replay just the scene and accumulation passes, alternating the two HDR
+    // textures. Only the final sample runs bloom and presents the canvas.
+    const end = commands.findIndex(c => c[0] === 'draw' && c[2] === 'composite');
+    const write = commands[end-1][1][0];
+    const read = commands[end].slice(10).find(([slot]) => slot === 10)[2][0];
+    const prefix = commands.slice(0,end+2);
+    const swapped = new Map(layer.textures);
+    swapped.set(write,layer.textures.get(read));
+    swapped.set(read,layer.textures.get(write));
+    for (let i=0;i<3;i++) {
+      const sample = (slot,values) => {
+        update?.(slot,values);
+        refine(slot,values,i);
+      };
+      await execute(i===1 ? {profile,textures:swapped} : layer,
+                    i===2 ? commands : prefix,assets,sample,camera);
     }
-    await execute(layers.get(profile),commands,assets,update,camera);
   };
 }

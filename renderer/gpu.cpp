@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
+#include <random>
 #include <stdexcept>
 #include <string_view>
 
@@ -145,14 +146,24 @@ void GPU::loadSource(const std::string& filmSource) {
     module = device.CreateShaderModule(&desc);
 }
 
-Texture GPU::texture(uint32_t width, uint32_t height, Format format, bool mips, uint32_t layers) {
+Texture GPU::texture(uint32_t width, uint32_t height, Format format, bool mips, uint32_t layers, uint32_t maxLevels) {
     wgpu::TextureDescriptor d{};
     d.size = {width, height, layers};
     d.mipLevelCount = mips ? std::bit_width(std::max(width, height)) : 1;
+    if (maxLevels) d.mipLevelCount = std::min(d.mipLevelCount,maxLevels);
     d.format = format;
     d.usage = wgpu::TextureUsage::TextureBinding | wgpu::TextureUsage::RenderAttachment;
     if (format != depthFormat) d.usage |= wgpu::TextureUsage::CopySrc | wgpu::TextureUsage::CopyDst;
     return device.CreateTexture(&d);
+}
+
+Texture GPU::noise(uint32_t seed) {
+    auto result = texture(512, 512, Format::RGBA8Unorm);
+    std::mt19937 generator(seed);
+    std::vector<uint32_t> values(512*512);
+    for (auto& value : values) value = generator();
+    upload(result, values.data(), values.size()*sizeof(uint32_t));
+    return result;
 }
 
 void GPU::upload(const Texture& t, const void* data, size_t bytes) {
@@ -220,8 +231,8 @@ wgpu::RenderPipeline GPU::pipeline(const Pipeline& p, Format format, bool hasDep
     wgpu::DepthStencilState depth{};
     if (hasDepth) {
         depth.format = depthFormat;
-        depth.depthWriteEnabled = p.depth != Depth::Off;
-        depth.depthCompare = p.depth == Depth::Less ? wgpu::CompareFunction::Less :
+        depth.depthWriteEnabled = p.depth != Depth::Off && p.depth != Depth::LessReadOnly;
+        depth.depthCompare = p.depth == Depth::Less || p.depth == Depth::LessReadOnly ? wgpu::CompareFunction::Less :
                              p.depth == Depth::Greater ? wgpu::CompareFunction::Greater :
                              wgpu::CompareFunction::Always;
         d.depthStencil = &depth;

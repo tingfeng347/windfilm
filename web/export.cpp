@@ -40,10 +40,17 @@ void GPU::loadSource(const std::string& source) {
     shader.close();
 }
 
-Texture GPU::texture(uint32_t width, uint32_t height, Format format, bool mips, uint32_t layers) {
+Texture GPU::texture(uint32_t width, uint32_t height, Format format, bool mips, uint32_t layers, uint32_t maxLevels) {
     Texture result{nextId++, mips ? uint32_t(std::bit_width(std::max(width,height))) : 1u, format};
+    if (maxLevels) result.levels = std::min(result.levels,maxLevels);
     std::cout << "[\"texture\"," << result.id << ',' << width << ',' << height << ',' << layers
               << ',' << result.levels << ',' << int(format) << "]\n";
+    return result;
+}
+
+Texture GPU::noise(uint32_t seed) {
+    auto result = texture(512,512,Format::RGBA8Unorm);
+    std::cout << "[\"noise\"," << result.id << ',' << seed << "]\n";
     return result;
 }
 
@@ -79,7 +86,10 @@ Buffer GPU::indices(std::span<const uint32_t> data) {
 Pass::Pass(GPU& owner, Target color, Target depth, bool keep, float clear)
     : gpu(owner), format(color.format), hasDepth(depth.view.id != 0) {
     std::cout << "[\"pass\"," << color.view << ',' << depth.view << ',' << int(keep)
-              << ',' << (color.view.id ? clear : 1.f) << "]\n";
+              << ',' << (color.view.id ? clear : 1.f);
+    if (!color.view.id && !keep && depth.depthRevision)
+        std::cout << ",null," << depth.depthRevision;
+    std::cout << "]\n";
 }
 
 Pass::~Pass() { std::cout << "[\"end\"]\n"; }

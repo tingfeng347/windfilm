@@ -1,0 +1,4 @@
+interface:
+  display_name: "WindWorld 精细人物建模"
+  short_description: "仅为明确指定的角色做精细建模，按交付范围检查造型、材质和动作"
+  default_prompt: "用 $windworld-character 按定妆稿给园艺师做高精度静态头模，复拍检查侧脸、发际线和肤色。"

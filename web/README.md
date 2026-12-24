@@ -1,6 +1,6 @@
 # 浏览器交互场景
 
-[首页](../README.md)提供三个在线演示。[《最后一次跃迁》](https://tingfeng347.github.io/windworld/last-jump.html)提供七个镜头和自由驾驶。[《雨停之前》](https://tingfeng347.github.io/windworld/before-rain.html)可以从五个镜头中选择机位。[Transit](https://tingfeng347.github.io/windworld/transit.html) 由 [Agent 模板](../.agents/skills/windfilm/assets/film.cpp)生成，演示如何用[一段交互脚本](../.agents/skills/windfilm/assets/interaction.js)改变曝光。
+[首页](../README.md)提供三个在线演示。[《最后一次跃迁》](https://tingfeng347.github.io/windworld/last-jump.html)提供七个镜头和自由驾驶。[《雨停之前》](https://tingfeng347.github.io/windworld/before-rain.html)可以从五个镜头中选择机位。[Transit](https://tingfeng347.github.io/windworld/transit.html) 由 [Agent 模板](../.agents/skills/windworld/assets/film.cpp)生成，演示如何用[一段交互脚本](../.agents/skills/windworld/assets/interaction.js)改变曝光。
 
 三个演示优先使用 [WebGPU](webgpu.js)。浏览器没有提供可用设备，或播放时设备断开，页面会尝试用 [WebGL 2](webgl.js) 继续绘制，保留镜头、视角和交互。WebGL 2 需要支持浮点颜色附件。两种方式都不可用时，在线演示才会加载 16 秒的 [WindFilm 混剪](https://github.com/tingfeng347/windworld/releases/download/assets-v1/WindFilm.webm)，并提供重试按钮。
 
@@ -50,7 +50,7 @@ python3 render.py movie before-rain --preview --width 448 --web
 
 ## 为新影片接入交互
 
-1. 把[示例](../.agents/skills/windfilm/assets/film.cpp)复制到 `films/<id>/film.cpp`。在 `describe()` 和 `render()` 中定义同一份 C++ 场景、动画和 WGSL。网页、视频共用几何、着色和后期处理。
+1. 把[示例](../.agents/skills/windworld/assets/film.cpp)复制到 `films/<id>/film.cpp`。在 `describe()` 和 `render()` 中定义同一份 C++ 场景、动画和 WGSL。网页、视频共用几何、着色和后期处理。
 2. 用 `gpu.camera(shot)` 绑定主视角和镜像视角。固定光源和阴影探针使用 `gpu.uniform`。相机默认占用槽位 0。网页的播放、第一人称和环绕控制由引擎提供。
 3. 按需添加 `interaction.json` 定义镜头名称与边界，或添加 `interaction.js` 实现场景特有的交互。影片目录无需 HTML、浏览器绘制循环或 WebGPU 管线。
 
@@ -84,7 +84,7 @@ C++ 的相机参数以四个连续的 `Vec4` 开头，WGSL 对应四个 `vec4f`�
 
 ### 自定义交互
 
-脚本定义 `createInteraction({keys, width, height, status})`。宽高为导出的最高像素尺寸，`keys` 是当前按下的小写键名集合，`status({zone,hud,label,disabled})` 更新区域、读数和动作按钮。返回对象各字段均可选。参见[切换曝光](../.agents/skills/windfilm/assets/interaction.js)。
+脚本定义 `createInteraction({keys, width, height, status})`。宽高为导出的最高像素尺寸，`keys` 是当前按下的小写键名集合，`status({zone,hud,label,disabled})` 更新区域、读数和动作按钮。返回对象各字段均可选。参见[切换曝光](../.agents/skills/windworld/assets/interaction.js)。
 
 | 接口 | 职责 |
 | --- | --- |

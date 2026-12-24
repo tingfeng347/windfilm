@@ -50,7 +50,7 @@ jobs:
       - name: Add the agent starter to this test checkout
         run: |
           mkdir films/ci-transit
-          cmake -E copy .agents/skills/windfilm/assets/film.cpp films/ci-transit/film.cpp
+          cmake -E copy .agents/skills/windworld/assets/film.cpp films/ci-transit/film.cpp
       - name: Configure and fetch the verified Dawn SDK
         run: cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Release
       - name: Build all films
@@ -69,7 +69,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
-          python3 .agents/skills/windfilm/assets/score.py films/ci-transit/audio/mix.wav
+          python3 .agents/skills/windworld/assets/score.py films/ci-transit/audio/mix.wav
           python3 render.py movie ci-transit --preview --width 448 --samples 1
           python3 render.py verify ci-transit --preview
           ffmpeg -nostdin -v error -xerror -i out/ci-transit/preview.mp4 -map 0:v:0 -map 0:a:0 -f null -

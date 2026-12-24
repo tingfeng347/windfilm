@@ -1,18 +1,18 @@
 ---
-name: windfilm
-description: 用 WindFilm 创作、修改和检查短片、静帧或交互网页。也用于角色定妆稿、定妆照、人物上色和常规角色制作。
+name: windworld
+description: 用 WindWorld 创作、修改和检查短片、静帧或交互网页。也用于角色定妆稿、定妆照、人物上色和常规角色制作。
 ---
 
-# WindFilm 影片与人物制作
+# WindWorld 影片与人物制作
 
 用用户的语言沟通。只制作并检查用户要求的内容。仅讨论、规划、审查或修改流程时，不启动制作。只要求验片时，检查现有文件。
 
 ## 选择任务
 
 - **定妆稿、定妆照和定妆图一律出彩色图。** 基础定妆、动作定妆、连续分解和局部定妆都按下节处理。只要图片时，核对数量、角度和裁切后交图即止，跳过建模、构建和影片导出。
-- **三维建模默认用 WindFilm 代码。** 用 C++ 编写几何、层级和动作，用 WGSL 定义材质与光照，在 WindFilm 中渲染复拍。可参考[飞船](../../../films/last-jump/scene/ship.hpp)和[维修员](../../../films/sunrise-mechanic/scene/caretaker.hpp)。只有用户明确要求用 Blender 建模时，才对指定模型使用 Blender。精度、风格、绑定或动作要求都不改变这一选择。
-- **精细人物建模按角色启用。** 仅当用户明确要求给指定角色做精细建模、高精度建模或使用这套流程时，才调用[精细人物建模技能](../windfilm-character/SKILL.md)。角色有名字、写实画风、近景、单独定妆、上色、绑定或动作都不触发精模。同场其他角色沿用常规流程。
-- **360° 全景按输出要求启用。** 仅当用户明确要求制作或验证球面内容（如 3D 全景视频、全景静帧、离线环视预览）时，才调用[全景技能](../windfilm-360/SKILL.md)。普通影片、宽景、绕人物一周的运镜和交互网页都跳过全景导出。全景与精细建模可分别指定，也可同时要求。
+- **三维建模默认用 WindWorld 代码。** 用 C++ 编写几何、层级和动作，用 WGSL 定义材质与光照，在 WindWorld 中渲染复拍。可参考[飞船](../../../films/last-jump/scene/ship.hpp)和[维修员](../../../films/sunrise-mechanic/scene/caretaker.hpp)。只有用户明确要求用 Blender 建模时，才对指定模型使用 Blender。精度、风格、绑定或动作要求都不改变这一选择。
+- **精细人物建模按角色启用。** 仅当用户明确要求给指定角色做精细建模、高精度建模或使用这套流程时，才调用[精细人物建模技能](../windworld-character/SKILL.md)。角色有名字、写实画风、近景、单独定妆、上色、绑定或动作都不触发精模。同场其他角色沿用常规流程。
+- **360° 全景按输出要求启用。** 仅当用户明确要求制作或验证球面内容（如 3D 全景视频、全景静帧、离线环视预览）时，才调用[全景技能](../windworld-360/SKILL.md)。普通影片、宽景、绕人物一周的运镜和交互网页都跳过全景导出。全景与精细建模可分别指定，也可同时要求。
 - **已有影片**先运行 `python3 render.py list`。《最后一次跃迁》对应 `last-jump`，《日出维修员》对应 `sunrise-mechanic`，《雨停之前》对应 `before-rain`，《回敲》对应 `knock-back`。从 `films/<id>/README.md` 查分镜，从 `film.cpp` 核对帧号范围。四部内置影片均为 720 帧，每秒 24 帧。
 - **新片**先确定主体、运镜、光照变化和时间线。用小写英文和连字符新建未占用的 `films/<id>/`，复制[动画模板](assets/film.cpp)为 `film.cpp`，按要求修改片名、时长、几何、材质、镜头与声音。CMake 会自动发现新片，保留原片。
 - **静帧或预览**做到指定输出就停。需要成片时，先用低成本静帧和预览检查问题，再渲染全片。
@@ -63,8 +63,8 @@ python3 render.py verify last-jump
 模板用 8 秒飞越一颗行星，共 192 帧，编号为 0–191。试跑前确认 `films/transit/` 尚不存在。配乐命令可选，会把 WAV 文件写入指定路径。
 
 ```sh
-python3 -c "from pathlib import Path; import shutil; p=Path('films/transit'); p.mkdir(); shutil.copyfile('.agents/skills/windfilm/assets/film.cpp',p/'film.cpp')"
-python3 .agents/skills/windfilm/assets/score.py films/transit/audio/mix.wav
+python3 -c "from pathlib import Path; import shutil; p=Path('films/transit'); p.mkdir(); shutil.copyfile('.agents/skills/windworld/assets/film.cpp',p/'film.cpp')"
+python3 .agents/skills/windworld/assets/score.py films/transit/audio/mix.wav
 python3 render.py still transit 0 96 191 --width 896 --samples 2
 python3 render.py movie transit --preview --width 896 --samples 2
 python3 render.py verify transit --preview

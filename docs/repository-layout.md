@@ -34,9 +34,9 @@ windworld/
 │   ├── knock-back/
 │   ├── last-jump/
 │   └── sunrise-mechanic/
-├── .agents/skills/windfilm/   # WindFilm Agent 技能、动画和配乐示例
-├── .agents/skills/windfilm-360/ # 用户明确要求时生成全景视频的可选技能
-├── .agents/skills/windfilm-character/ # 按明确要求为指定角色做精细建模
+├── .agents/skills/windworld/   # WindWorld Agent 技能、动画和配乐示例
+├── .agents/skills/windworld-360/ # 用户明确要求时生成全景视频的可选技能
+├── .agents/skills/windworld-character/ # 按明确要求为指定角色做精细建模
 ├── resources.json             # 发布版资源的体积和 SHA-256
 ├── assets/                    # 首页图标、剧照和人物渲染图
 ├── tests/                     # 合成场景、接口测试和 Metal 对照
@@ -45,7 +45,7 @@ windworld/
 └── .github/workflows/         # 三平台构建
 ```
 
-[主技能](../.agents/skills/windfilm/SKILL.md)负责常规定妆与上色。[精细人物建模](../.agents/skills/windfilm-character/SKILL.md)与 [360° 全景](../.agents/skills/windfilm-360/SKILL.md)分别按需启用。人物造型、配色和复拍的记录方法见[人物制作手册](character-modeling.md)。
+[主技能](../.agents/skills/windworld/SKILL.md)负责常规定妆与上色。[精细人物建模](../.agents/skills/windworld-character/SKILL.md)与 [360° 全景](../.agents/skills/windworld-360/SKILL.md)分别按需启用。人物造型、配色和复拍的记录方法见[人物制作手册](character-modeling.md)。
 
 首页两张影片封面的画幅统一为 256∶135。《雨停之前》的首页剧照用第 701 帧单独渲染，分辨率为 1536 × 810，每帧 12 次采样。影片页保留各自的原始画幅。
 

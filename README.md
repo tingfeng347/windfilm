@@ -15,7 +15,7 @@
   <a href="https://github.com/tingfeng347/windworld/commits/main"><img src="https://img.shields.io/github/last-commit/tingfeng347/windworld/main?style=flat&amp;color=2f9e69" alt="Last commit"></a>
   <a href="CMakeLists.txt"><img src="https://img.shields.io/badge/C%2B%2B-20-00599c?style=flat" alt="C++20"></a>
   <a href="renderer/dawn.cmake"><img src="https://img.shields.io/badge/WebGPU-Dawn-6277df?style=flat" alt="WebGPU · Dawn"></a>
-  <a href=".agents/skills/windfilm/SKILL.md"><img src="https://img.shields.io/badge/Agent%20Skill-windfilm-8659c9?style=flat" alt="Agent Skill · $windfilm"></a>
+  <a href=".agents/skills/windworld/SKILL.md"><img src="https://img.shields.io/badge/Agent%20Skill-windworld-8659c9?style=flat" alt="Agent Skill · $windworld"></a>
 </p>
 
 <p align="center">
@@ -61,7 +61,7 @@
 
 ## 用 Agent 创作
 
-项目原名 WindFilm。为兼容已有工作流，技能仍使用 `$windfilm`、`$windfilm-character` 和 `$windfilm-360`。
+项目原名 WindFilm。已有提示词中的技能前缀请从 `$windfilm` 改为 `$windworld`。
 
 克隆仓库即可获得引擎、影片源码和创作模板。原始混音和三个交互演示可以按需下载。
 
@@ -97,11 +97,11 @@ git sparse-checkout set --no-cone '/*' '!/assets/' '!*.jpg' '!*.wav'
 
 </details>
 
-用能读写文件、运行命令的 AI Agent 打开项目根目录。请 Agent 检查[运行环境](#运行环境)。如果它没有自动加载项目技能，可以直接让它读取 [`.agents/skills/windfilm/SKILL.md`](.agents/skills/windfilm/SKILL.md)。
+用能读写文件、运行命令的 AI Agent 打开项目根目录。请 Agent 检查[运行环境](#运行环境)。如果它没有自动加载项目技能，可以直接让它读取 [`.agents/skills/windworld/SKILL.md`](.agents/skills/windworld/SKILL.md)。
 
-第一次可以用内置的 [Transit 模板](.agents/skills/windfilm/assets/film.cpp)试拍。
+第一次可以用内置的 [Transit 模板](.agents/skills/windworld/assets/film.cpp)试拍。
 
-> 用 `$windfilm` 从 Transit 模板新建一部 8 秒短片。相机掠过行星环，太阳从行星背后露出来。先给我开头、中间和结尾的三张静帧。
+> 用 `$windworld` 从 Transit 模板新建一部 8 秒短片。相机掠过行星环，太阳从行星背后露出来。先给我开头、中间和结尾的三张静帧。
 
 看过静帧后，直接在同一段对话里提修改意见。
 
@@ -111,9 +111,9 @@ git sparse-checkout set --no-cone '/*' '!/assets/' '!*.jpg' '!*.wav'
 
 | 项目技能 | 什么时候用 |
 | --- | --- |
-| [`$windfilm`](.agents/skills/windfilm/SKILL.md) | 创作或修改短片、静帧和交互网页，制作彩色定妆稿，给已有模型上色。 |
-| [`$windfilm-character`](.agents/skills/windfilm-character/SKILL.md) | 明确要求为某个角色做精细建模时启用。只要静态头模时，跳过绑定和动作。 |
-| [`$windfilm-360`](.agents/skills/windfilm-360/SKILL.md) | 明确要求制作或检查 360° 全景视频、全景静帧或离线环视预览时启用。 |
+| [`$windworld`](.agents/skills/windworld/SKILL.md) | 创作或修改短片、静帧和交互网页，制作彩色定妆稿，给已有模型上色。 |
+| [`$windworld-character`](.agents/skills/windworld-character/SKILL.md) | 明确要求为某个角色做精细建模时启用。只要静态头模时，跳过绑定和动作。 |
+| [`$windworld-360`](.agents/skills/windworld-360/SKILL.md) | 明确要求制作或检查 360° 全景视频、全景静帧或离线环视预览时启用。 |
 
 ## 用同一份场景生成视频和网页
 
@@ -140,7 +140,7 @@ python3 render.py movie last-jump --web
 
 ## 导出 360° 全景视频
 
-`movie`、`still` 和 `web` 默认都不会生成全景视频。需要时可以直接说「用 `$windfilm-360` 把《最后一次跃迁》导出为 360° 全景视频，附离线环视预览」。[全景 Skill](.agents/skills/windfilm-360/SKILL.md) 只在明确要求全景输出或验片时使用。也可以按需运行下面的命令。
+`movie`、`still` 和 `web` 默认都不会生成全景视频。需要时可以直接说「用 `$windworld-360` 把《最后一次跃迁》导出为 360° 全景视频，附离线环视预览」。[全景 Skill](.agents/skills/windworld-360/SKILL.md) 只在明确要求全景输出或验片时使用。也可以按需运行下面的命令。
 
 ```sh
 python3 render.py panorama last-jump --frame 156
@@ -207,16 +207,16 @@ Agent 用 C++20 定义场景、动画和镜头，用 WGSL 编写材质，用 Jav
 
 可以从 [Transit 演示](https://tingfeng347.github.io/windworld/transit.html)开始。暂停后点「提亮暗面」，观察同一帧里的行星背光面。
 
-1. 把 [`film.cpp`](.agents/skills/windfilm/assets/film.cpp) 复制到 `films/<片名>/film.cpp`，修改场景、材质和镜头。用 `gpu.camera(shot)` 绑定相机，即可获得环绕和第一人称控制。
-2. 需要专属动作时，添加 [`interaction.js`](.agents/skills/windfilm/assets/interaction.js)。需要自定义镜头名称和暂停选镜头的落点时，添加 [`interaction.json`](films/last-jump/interaction.json)。两个文件均可省略。
+1. 把 [`film.cpp`](.agents/skills/windworld/assets/film.cpp) 复制到 `films/<片名>/film.cpp`，修改场景、材质和镜头。用 `gpu.camera(shot)` 绑定相机，即可获得环绕和第一人称控制。
+2. 需要专属动作时，添加 [`interaction.js`](.agents/skills/windworld/assets/interaction.js)。需要自定义镜头名称和暂停选镜头的落点时，添加 [`interaction.json`](films/last-jump/interaction.json)。两个文件均可省略。
 3. 运行 `python3 render.py movie <片名> --web`。引擎会自动发现新片，具体接口见[目录说明](docs/repository-layout.md)和[网页指南](web/README.md)。
 
 ## 人物定妆与精细建模
 
-用[主技能](.agents/skills/windfilm/SKILL.md)制作定妆稿时，直接生成彩色图，沿用已定稿的配色，在图外标出待确认的颜色。只要定妆照时，交图后就停。
+用[主技能](.agents/skills/windworld/SKILL.md)制作定妆稿时，直接生成彩色图，沿用已定稿的配色，在图外标出待确认的颜色。只要定妆照时，交图后就停。
 
-[精细人物建模技能](.agents/skills/windfilm-character/SKILL.md)只用于明确要求精细建模的指定角色。写实近景、单独上色、绑定或动作沿用常规流程。精细建模和全景导出可以分别指定。
+[精细人物建模技能](.agents/skills/windworld-character/SKILL.md)只用于明确要求精细建模的指定角色。写实近景、单独上色、绑定或动作沿用常规流程。精细建模和全景导出可以分别指定。
 
-> 用 `$windfilm-character` 按定妆稿给女职员做高精度静态全身模型。保留低发髻、浅灰蓝斜襟上衣和深靛长裤。用同一站姿渲染彩色全身四视图，检查盘扣、衣摆和鞋底。
+> 用 `$windworld-character` 按定妆稿给女职员做高精度静态全身模型。保留低发髻、浅灰蓝斜襟上衣和深靛长裤。用同一站姿渲染彩色全身四视图，检查盘扣、衣摆和鞋底。
 
 [人物制作手册](docs/character-modeling.md)提供角色卡、配色表、复拍记录和各类交付物的验收方法。

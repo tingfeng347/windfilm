@@ -1,0 +1,4 @@
+interface:
+  display_name: "WindWorld 360°"
+  short_description: "Render and verify requested 360° WindWorld videos"
+  default_prompt: "Use $windworld-360 to export a 360° video of The Last Jump and verify it."

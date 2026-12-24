@@ -10,7 +10,7 @@ def main():
     sources = {
         'last-jump': render.FILMS / 'last-jump',
         'before-rain': render.FILMS / 'before-rain',
-        'transit': render.ROOT / '.agents/skills/windfilm/assets',
+        'transit': render.ROOT / '.agents/skills/windworld/assets',
     }
     assets = render.ROOT / 'assets'
     with TemporaryDirectory(dir=assets) as folder:

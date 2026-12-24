@@ -319,7 +319,7 @@ const document = {querySelector() {}, getElementById() {
 
     @unittest.skipUnless(shutil.which('cmake'), 'requires CMake and C++20')
     def test_starter_has_full_animation_and_two_pixel_sizes(self):
-        starter = render.ROOT / '.agents/skills/windfilm/assets'
+        starter = render.ROOT / '.agents/skills/windworld/assets'
         with tempfile.TemporaryDirectory() as folder:
             page = export(starter, Path(folder), None, render.dimensions).read_text('utf8')
         scene = json.loads(unpack(page, 'scene'))

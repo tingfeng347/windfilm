@@ -15,7 +15,7 @@
   <a href="https://github.com/tingfeng347/windworld/commits/main"><img src="https://img.shields.io/github/last-commit/tingfeng347/windworld/main?style=flat&amp;color=2f9e69" alt="Last commit"></a>
   <a href="CMakeLists.txt"><img src="https://img.shields.io/badge/C%2B%2B-20-00599c?style=flat" alt="C++20"></a>
   <a href="renderer/dawn.cmake"><img src="https://img.shields.io/badge/WebGPU-Dawn-6277df?style=flat" alt="WebGPU · Dawn"></a>
-  <a href=".agents/skills/windfilm/SKILL.md"><img src="https://img.shields.io/badge/Agent%20Skill-windfilm-8659c9?style=flat" alt="Agent Skill · $windfilm"></a>
+  <a href=".agents/skills/windworld/SKILL.md"><img src="https://img.shields.io/badge/Agent%20Skill-windworld-8659c9?style=flat" alt="Agent Skill · $windworld"></a>
 </p>
 
 <p align="center">
@@ -61,7 +61,7 @@
 
 ## Create with an agent
 
-WindWorld (formerly WindFilm) retains the original `$windfilm`, `$windfilm-character` and `$windfilm-360` skill names for compatibility.
+WindWorld was previously called WindFilm. In existing prompts, replace the `$windfilm` skill prefix with `$windworld`.
 
 Clone the engine, film sources and templates. Download the original mixes and three interactive demos as needed.
 
@@ -97,11 +97,11 @@ You can now run `python3 render.py web last-jump`. Run `git sparse-checkout disa
 
 </details>
 
-Open the project folder in an AI agent that can edit files and run commands. Ask the agent to check the [requirements](#requirements). If it doesn’t load project skills automatically, point it to [`.agents/skills/windfilm/SKILL.md`](.agents/skills/windfilm/SKILL.md).
+Open the project folder in an AI agent that can edit files and run commands. Ask the agent to check the [requirements](#requirements). If it doesn’t load project skills automatically, point it to [`.agents/skills/windworld/SKILL.md`](.agents/skills/windworld/SKILL.md).
 
-Try the built-in [Transit template](.agents/skills/windfilm/assets/film.cpp) for your first shot.
+Try the built-in [Transit template](.agents/skills/windworld/assets/film.cpp) for your first shot.
 
-> Use `$windfilm` to start an eight-second film from the Transit template. Skim over a planet’s rings as the sun emerges from behind the planet. Show me just three stills from the beginning, middle and end.
+> Use `$windworld` to start an eight-second film from the Transit template. Skim over a planet’s rings as the sun emerges from behind the planet. Show me just three stills from the beginning, middle and end.
 
 Once you’ve seen the stills, give feedback in the same conversation.
 
@@ -111,9 +111,9 @@ The scene code lives in `films/<id>/` and the renders go to `out/<id>/`. To revi
 
 | Project skill | When to use it |
 | --- | --- |
-| [`$windfilm`](.agents/skills/windfilm/SKILL.md) | Create or edit films, stills and interactive pages, make character references in color or add color to an existing model. |
-| [`$windfilm-character`](.agents/skills/windfilm-character/SKILL.md) | Only when you explicitly request detailed modeling for a particular character. A static head model skips rigging and animation. |
-| [`$windfilm-360`](.agents/skills/windfilm-360/SKILL.md) | Only when you explicitly request a 360° video, panoramic still or offline viewer, or ask the agent to check one. |
+| [`$windworld`](.agents/skills/windworld/SKILL.md) | Create or edit films, stills and interactive pages, make character references in color or add color to an existing model. |
+| [`$windworld-character`](.agents/skills/windworld-character/SKILL.md) | Only when you explicitly request detailed modeling for a particular character. A static head model skips rigging and animation. |
+| [`$windworld-360`](.agents/skills/windworld-360/SKILL.md) | Only when you explicitly request a 360° video, panoramic still or offline viewer, or ask the agent to check one. |
 
 ## Export video and an interactive page from one scene
 
@@ -140,7 +140,7 @@ For web output alone, use `python3 render.py web last-jump`. To build the collec
 
 ## Export a 360° video
 
-`movie`, `still` and `web` skip panorama export by default. For a 360° film, try “Use `$windfilm-360` to export The Last Jump as a 360° video with an offline viewer.” The [panorama skill](.agents/skills/windfilm-360/SKILL.md) applies only to explicit requests for spherical output or verification. You can also run the commands below independently.
+`movie`, `still` and `web` skip panorama export by default. For a 360° film, try “Use `$windworld-360` to export The Last Jump as a 360° video with an offline viewer.” The [panorama skill](.agents/skills/windworld-360/SKILL.md) applies only to explicit requests for spherical output or verification. You can also run the commands below independently.
 
 ```sh
 python3 render.py panorama last-jump --frame 156
@@ -207,16 +207,16 @@ The agent uses C++20 for scenes, animation and camera moves, WGSL for materials 
 
 Start with [Transit](https://tingfeng347.github.io/windworld/transit.html). Pause and click 提亮暗面 to brighten the unlit side of the planet in the same frame.
 
-1. Copy [`film.cpp`](.agents/skills/windfilm/assets/film.cpp) into `films/<id>/film.cpp` and adapt the scene, materials and camera moves. Bind the camera with `gpu.camera(shot)` to enable orbit and first-person controls.
-2. Optionally add [`interaction.js`](.agents/skills/windfilm/assets/interaction.js) for custom actions or [`interaction.json`](films/last-jump/interaction.json) to name shots and select their representative frames when paused.
+1. Copy [`film.cpp`](.agents/skills/windworld/assets/film.cpp) into `films/<id>/film.cpp` and adapt the scene, materials and camera moves. Bind the camera with `gpu.camera(shot)` to enable orbit and first-person controls.
+2. Optionally add [`interaction.js`](.agents/skills/windworld/assets/interaction.js) for custom actions or [`interaction.json`](films/last-jump/interaction.json) to name shots and select their representative frames when paused.
 3. Run `python3 render.py movie <id> --web`. The engine discovers the new film automatically. See the [project layout](docs/repository-layout.md) and [web guide](web/README.md).
 
 ## Character references and detailed modeling
 
-The [`$windfilm` skill](.agents/skills/windfilm/SKILL.md) produces character references in color. It reuses approved colors and notes any inferred colors separately. If you only need reference images, the workflow stops there.
+The [`$windworld` skill](.agents/skills/windworld/SKILL.md) produces character references in color. It reuses approved colors and notes any inferred colors separately. If you only need reference images, the workflow stops there.
 
-The [character modeling skill](.agents/skills/windfilm-character/SKILL.md) runs only when you explicitly request high-detail modeling for a particular character. A realistic close-up, recoloring, rigging or animation alone uses the regular workflow. You can request detailed modeling and 360° output independently.
+The [character modeling skill](.agents/skills/windworld-character/SKILL.md) runs only when you explicitly request high-detail modeling for a particular character. A realistic close-up, recoloring, rigging or animation alone uses the regular workflow. You can request detailed modeling and 360° output independently.
 
-> Use `$windfilm-character` to build a detailed, static, full-body model of the clerk from the approved reference. Keep her low bun, pale blue-gray tunic and dark indigo trousers. Render four full-length views in color with the same pose to check the knotted fastenings, hem and shoe soles.
+> Use `$windworld-character` to build a detailed, static, full-body model of the clerk from the approved reference. Keep her low bun, pale blue-gray tunic and dark indigo trousers. Render four full-length views in color with the same pose to check the knotted fastenings, hem and shoe soles.
 
 The [character guide in Chinese](docs/character-modeling.md) includes a character sheet, color and camera records, and checks for each deliverable.

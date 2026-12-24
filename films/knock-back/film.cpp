@@ -43,7 +43,7 @@ std::array<Q,3*probes> probeAxes() {
 }
 } // namespace
 
-FilmInfo describe() { return {"回敲",4032,1728,16,true,NFRAMES,FPS,CUT_BLACK,check,{120,240,408,576,712},true}; }
+FilmInfo describe() { return {"回敲",4032,1728,16,true,NFRAMES,FPS,CUT_BLACK,check,{120,240,408,576,712},true,2}; }
 
 void render(Renderer& r) {
     auto& gpu=r.gpu;
@@ -96,7 +96,7 @@ void render(Renderer& r) {
         int n=r.job.samples;
         for (int j=0; j<n; ++j) {
             auto a=r.sample(j,n);
-            float ft=frame+.24f+a.dt*(take==ASCENT ? .323f : .458f);
+            float ft=frame+r.frameOffset+.24f+a.dt*(take==ASCENT ? .323f : .458f);
             Shot s=camera(ft,r.width,r.height,a.x,a.y,a.lensX,a.lensY);
             s.time.z=j;
             s.time.w=n;

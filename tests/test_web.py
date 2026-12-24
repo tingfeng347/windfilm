@@ -318,7 +318,7 @@ const document = {querySelector() {}, getElementById() {
             self.assertEqual(struct.unpack_from('<4f', assets, buffer[2] + 64), (index, 0, 1, 1))
 
     @unittest.skipUnless(shutil.which('cmake'), 'requires CMake and C++20')
-    def test_starter_has_full_animation_and_two_pixel_sizes(self):
+    def test_starter_has_full_animation_and_half_frames(self):
         starter = render.ROOT / '.agents/skills/windworld/assets'
         with tempfile.TemporaryDirectory() as folder:
             page = export(starter, Path(folder), None, render.dimensions).read_text('utf8')
@@ -327,10 +327,13 @@ const document = {querySelector() {}, getElementById() {
         frames = [frame for index in range(len(scene['batches']))
                   for frame in json.loads(unpack(page, f'frames-{index}'))]
         self.assertEqual(len(frames), 192)
+        self.assertEqual(scene['subframes'], 2)
+        self.assertEqual(len(scene['subtracks'][0]['batches']), len(scene['batches']))
+        self.assertNotEqual(unpack(page, 'sub1-frames-0'), unpack(page, 'frames-0'))
         self.assertTrue(all(sum(command[0] == 'present' for command in frame) == 1 for frame in frames))
         live = scene['motion']
         self.assertEqual((live['width'], live['height']), (2560, 1440))
         self.assertEqual(len(live['batches']), len(scene['batches']))
-        self.assertEqual(len(json.loads(unpack(page, 'live-frames-0'))), live['batchSize'])
+        self.assertEqual(len(json.loads(unpack(page, live['prefix'] + 'frames-0'))), live['batchSize'])
         self.assertEqual([shot['frame'] for shot in scene['shots']], [0, 96])
         self.assertTrue(any(buffer[0] == 'CAMERA' for buffer in scene['buffers'].values()))

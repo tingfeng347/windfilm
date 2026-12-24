@@ -54,7 +54,7 @@ void pose(Shot& s,Poses& bones) {
 } // namespace
 
 FilmInfo describe() { return {"日出维修员",4096,2160,20,true,720,24,720,nullptr,
-                              {120,240,279,312,341,384,444,471,510,582,648}}; }
+                              {120,240,279,312,341,384,444,471,510,582,648},false,2}; }
 
 void render(Renderer& r) {
     r.load({"common","sky","surface","town","hull","materials","optics"});
@@ -78,7 +78,7 @@ void render(Renderer& r) {
         }
         for (int j=0; j<n; ++j) {
             auto a=r.sample(j,n);
-            float ft=frame+.26f+a.dt*.492f;
+            float ft=frame+r.frameOffset+.26f+a.dt*.492f;
             Shot s=camera(ft/24,r.width,r.height,a.x,a.y,a.lensX,a.lensY);
             s.time.z=j;
             s.time.w=n;

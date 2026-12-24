@@ -112,6 +112,13 @@ async function inspect(browser, name, cycle) {
   const live = (await get()).sizes[0];
   assert.equal(Number(live.split('x')[0]),Math.min(2560,info.width));
   await state('playing');
+  if (info.subframes > 1) {
+    assert.equal(await page.textContent('#rate'),'48 FPS');
+    await page.click('#rate');
+    assert.equal(await page.textContent('#rate'),'24 FPS');
+    await page.click('#rate');
+    assert.equal(await page.textContent('#rate'),'48 FPS');
+  }
   if (name === 'last-jump' && !cycle) {
     // At normal speed, the first shot only rewrites its camera uniform.
     const warm = await get();
@@ -119,7 +126,7 @@ async function inspect(browser, name, cycle) {
     const played = await get();
     assert.equal(played.groups,warm.groups);
     assert.equal(played.buffers,warm.buffers);
-    assert.equal(played.subframes,0);
+    assert.ok(played.subframes > 0);
   }
   async function drag(button = 'left') {
     await page.mouse.move(540,360);
@@ -244,7 +251,6 @@ async function inspect(browser, name, cycle) {
   const result = await get();
   assert.deepEqual(result.sizes,[live,info.width+'x'+info.height]);
   if (name === 'last-jump') {
-    await page.click('#rate');
     assert.equal(await page.textContent('#rate'),'48 FPS');
     await page.click('#quality');
     await page.waitForFunction(() => {

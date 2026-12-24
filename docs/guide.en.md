@@ -80,7 +80,7 @@ In [The Last Jump](https://tingfeng347.github.io/windworld/last-jump.html), pres
 
 - **Explore** with **F** for first person. Drag to look around, use **WASD** to move and **Q / E** to descend or rise. On a touchscreen, drag with one finger and pan or pinch with two.
 - **Pilot the ship** by selecting 自由驾驶 from the camera menu. Use **W / S** for thrust and reverse, **A / D** to steer and **Space** to jump. The film supplies this [custom interaction](../films/last-jump/interaction.js).
-- **Quality and frame rate** default to 2K at 24 FPS. Use the controls at the top left to select Eco, 2K or 4K and choose 24 or 48 FPS independently. Eco and 4K refine the paused image at 4K once the camera stops moving. Audio and subtitles are included in the video only.
+- **Quality and frame rate** default to 2K at 48 FPS. Use the controls at the top left to select Eco, 2K or 4K and choose 24 or 48 FPS independently. Eco and 4K refine the paused image at 4K once the camera stops moving. Audio and subtitles are included in the video only.
 
 For web output alone, use `python3 render.py web last-jump`. To build the collection with a film selector at `out/web/index.html`, run `python3 render.py web`. See the [web export guide](../web/README.md).
 

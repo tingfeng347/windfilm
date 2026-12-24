@@ -328,7 +328,7 @@ def package(scene, binary, info, width, dimensions, navigation='', *, demo=False
     config = scene / 'interaction.json'
     options = json.loads(config.read_text('utf8')) if config.exists() else {}
     visible, shots, explore = chapters(info, options)
-    steps = info.get('subframes', 1) if not custom or explore else 1
+    steps = info.get('subframes', 1)
     args = [binary, '--start', '0', '--count', str(visible)]
     if explore is not None:
         if not custom:

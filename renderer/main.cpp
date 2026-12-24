@@ -165,7 +165,8 @@ void Renderer::frames(const std::function<void(int)>& draw) {
     for (int frame : job.frames) {
         interactive = job.interactive || (job.explore >= 0 && done+1 == job.frames.size());
 #ifdef WINDFILM_WEB
-        int steps=interactive ? 1 : info.webSubframes;
+        // Only the extra free-flight snapshot has no timeline.
+        int steps=(job.explore >= 0 && done+1 == job.frames.size()) ? 1 : info.webSubframes;
         for (int step=0;step<steps;++step) {
             frameOffset=float(step)/steps;
             std::cout << "[\"frame\"," << frame << "]\n";

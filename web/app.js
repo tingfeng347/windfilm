@@ -17,7 +17,7 @@ async function start() {
   let entering = playing;
   // Keep navigation in authored frame units, including half frames when paused.
   const steps = scene.subframes || 1;
-  let smooth = false;
+  let smooth = steps > 1;
   const rate = $('rate');
   rate.hidden = steps === 1;
   function showRate() {

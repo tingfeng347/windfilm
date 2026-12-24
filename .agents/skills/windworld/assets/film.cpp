@@ -4,7 +4,7 @@
 // Copy to films/<new-id>/film.cpp. The camera flies past a backlit planet in 8 seconds.
 namespace windfilm {
 FilmInfo describe() {
-    return {"Transit", 3840, 2160, 4, true, 192, 24, 192, nullptr, {96}};
+    return {"Transit", 3840, 2160, 4, true, 192, 24, 192, nullptr, {96}, false, 2};
 }
 
 void render(Renderer& r) {
@@ -117,7 +117,7 @@ fn toneMap(f: vec4f) -> vec4f {
     r.frames([&](int frame) {
         for (int i = 0; i < r.job.samples; ++i) {
             auto s = r.sample(i, r.job.samples);
-            float t = (frame + .5f + .5f*s.dt) / r.info.frames;
+            float t = (frame + r.frameOffset + .5f + .5f*s.dt) / r.info.frames;
             auto origin = Vec3{-1.24f,.42f,4.55f} + Vec3{2.56f,.32f,-1.2f}*t;
             auto target = Vec3{.40f,0,0} - origin;
             auto forward = normalized(target);

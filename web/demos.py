@@ -9,6 +9,7 @@ from .export import export
 def main():
     sources = {
         'last-jump': render.FILMS / 'last-jump',
+        'before-rain': render.FILMS / 'before-rain',
         'transit': render.ROOT / '.agents/skills/windfilm/assets',
     }
     assets = render.ROOT / 'assets'

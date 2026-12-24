@@ -31,8 +31,8 @@
 </p>
 
 <p align="center">
-  <strong>在线体验 3D</strong> · <a href="https://tingfeng347.github.io/windfilm/last-jump.html">最后一次跃迁（2.14 MB）</a> · <a href="https://tingfeng347.github.io/windfilm/transit.html">Transit 入门示例（109 KB）</a><br>
-  两个演示支持 WebGPU 和 WebGL 2，可从 <a href="assets/">assets</a> 下载 HTML 离线体验。其他三部影片可按封面下方的命令在本地导出。
+  <strong>在线体验 3D</strong> · <a href="https://tingfeng347.github.io/windfilm/last-jump.html">最后一次跃迁（2.14 MB）</a> · <a href="https://tingfeng347.github.io/windfilm/before-rain.html">雨停之前（26.5 MB）</a> · <a href="https://tingfeng347.github.io/windfilm/transit.html">Transit 入门示例（109 KB）</a><br>
+  三个演示支持 WebGPU 和 WebGL 2，可从 <a href="assets/">assets</a> 下载 HTML 离线体验。其他两部影片可按封面下方的命令在本地导出。
 </p>
 
 <table>
@@ -52,9 +52,9 @@
   <tr>
     <td width="50%" valign="top">
       <a href="films/before-rain/"><strong>雨停之前</strong></a><br>
-      <a href="films/before-rain/"><img src="assets/before-rain.jpg" width="100%" alt="雨停之前"></a><br>
+      <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><img src="assets/before-rain.jpg" width="100%" alt="雨停之前"></a><br>
       水珠悬在伞沿，整座城市的雨开始向上落。<br>
-      <code>python3 render.py web before-rain</code>
+      <a href="https://tingfeng347.github.io/windfilm/before-rain.html"><strong>在线体验 3D</strong> · 26.5 MB</a>
     </td>
     <td width="50%" valign="top">
       <a href="films/knock-back/"><strong>回敲</strong></a><br>

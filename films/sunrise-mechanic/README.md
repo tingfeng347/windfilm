@@ -43,6 +43,8 @@
 
 在[仓库根目录](../../README.md)执行，结果写入 `out/sunrise-mechanic/`。工程自带[混音母带](audio/mix.wav)。
 
+运行 `python3 render.py web sunrise-mechanic` 生成交互版，用浏览器打开 `out/sunrise-mechanic/web/index.html`。
+
 ```sh
 python3 render.py still sunrise-mechanic 35 227 437 700 --width 1024 --samples 2
 python3 render.py movie sunrise-mechanic --preview

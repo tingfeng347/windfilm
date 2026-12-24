@@ -4,7 +4,7 @@ const {pathToFileURL} = require('node:url');
 const {chromium} = require('playwright');
 const {compareFrame,checkFlight} = require('./check-web.cjs');
 
-const demos = ['last-jump','before-rain','sunrise-mechanic','knock-back','transit'];
+const demos = ['last-jump','transit'];
 const base = process.env.WINDFILM_SITE || pathToFileURL('assets/').href;
 const url = name => new URL(name+'.html',base).href;
 

@@ -1,0 +1,19 @@
+# Local builds, rendered frames, movie masters and distribution archives
+build/
+out/
+*.mp4
+*.mov
+*.zip
+**/audio/stems/
+
+# Release assets and locally authored masters are never committed.
+/assets/*.html
+/assets/WindFilm.webm
+/films/*/audio/mix.wav
+
+# Local dependencies, generated voice models and editor files
+.model/
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store

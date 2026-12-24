@@ -1,0 +1,8 @@
+// Shared between the geometry generator and the street shader.
+#pragma once
+enum StreetSurface {
+    ST_GRAPHITE=100, ST_WET, ST_ALLOY, ST_TIRE, ST_TAXI, ST_GLASS,
+    ST_BLOCK, ST_CROWN, ST_PEARL, ST_STORE, ST_FINS, ST_PANEL, ST_PORCELAIN,
+    ST_COLD, ST_BLOOD, ST_TUBE, ST_FIRE, ST_AVIATION, ST_INDIGO,
+    ST_SIGN, ST_SEAL, ST_ARROW, ST_AD, ST_KOI, ST_TAIL, ST_JEWEL, ST_SHUTTER, ST_SUITE, ST_CASING, ST_BIN, ST_ROTOR
+};

@@ -1,0 +1,7 @@
+* text=auto
+*.srt text eol=lf
+*.jpg binary
+*.rle binary
+*.wav binary
+*.webm binary
+assets/*.html text eol=lf -diff linguist-generated=true

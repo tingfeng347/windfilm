@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1024" height="1024" role="img" aria-labelledby="title desc">
+  <title id="title">WindFilm</title>
+  <desc id="desc">A graphite clapperboard with a wind-swept blue play symbol.</desc>
+  <defs>
+    <linearGradient id="porcelain" x1=".15" y1="0" x2=".75" y2="1">
+      <stop stop-color="#fcfdfe"/><stop offset="1" stop-color="#eef1f6"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#292e37"/><stop offset="1" stop-color="#444c59"/>
+    </linearGradient>
+    <linearGradient id="sky" x1=".2" y1=".05" x2=".8" y2="1">
+      <stop stop-color="#91baff"/><stop offset="1" stop-color="#5681df"/>
+    </linearGradient>
+    <filter id="lift" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#19273f" flood-opacity=".14"/>
+    </filter>
+  </defs>
+
+  <rect x="48" y="44" width="416" height="416" rx="96" fill="url(#porcelain)" filter="url(#lift)"/>
+  <rect x="49" y="45" width="414" height="414" rx="95" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.5"/>
+
+  <g id="slate">
+    <path d="M120 213H392V349Q392 376 365 376H147Q120 376 120 349Z" stroke="url(#ink)" stroke-width="12" stroke-linejoin="round" fill="none"/>
+    <path fill="url(#ink)" d="M114 205H179L154 240H114ZM204 205H251L226 240H179ZM276 205H323L298 240H251ZM348 205H390Q398 205 398 213V240H323Z"/>
+    <path fill="none" stroke="url(#ink)" stroke-width="3" d="M134 206.5H389M119 238.5H394"/>
+    <g id="clap" transform="rotate(-13 120 203)">
+      <path fill="url(#porcelain)" d="M114 204V182Q114 167 129 167H382Q398 167 398 183V198Q398 204 392 204Z"/>
+      <path fill="url(#ink)" d="M114 204V182Q114 167 129 167H153L179 204ZM178 167H225L251 204H204ZM250 167H297L323 204H276ZM322 167H382Q398 167 398 183V198Q398 204 392 204H348Z"/>
+      <path fill="none" stroke="url(#ink)" stroke-width="3.5" d="M129 168.75H382M119 202.25H391"/>
+    </g>
+    <path d="M114 200Q114 190 124 190H128Q135 190 140 198L155 224H114Z" fill="#303641"/>
+    <circle cx="130" cy="207" r="5.4" fill="#eef2fa"/>
+  </g>
+  <g id="motion" transform="translate(9 3)">
+    <path id="upper" fill="url(#ink)" d="M169 292C193 286 203 290 219 280C232 272 228 261 218 263C214 264 212 268 212 272C202 263 210 251 222 251C242 251 249 274 232 286C213 300 190 288 169 292Z"/>
+    <path id="middle" fill="url(#ink)" d="M150 313C180 292 213 320 247 285C242 309 217 320 190 314Q165 309 150 313Z"/>
+    <path id="lower" fill="url(#ink)" d="M172 333C195 316 215 345 248 310C245 333 222 345 205 338C193 333 187 330 172 333Z"/>
+    <path id="play" fill="url(#sky)" d="M259 275Q258 260 271 267L333 300Q348 308 333 316L269 349Q256 356 258 341Q269 306 259 275Z"/>
+  </g>
+</svg>

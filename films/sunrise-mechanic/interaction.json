@@ -1,0 +1,15 @@
+{
+  "shots": [
+    {"frame": 0, "title": "城市日出", "floor": 8, "still": 115},
+    {"frame": 144, "title": "日轮熄灭", "floor": 8},
+    {"frame": 240, "title": "高空平台", "floor": 0.1},
+    {"frame": 279, "title": "维修员", "floor": 0.1},
+    {"frame": 312, "title": "工具箱", "floor": 0.1},
+    {"frame": 341, "title": "开启控制箱", "floor": 0.1},
+    {"frame": 384, "title": "更换核心", "floor": 0.1},
+    {"frame": 444, "title": "合闸", "floor": 0.1},
+    {"frame": 471, "title": "传动机构"},
+    {"frame": 510, "title": "穹顶与日轮"},
+    {"frame": 648, "title": "飞船外景"}
+  ]
+}

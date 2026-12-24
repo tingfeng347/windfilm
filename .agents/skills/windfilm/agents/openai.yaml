@@ -1,0 +1,4 @@
+interface:
+  display_name: "WindFilm 影片与人物制作"
+  short_description: "制作和检查短片、静帧、交互网页与彩色人物定妆稿，为已有角色模型上色"
+  default_prompt: "用 $windfilm 制作一段短片，检查画面和声音后给我成片。"

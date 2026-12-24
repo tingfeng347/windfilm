@@ -91,7 +91,8 @@ def verify(film, preview):
     if script.is_file():
         # The film checks use assertions, even if the parent has PYTHONOPTIMIZE set.
         cmd = [sys.executable, '-E', '-X', 'utf8', script]
-        sp.run(cmd + (['--preview'] if preview else []), check=True, cwd=ROOT)
+        sp.run(cmd + (['--preview'] if preview else []), check=True, cwd=ROOT,
+               env=dict(os.environ, WINDFILM_MIX=str(film.mix)))
         print(film.output / ('preview.json' if preview else 'checks.json'))
     else:
         title = film.info['title']
@@ -106,6 +107,13 @@ def options(argv):
     commands = parser.add_subparsers(dest='action', required=True)
     names = films()
     commands.add_parser('list', help='列出影片')
+    resources = commands.add_parser('assets', help='缓存示例混音或离线演示')
+    target = resources.add_mutually_exclusive_group(required=True)
+    target.add_argument('name', nargs='?', choices=names, help='仅获取指定影片的原始混音')
+    target.add_argument('--all', action='store_true', help='获取所有示例资源')
+    target.add_argument('--demos', action='store_true', help='仅获取网页与混剪')
+    target.add_argument('--list', action='store_true', help='列出缓存大小与校验状态')
+    target.add_argument('--clean', action='store_true', help='清理本版校验通过的资源缓存')
     web = commands.add_parser('web', help='导出独立 WebGPU 交互网页')
     web.add_argument('name', nargs='?', choices=names, help='省略时导出全部影片和场景切换入口')
     web.add_argument('--width', type=int, help='固定网页渲染宽度，省略时提供 2560 像素宽和原片画幅两档（原片更宽时）')
@@ -169,6 +177,10 @@ def main(argv=None):
     if args.action == 'list':
         print(*films(), sep='\n')
         return
+    if args.action == 'assets':
+        from renderer import assets
+        assets.manage(args)
+        return
     if args.action == 'build':
         build(args.name)
         return
@@ -180,6 +192,10 @@ def main(argv=None):
         require('ffprobe')
     build(args.name)
     film = Film(args.name)
+    if (args.action in ('movie', 'verify')
+            or (args.action == 'panorama' and args.frame is None)):
+        from renderer import assets
+        film.mix = assets.mix(film.source)
     if args.action == 'still':
         film.still(args.frames, args.width, args.samples)
     elif args.action == 'panorama':

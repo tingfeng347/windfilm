@@ -66,7 +66,7 @@ def check(film, path):
 
     audio = [stream for stream in streams if stream.get('codec_type') == 'audio']
     subtitles = [stream for stream in streams if stream.get('codec_type') == 'subtitle']
-    wants_audio = (film.source / 'audio/mix.wav').is_file()
+    wants_audio = getattr(film, 'mix', film.source / 'audio/mix.wav').is_file()
     wants_subtitles = (film.source / 'zh.srt').is_file()
     if len(audio) != int(wants_audio):
         raise ValueError('全景视频音轨与原片不匹配')

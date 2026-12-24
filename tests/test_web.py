@@ -141,6 +141,34 @@ gl_FragDepth = clamp(z, uintBitsToFloat(tint_immediates[0u]), uintBitsToFloat(ti
         commands = recording(lines, 1)['frames'][0]
         self.assertEqual(commands[0][-1], [4, -1, 0])
 
+    @unittest.skipUnless(shutil.which('node'), 'Node.js required')
+    def test_seek_directly_to_shared_index_block(self):
+        first = b''.join(struct.pack('<I', (i * 17) % 50001) for i in range(90000))
+        second = first[:320000] + first[4000:64000]
+        data = dict(buffers={1: ['INDEX', -1, 0, len(first), True],
+                             2: ['INDEX', -1, len(first), len(second), True]},
+                    setup=[], frames=[[['present', 5]]])
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / 'assets.bin'
+            source.write_bytes(first + second)
+            page = blocks(data, source)
+        self.assertIn('data-head="320000" data-base="0"', page)
+        self.assertIn('data-delta="1"', page)
+        run = r"""
+const page = require('node:fs').readFileSync(0,'utf8');
+const document = {querySelector() {}, getElementById(id) {
+  const [attrs, textContent] = page.split('id="'+id+'"')[1].split('<')[0].split('>');
+  const dataset = Object.fromEntries(Array.from(attrs.matchAll(/data-(\w+)="(\d+)"/g),m=>[m[1],m[2]]));
+  return {textContent, dataset};
+}};
+"""
+        run += (render.ROOT / 'web/runtime.js').read_text()
+        run += """
+const block = n => unpack('assets-'+n, block);
+block(1).then(bytes => process.stdout.write(new Uint8Array(bytes)));
+"""
+        self.assertEqual(second, subprocess.check_output(['node', '-e', run], input=page.encode()))
+
     def test_large_mesh_bytes_round_trip(self):
         for kind, stride in [('INDEX', 4), ('STORAGE', 32), ('STORAGE', 48), ('STORAGE', 64)]:
             raw = b''.join(i.to_bytes(stride, 'little') for i in range(70000))
@@ -150,11 +178,17 @@ gl_FragDepth = clamp(z, uintBitsToFloat(tint_immediates[0u]), uintBitsToFloat(ti
                 source = Path(folder) / 'assets.bin'
                 source.write_bytes(raw)
                 page = blocks(data, source)
-            encoded = re.search(fr'data-stride="{stride}">([^<]+)', page)[1]
+            encoded = re.search(fr'data-stride="{stride}"(?: data-delta="1")?>([^<]+)', page)[1]
             lanes = gzip.decompress(base64.b64decode(encoded))
             restored = bytearray(len(raw))
             for lane in range(stride):
                 restored[lane::stride] = lanes[lane*70000:(lane+1)*70000]
+            if 'data-delta="1"' in page:
+                self.assertEqual(kind, 'INDEX')
+                previous = 0
+                for offset in range(0, len(restored), 4):
+                    previous = (previous + struct.unpack_from('<I', restored, offset)[0]) & 0xffffffff
+                    struct.pack_into('<I', restored, offset, previous)
             self.assertEqual(raw, restored)
 
     @unittest.skipUnless(shutil.which('node'), 'requires Node.js')

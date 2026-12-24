@@ -17,8 +17,8 @@ WEB = Path(__file__).resolve().parent
 ROOT = WEB.parent
 
 
-def pack(data):
-    return base64.b64encode(gzip.compress(data, compresslevel=3, mtime=0)).decode('ascii')
+def pack(data, level=3):
+    return base64.b64encode(gzip.compress(data, compresslevel=level, mtime=0)).decode('ascii')
 
 
 def recording(lines, count):
@@ -100,6 +100,32 @@ def camera_constants(source, transfers):
     return fields
 
 
+def shared_prefix(a, b, stride):
+    """Match complete records only. Never quantize a coordinate or reorder triangles."""
+    end = min(len(a), len(b))
+    step = 4096 * stride
+    start = 0
+    while start < end and a[start:start+step] == b[start:start+step]:
+        start += step
+    pos = min(start, end)
+    while pos + stride <= end and a[pos:pos+stride] == b[pos:pos+stride]:
+        pos += stride
+    return pos
+
+
+def index_deltas(payload):
+    indices = array('I', payload)
+    if sys.byteorder != 'little':
+        indices.byteswap()
+    previous = 0
+    for i, value in enumerate(indices):
+        indices[i] = (value - previous) & 0xffffffff
+        previous = value
+    if sys.byteorder != 'little':
+        indices.byteswap()
+    return indices.tobytes()
+
+
 def blocks(data, source, batch_size=24, block_bytes=12*1024*1024, shared=None, prefix='', steps=1,
            tracks=None):
     frames = data.pop('frames')
@@ -151,6 +177,10 @@ def blocks(data, source, batch_size=24, block_bytes=12*1024*1024, shared=None, p
                         used.add(data['buffers'][buffer][-1])
         return sorted(used)
 
+    # One independent base per layout, scoped to this capture. The runtime can
+    # seek directly to any shot without walking a chain of previous frames.
+    bases = {}
+
     def embed(key, payload, kind=None):
         encoded = pack(payload)
         layout = ''
@@ -163,10 +193,23 @@ def blocks(data, source, batch_size=24, block_bytes=12*1024*1024, shared=None, p
                 return b''.join(data[i::stride] for i in range(stride))
             sample = payload[:96*1024]
             stride = min(candidates, key=lambda n: len(pack(shuffle(sample, n))))
-            shuffled = pack(shuffle(payload, stride))
+            base = bases.setdefault((kind, stride), (key, payload))
+            head = shared_prefix(payload, base[1], stride) if base[0] != key else 0
+            if head < 64 * 1024:
+                head = 0
+            tail = payload[head:]
+            shuffled = pack(shuffle(tail, stride), 9)
+            flags = f' data-stride="{stride}"'
+            if head:
+                flags += f' data-head="{head}" data-base="{base[0][7:]}"'
+            if kind == 'INDEX':
+                delta = pack(shuffle(index_deltas(tail), 4), 9)
+                if len(delta) < len(shuffled) * .95:
+                    shuffled = delta
+                    flags += ' data-delta="1"'
             if len(shuffled) < len(encoded) * .95:
                 encoded = shuffled
-                layout = f' data-stride="{stride}"'
+                layout = flags
             # Compress repeated records without using a different GPU index
             # order (which can change derivatives at subpixel triangle edges).
             if kind == 'STORAGE' and len(payload) <= block_bytes:

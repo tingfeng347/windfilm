@@ -1,8 +1,8 @@
 # 浏览器交互场景
 
-[首页](../README.md)提供两个在线演示。[《最后一次跃迁》](https://tingfeng347.github.io/windfilm/last-jump.html)提供七个镜头和自由驾驶。[Transit](https://tingfeng347.github.io/windfilm/transit.html) 由 [Agent 模板](../.agents/skills/windfilm/assets/film.cpp)生成，演示如何用[一段交互脚本](../.agents/skills/windfilm/assets/interaction.js)改变曝光。
+[首页](../README.md)提供三个在线演示。[《最后一次跃迁》](https://tingfeng347.github.io/windfilm/last-jump.html)提供七个镜头和自由驾驶。[《雨停之前》](https://tingfeng347.github.io/windfilm/before-rain.html)可以从五个镜头中选择机位。[Transit](https://tingfeng347.github.io/windfilm/transit.html) 由 [Agent 模板](../.agents/skills/windfilm/assets/film.cpp)生成，演示如何用[一段交互脚本](../.agents/skills/windfilm/assets/interaction.js)改变曝光。
 
-两个演示优先使用 [WebGPU](webgpu.js)。浏览器没有提供可用设备，或播放时设备断开，页面会尝试用 [WebGL 2](webgl.js) 继续绘制，保留镜头、视角和交互。WebGL 2 需要支持浮点颜色附件。两种方式都不可用时，在线演示才会加载 16 秒的 [WindFilm 混剪](../assets/WindFilm.webm)，并提供重试按钮。
+三个演示优先使用 [WebGPU](webgpu.js)。浏览器没有提供可用设备，或播放时设备断开，页面会尝试用 [WebGL 2](webgl.js) 继续绘制，保留镜头、视角和交互。WebGL 2 需要支持浮点颜色附件。两种方式都不可用时，在线演示才会加载 16 秒的 [WindFilm 混剪](../assets/WindFilm.webm)，并提供重试按钮。
 
 在仓库根目录运行以下命令。
 
@@ -107,7 +107,7 @@ C++ 的相机参数以四个连续的 `Vec4` 开头，WGSL 对应四个 `vec4f`�
 
 ## 验证
 
-要更新中英文 README 链接的两个演示，在仓库根目录运行 `python3 -m web.demos`。[生成脚本](demos.py)要求 Tint 编译成功才会替换 `assets/` 下的 HTML。部署时把 `WindFilm.webm` 放在这些页面旁边。其余影片用 `python3 render.py web <id>` 导出到 `out/`，无需将生成的 HTML 提交到仓库。
+要更新中英文 README 链接的三个演示，在仓库根目录运行 `python3 -m web.demos`。[生成脚本](demos.py)要求 Tint 编译成功才会替换 `assets/` 下的 HTML。部署时把 `WindFilm.webm` 放在这些页面旁边。其余影片用 `python3 render.py web <id>` 导出到 `out/`，无需将生成的 HTML 提交到仓库。
 
 `ctest --test-dir build/native -C Release --output-on-failure` 包括无 GPU 的网页打包测试。浏览器端回归另需可用的 Chrome WebGPU、Node、Playwright 和 FFmpeg。在仓库根目录运行以下命令。
 
@@ -122,4 +122,4 @@ node tests/check-fallback.cjs --compare
 
 不指定片名的交互检查要求四部片的独立页都已生成。检查会比较同一帧的浏览器截图与原生单样本 RGB、松手前后的截图，以及实际 GPU 纹理尺寸。循环测试使用合集页面逐片检查所有镜头。
 
-`node tests/check-fallback.cjs` 用 Chrome 和 Playwright 检查两个演示的 WebGL 2 交互及无图形设备时的混剪播放。加 `--compare` 会对照《最后一次跃迁》七个镜头的原生单样本画面，需要已构建的原生程序和 FFmpeg。可设置 `WINDFILM_SITE=https://tingfeng347.github.io/windfilm/` 检查线上版本。
+`node tests/check-fallback.cjs` 用 Chrome 和 Playwright 检查三个演示的 WebGL 2 交互及无图形设备时的混剪播放。加 `--compare` 会对照《最后一次跃迁》和《雨停之前》各个镜头的原生单样本画面，需要已构建的原生程序和 FFmpeg。可设置 `WINDFILM_SITE=https://tingfeng347.github.io/windfilm/` 检查线上版本。

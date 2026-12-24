@@ -30,7 +30,7 @@
 
 在[仓库根目录](../../README.md)执行，结果写入 `out/before-rain/`。工程自带[混音母带](audio/mix.wav)。
 
-运行 `python3 render.py web before-rain` 生成交互版，用浏览器打开 `out/before-rain/web/index.html`。
+[在线体验《雨停之前》](https://tingfeng347.github.io/windfilm/before-rain.html)。运行 `python3 render.py web before-rain` 可生成本地交互版 `out/before-rain/web/index.html`。
 
 ```sh
 python3 render.py still before-rain 35 227 437 700 --width 1024 --samples 2

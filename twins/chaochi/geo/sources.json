@@ -1,0 +1,44 @@
+{
+  "title": "香港地形与地上建筑",
+  "credit": "地形及楼宇资料由香港特别行政区政府地政总署提供，经 DATA.GOV.HK 和 CSDI Portal 取得。原资料及其副本的知识产权归香港特别行政区政府及有关机构所有。",
+  "terms": [
+    "https://data.gov.hk/en/terms-and-conditions",
+    "https://portal.csdi.gov.hk/csdi-webpage/doc/TNC"
+  ],
+  "projection": "香港 1980 方格网 EPSG:2326。世界原点为东 832000 米、北 824000 米，X 朝东，−Z 朝北，Y 向上。站点局部坐标原点在水尺海图基准面，用 yaw 绕 Y 轴旋转后平移至世界坐标。",
+  "note": "测站位置按公开坐标投影。站房、栈桥、船只、光照和水面为示意。地形、建筑经过抽样、概化和近岸衔接处理，高度仅供辨认地貌，不与水尺作高程换算。不得用于航行、工程或防灾判断。",
+  "terrain": {
+    "receivedAt": "2026-12-25T22:35:35+08:00",
+    "sha256": "785718f462ae6de3c9e1fed2bf9fe5affe1c1d739c0a969fd62cf3680b4b33ab",
+    "url": "https://www.landsd.gov.hk/landsd_psi_data/SMO/data/Whole_HK_DTM_5m.zip",
+    "about": "https://www.landsd.gov.hk/en/spatial-data/open-data/kf_dtm.html"
+  },
+  "buildings": {
+    "count": 26527,
+    "from": "2026-12-25T22:37:51+08:00",
+    "receivedAt": "2026-12-25T22:38:18+08:00",
+    "url": "https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637211194312_35158/FeatureServer/0",
+    "about": "https://data.gov.hk/en-data/dataset/hk-landsd-openmap-landsd-building",
+    "filter": "Storeys>=7 OR (Shape__Area>1200 AND TopHeight>BaseHeight+4)",
+    "pageSHA256": [
+      "2a61b01b04c3bcb317a62174a6bdb196fb9b1df05216d545aa6c5da68cae3b2c",
+      "a90d892bf426bd35a41a9f6e347b35a828e2d34f8f8441ab955b0b4c0ad09ec3",
+      "02c1747f6662c206f792f57c87a7a089c5e849d0750706af4ae1f89fc1b0ce81",
+      "13b4fef37cd29faeb81181a2e649486df0654318ae02649bd79524eca1777328",
+      "8e306367dabec9655edbcceceddd758980cc0c26f14ab26a57d93c6248c3f246",
+      "b257e06e0b55cb0c7dae9b6e91eead20b535ac7b82d4248ba127477e688556f7",
+      "5b321b68945235a57ff8f493a8662708df50cda8f46606cdcd06ff52aeea3689",
+      "09664e2ecc811ea1e3cef7c009009872a68bd412f336bdec397cb8c96c12f857",
+      "9a6859068189edfb47d2338cfd13d4a6628d053bda090e91fad7c3cefdf2dc22",
+      "577f4e87acb17e6779273d28e12af94d9f26ce027eeb22bc0e1c21445d17dd6d",
+      "f4cefa4d76408c055c67e1a6f98369c6bc3c4ec65c9673528515c19e2516e3ef",
+      "942e8857b302f44ba0d55f765c017a0338ee335f68e5df7de1de6675fb8bd2c2",
+      "75eeae1f30bec9c9ad259111cd1971d12599c14dcc9620befdcc9be1db76ef07",
+      "adeb84584f1a2af40edf4329470714432820595d988cf707d8bf5db34ef710dc",
+      "49099651623aa026b961a88fe2bc65c2e8017ca516a0ac12c4e12f5e7ba61ee1",
+      "06a15b4a1d4fbfb974c0f0106772a91f6302c33c53b022acfb6c62388aea941d",
+      "17abca90322dd4563f0c9e6f4f8dc7ff67619e643034a628a02a8c2438c20397",
+      "1e5cff5418174f0ac3cc4c8d3c6b4112d9bebd6411fa9f9183575ea48099bb6d"
+    ]
+  }
+}

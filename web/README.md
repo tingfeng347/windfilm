@@ -18,9 +18,29 @@ python3 render.py movie before-rain --preview --width 448 --web
 
 导出 WebGPU 网页只需 Python 3.9+、CMake 3.22+ 和 C++20 编译器。浏览器需要支持 gzip 解压。若浏览器限制本地文件，可运行 `python3 -m http.server 8000 --bind 127.0.0.1 --directory out/web`，再打开 [localhost:8000](http://localhost:8000/)。线上部署使用 HTTPS。
 
-要同时支持 WebGL 2，需要支持 GLSL 输出的 Tint。运行 `python3 render.py build` 获取[项目指定的 Dawn SDK](../renderer/dawn.cmake)，或将环境变量 `WINDFILM_TINT` 指向兼容的 Tint 可执行文件。[打包器](glsl.py)在构建时把用到的 WGSL 绘制入口转成 GLSL ES 3.0，把按 16 字节对齐的 `vec3f`、`vec4f` 和由它们组成的只读存储数组映射为浮点纹理。找不到 Tint 或场景无法转换时，普通导出仍会生成 WebGPU 单文件。普通导出不依赖混剪视频。
+### Windows 和 WebGL 2
 
-部分预编译 SDK（包括 macOS ARM64 和 Windows）所带的 Tint 未启用 GLSL 输出。遇到这种情况，请将 `WINDFILM_TINT` 指向 `--help` 中 `--format` 支持 `glsl` 的版本。
+四部内置影片和创作模板随仓库提供[预编译着色器](shaders/)。在 Windows 上安装 Python 和 Visual Studio 2022 的「使用 C++ 的桌面开发」工作负载（含 CMake 工具），在仓库根目录执行以下命令即可导出双后端网页。无需先编译原生影片、下载 Dawn 或安装 WSL。
+
+```powershell
+python render.py web last-jump
+Start-Process .\out\last-jump\web\index.html
+```
+
+[打包器](glsl.py)检查 `WINDFILM_TINT` 指定的程序或原生构建目录中的 Tint。若其 `--format` 包含 `glsl`，就实时编译 WGSL。缺少 Tint 或 SDK 未启用 GLSL 时，打包器按 WGSL 源码、绘制入口、存储绑定和转换版本计算 SHA-256，只使用完全匹配的着色器包。浏览器优先使用 WebGPU，无法使用时尝试 WebGL 2。
+
+新建影片或修改 WGSL 后，如果没有匹配包，请将 `WINDFILM_TINT` 指向支持 GLSL 的 Tint。普通导出无法转换时会提示原因并保留 WebGPU 单文件。发布演示要求 WebGL 2 成功。WebGL 2 会将按 16 字节对齐的 `vec3f`、`vec4f` 和由它们组成的只读存储数组映射为浮点纹理。
+
+### 更新随项目分发的着色器
+
+维护者可以在 Linux x86-64 使用[项目锁定的 Dawn SDK](../renderer/dawn.cmake)生成。先运行 `python3 render.py build`，再在空的 `build/shaders/` 输出目录下生成所需包（命令均在仓库根目录执行）。
+
+```sh
+WINDFILM_WRITE_GLSL=1 python3 render.py web
+WINDFILM_WRITE_GLSL=1 python3 -m web.demos
+```
+
+第一条覆盖全部影片，也可指定单部影片。第二条覆盖创作模板并更新本地演示 HTML。检查日志确认没有降级，再将 `build/shaders/*.json.gz` 中的新包复制到 `web/shaders/`，随对应源码一起提交。更改转换规则或绑定约定时递增 `bundle_name` 中的版本并重新生成。每个包是按入口名索引的 gzip 压缩 JSON，只含 GLSL ES 3.0 源码及绑定信息。
 
 ## 浏览和探索
 
@@ -117,7 +137,7 @@ C++ 的相机参数以四个连续的 `Vec4` 开头，WGSL 对应四个 `vec4f`�
 
 ## 验证
 
-要更新中英文 README 链接的三个演示，在仓库根目录运行 `python3 -m web.demos`。[生成脚本](demos.py)要求 Tint 编译成功才会替换 `assets/` 下的 HTML。部署时把 `WindFilm.webm` 放在这些页面旁边。其余影片用 `python3 render.py web <id>` 导出到 `out/`，无需将生成的 HTML 提交到仓库。
+要更新中英文 README 链接的三个演示，在仓库根目录运行 `python3 -m web.demos`。[生成脚本](demos.py)要求实时编译成功或命中预编译包才会替换 `assets/` 下的 HTML。部署时把 `WindFilm.webm` 放在这些页面旁边。其余影片用 `python3 render.py web <id>` 导出到 `out/`，无需将生成的 HTML 提交到仓库。
 
 `ctest --test-dir build/native -C Release --output-on-failure` 包括无 GPU 的网页打包测试。浏览器端回归另需可用的 Chrome WebGPU、Node、Playwright 和 FFmpeg。在仓库根目录运行以下命令。
 

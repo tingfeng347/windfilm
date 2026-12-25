@@ -6,7 +6,7 @@
 
 ## Requirements
 
-WebGPU export requires Python 3.9+, CMake 3.22+ and a C++20 compiler. Include [Dawn Tint](../web/README.md) to add WebGL 2 support. Video rendering also needs FFmpeg with libx264 and ffprobe. The first native build uses a local [Dawn SDK](../renderer/dawn.cmake) or downloads a pinned binary and verifies its checksum.
+WebGPU export requires Python 3.9+, CMake 3.22+ and a C++20 compiler. The bundled films and starter include [WebGL 2 shaders](../web/README.md). Use a GLSL-enabled Tint to compile changed shaders. Video rendering also needs FFmpeg with libx264 and ffprobe. The first native build uses a local [Dawn SDK](../renderer/dawn.cmake) or downloads a pinned binary and verifies its checksum.
 
 | Desktop | Compiler | Preferred graphics backend | HEVC candidates |
 | --- | --- | --- | --- |

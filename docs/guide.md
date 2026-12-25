@@ -6,7 +6,7 @@
 
 ## 运行环境
 
-导出 WebGPU 网页需要 Python 3.9+、CMake 3.22+ 和支持 C++20 的编译器。要同时支持 WebGL 2，还需 [Dawn Tint](../web/README.md)。渲染视频还需要带 libx264 的 FFmpeg 和 ffprobe。首次原生构建会查找本机的 [Dawn SDK](../renderer/dawn.cmake)，没有时自动下载指定版本并校验。
+导出 WebGPU 网页需要 Python 3.9+、CMake 3.22+ 和支持 C++20 的编译器。内置影片和模板自带 [WebGL 2 着色器](../web/README.md)，修改着色器后可用支持 GLSL 的 Tint 重新生成。渲染视频还需要带 libx264 的 FFmpeg 和 ffprobe。首次原生构建会查找本机的 [Dawn SDK](../renderer/dawn.cmake)，没有时自动下载指定版本并校验。
 
 | 系统 | 编译器 | 优先使用的图形后端 | HEVC 硬件编码 |
 | --- | --- | --- | --- |

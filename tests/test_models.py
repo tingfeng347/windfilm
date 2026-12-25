@@ -166,7 +166,7 @@ class SharedModels(unittest.TestCase):
             }
             }
         ''')
-        sp.check_call(['cmake', '-S', web, '-B', build, f'-Dscene={self.scene}'], stdout=sp.DEVNULL)
+        sp.check_call(['cmake', '-S', web, '-B', build, f'-Dscene={self.scene.as_posix()}'], stdout=sp.DEVNULL)
         sp.check_call(['cmake', '--build', build, '--parallel', '2'], stdout=sp.DEVNULL)
         binary = build / 'bin' / ('capture.exe' if os.name == 'nt' else 'capture')
         sp.check_call([binary, '--frame', '0'], cwd=self.root, stdout=sp.DEVNULL,

@@ -23,6 +23,29 @@ def unpack(page, name):
 
 
 class WebExport(unittest.TestCase):
+    def test_tint_requires_glsl_output_format(self):
+        with patch.dict('os.environ', WINDFILM_TINT=sys.executable), \
+                patch.object(subprocess, 'check_output') as probe:
+            probe.return_value = b'--format <wgsl|hlsl>\r\n--glsl-desktop'
+            self.assertIsNone(glsl.compiler())
+            probe.return_value = b'--format <wgsl|glsl>'
+            self.assertEqual(glsl.compiler(), Path(sys.executable))
+            probe.side_effect = OSError()
+            self.assertIsNone(glsl.compiler())
+
+    def test_webgl_bundle_matches_only_its_shader_and_bindings(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(glsl, 'ROOT', Path(folder)), \
+                patch.dict('os.environ', WINDFILM_WRITE_GLSL='1'), \
+                patch.object(subprocess, 'check_output', return_value='#version 310 es\nvoid main() {}'):
+            stages = glsl.shaders('tint', 'source', {'vs', 'fs'}, {2, 3})
+            shutil.copytree(Path(folder) / 'build/shaders', Path(folder) / 'web/shaders')
+            with patch.dict('os.environ', WINDFILM_WRITE_GLSL='0'):
+                self.assertEqual(glsl.shaders(None, 'source', {'fs', 'vs'}, {3, 2}), stages)
+                for args in [('edited', {'vs', 'fs'}, {2, 3}), ('source', {'vs'}, {2, 3}),
+                             ('source', {'vs', 'fs'}, {2})]:
+                    with self.assertRaisesRegex(ValueError, 'Tint'):
+                        glsl.shaders(None, *args)
+
     def test_openings_are_self_contained_and_specific_to_the_film(self):
         template = (render.ROOT / 'web/index.html').read_text('utf8')
         scenes = [render.FILMS / name for name in
@@ -249,7 +272,11 @@ const document = {querySelector() {}, getElementById() {
     @unittest.skipUnless(shutil.which('cmake'), 'requires CMake and C++20')
     def test_ship_playback(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(glsl, 'compiler', return_value=None):
-            page = export(render.ROOT / 'films/last-jump', Path(folder), None, render.dimensions).read_text()
+            page = export(render.ROOT / 'films/last-jump', Path(folder), None, render.dimensions).read_text('utf8')
+        stages = json.loads(unpack(page, 'glsl'))
+        self.assertTrue(stages)
+        for stage in stages.values():
+            self.assertTrue(stage['code'].startswith('#version 300 es'))
         scene = json.loads(unpack(page, 'scene'))
         self.assertEqual((scene['frameCount'], scene['fps'], scene['subframes']), (714, 24, 2))
         shared = {c[1]: c for c in scene['motion']['setup'] if c[0] == 'texture'}
@@ -337,8 +364,9 @@ const document = {querySelector() {}, getElementById() {
     @unittest.skipUnless(shutil.which('cmake'), 'requires CMake and C++20')
     def test_starter_has_full_animation_and_half_frames(self):
         starter = render.ROOT / '.agents/skills/windworld/assets'
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory() as folder, patch.object(glsl, 'compiler', return_value=None):
             page = export(starter, Path(folder), None, render.dimensions).read_text('utf8')
+        self.assertTrue(json.loads(unpack(page, 'glsl')))
         scene = json.loads(unpack(page, 'scene'))
         self.assertEqual((scene['width'], scene['height']), (3840, 2160))
         frames = [frame for index in range(len(scene['batches']))

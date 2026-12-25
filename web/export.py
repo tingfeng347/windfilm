@@ -348,8 +348,6 @@ def package(scene, binary, info, width, dimensions, navigation='', *, demo=False
     from . import glsl
 
     compiler = glsl.compiler()
-    if demo and not compiler:
-        raise RuntimeError('发布演示需要 Dawn Tint。请先运行 python3 render.py build 或设置 WINDFILM_TINT。')
     dual_resolution = width is None and info['width'] > 2560
     width, height = dimensions(info, info['width'] if width is None else width)
     script = scene / 'interaction.js'
@@ -379,12 +377,11 @@ def package(scene, binary, info, width, dimensions, navigation='', *, demo=False
             relative = Path(folder).relative_to(ROOT)
             lines = sp.check_output(cmd, cwd=ROOT, env=dict(os.environ, WINDFILM_CAPTURE=str(relative)))
             profile = recording(lines, visible * steps + int(explore is not None))
-            if compiler:
-                storage_slots.update(slot for kind, slot, *_ in profile['buffers'].values() if kind == 'STORAGE')
-                for commands in [profile['setup'], *profile['frames']]:
-                    for command in commands:
-                        if command[0] == 'draw':
-                            entries.update(name for name in command[1:3] if name)
+            storage_slots.update(slot for kind, slot, *_ in profile['buffers'].values() if kind == 'STORAGE')
+            for commands in [profile['setup'], *profile['frames']]:
+                for command in commands:
+                    if command[0] == 'draw':
+                        entries.update(name for name in command[1:3] if name)
             profile.update(width=size[0], height=size[1], shader=(Path(folder) / 'scene.wgsl').read_text('utf8'))
             return profile, blocks(profile, Path(folder) / 'assets.bin', shared=shared, prefix=prefix, steps=steps, tracks=tracks)
 
@@ -410,17 +407,16 @@ def package(scene, binary, info, width, dimensions, navigation='', *, demo=False
             chunks = extra + '\n' + chunks
     logic = script.read_text('utf8') if custom else 'function createInteraction() { return {}; }'
     scripts = ['fullscreen.js', 'runtime.js', 'webgpu.js', 'camera.js', 'noise.js']
-    if compiler:
-        try:
-            stages = glsl.shaders(compiler, data['shader'], entries, storage_slots)
-        except (OSError, sp.CalledProcessError, KeyError, ValueError) as exc:
-            detail = getattr(exc, 'stderr', None) or str(exc)
-            if demo:
-                raise RuntimeError(f'{scene.name} WebGL 2 着色器编译失败，{detail}') from exc
-            print(f'{scene.name} 仅导出 WebGPU 版本，WebGL 2 编译失败，{detail}', file=sys.stderr)
-        else:
-            chunks += '\n<script id="glsl" type="text/plain">' + pack(json.dumps(stages).encode()) + '</script>'
-            scripts.append('webgl.js')
+    try:
+        stages = glsl.shaders(compiler, data['shader'], entries, storage_slots)
+    except (OSError, sp.CalledProcessError, KeyError, ValueError) as exc:
+        detail = getattr(exc, 'stderr', None) or str(exc)
+        if demo:
+            raise RuntimeError(f'{scene.name} WebGL 2 着色器编译失败，{detail}') from exc
+        print(f'{scene.name} 仅导出 WebGPU 版本，WebGL 2 编译失败，{detail}', file=sys.stderr)
+    else:
+        chunks += '\n<script id="glsl" type="text/plain">' + pack(json.dumps(stages).encode()) + '</script>'
+        scripts.append('webgl.js')
     sources = [(WEB / name).read_text('utf8') for name in scripts]
     module = '\n'.join([*sources, logic, (WEB / 'app.js').read_text('utf8')]).replace('</script', '<\\/script')
     page = (WEB / 'index.html').read_text('utf8').replace('/*NAVIGATION*/', navigation)

@@ -1,4 +1,7 @@
 """Build optional WebGL 2 shaders from the same WGSL used by the WebGPU renderer."""
+import gzip
+import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -12,7 +15,20 @@ def compiler():
     name = 'tint.exe' if os.name == 'nt' else 'tint'
     bundled = ROOT / 'build/native/_deps/windfilm_dawn-src/bin' / name
     binary = Path(os.environ.get('WINDFILM_TINT', bundled))
-    return binary if binary.is_file() else None
+    if not binary.is_file():
+        return None
+    try:
+        help_text = sp.check_output([binary, '--help'], stderr=sp.STDOUT, timeout=10)
+    except (OSError, sp.SubprocessError):
+        return None
+    # Windows SDKs can ship Tint without the GLSL writer.
+    return binary if re.search(rb'--format[^\r\n]*\bglsl\b', help_text) else None
+
+
+def bundle_name(source, entries, storage_slots):
+    # Bump the version when changing the WebGL translation or binding contract.
+    key = json.dumps([1, source, sorted(entries), sorted(storage_slots)], separators=(',', ':'))
+    return hashlib.sha256(key.encode()).hexdigest() + '.json.gz'
 
 
 def storage_textures(source, bindings, slots):
@@ -86,6 +102,18 @@ uint mix(uint a, uint b, bool chooseB) { return chooseB ? b : a; }
 
 
 def shaders(binary, source, entries, storage_slots):
+    name = bundle_name(source, entries, storage_slots)
+    if binary is None:
+        if os.environ.get('WINDFILM_WRITE_GLSL') == '1':
+            raise RuntimeError('生成预编译着色器需要支持 GLSL 的 Tint，请检查 WINDFILM_TINT')
+        bundle = ROOT / 'web/shaders' / name
+        if not bundle.is_file():
+            raise ValueError('无匹配的预编译着色器，请将 WINDFILM_TINT 指向支持 GLSL 的 Tint')
+        with gzip.open(bundle, 'rt', encoding='utf8') as file:
+            stages = json.load(file)
+        if not isinstance(stages, dict) or set(stages) != entries:
+            raise ValueError('预编译着色器入口不匹配')
+        return stages
     bindings = {name: int(slot) for slot, name in re.findall(
         r'@binding\((\d+)\)\s+var(?:<[^>]+>)?\s+(\w+)\s*:', source)}
     result = {}
@@ -97,4 +125,9 @@ def shaders(binary, source, entries, storage_slots):
             glsl = sp.check_output([binary, '--format', 'glsl', '--entry-point', entry,
                                     '--disable-robustness', 'true', path], encoding='utf8', stderr=sp.PIPE)
             result[entry] = es300(glsl, bindings)
+    if os.environ.get('WINDFILM_WRITE_GLSL') == '1':
+        target = ROOT / 'build/shaders' / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        payload = json.dumps(result, sort_keys=True, separators=(',', ':')).encode()
+        target.write_bytes(gzip.compress(payload, mtime=0))
     return result

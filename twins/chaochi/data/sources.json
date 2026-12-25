@@ -1,0 +1,28 @@
+{
+  "tides": {
+    "credit": "香港特别行政区政府香港天文台及 DATA.GOV.HK「最新潮汐资料」",
+    "url": "https://data.weather.gov.hk/weatherAPI/hko_data/tide/ALL_sc.csv",
+    "catalog": "https://data.gov.hk/en-data/dataset/hk-hko-rss-latest-tidal-info/resource/6cd6b151-ccb2-4de3-8b1b-1c1ba2053b6b",
+    "layout": "https://data.weather.gov.hk/weatherAPI/hko_data/tide/File_layout_for_latest_tides_en.pdf",
+    "terms": "https://data.gov.hk/en/terms-and-conditions",
+    "unit": "m",
+    "datum": "海图基准面",
+    "timezone": "Asia/Hong_Kong",
+    "versions": {
+      "url": "https://app.data.gov.hk/v1/historical-archive/list-file-versions?url=https%3A%2F%2Fdata.weather.gov.hk%2FweatherAPI%2Fhko_data%2Ftide%2FALL_sc.csv&start=20250924&end=20250924",
+      "receivedAt": "2026-12-25T22:35:27.459+08:00",
+      "count": 449
+    }
+  },
+  "coordinates": {
+    "credit": "香港特别行政区政府及 CSDI Portal「TIDE」图层",
+    "url": "https://portal.csdi.gov.hk/server/rest/services/common/hko_rcd_1634874483073_96594/FeatureServer/0/query?where=1%3D1&outFields=*&outSR=4326&returnGeometry=true&f=json",
+    "receivedAt": "2026-12-25T22:35:29.274+08:00",
+    "sha256": "884fd0827be97979d3872deba4db7cef1f5251ba9bc280e27ca5c882dbc9fd36",
+    "file": "csdi.json",
+    "crs": "EPSG:4326",
+    "terms": "https://portal.csdi.gov.hk/csdi-webpage/doc/TNC"
+  },
+  "rights": "资料及其副本的知识产权归香港特别行政区政府及有关机构所有。",
+  "notice": "仅供资料核对和教学使用，不提供航行、工程或防灾决策依据。"
+}

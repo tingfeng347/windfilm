@@ -19,6 +19,11 @@ def compiler():
         return None
     try:
         help_text = sp.check_output([binary, '--help'], stderr=sp.STDOUT, timeout=10)
+    except sp.CalledProcessError as exc:
+        # Some Tint builds print the full help but return 1 without an input file.
+        if exc.returncode != 1:
+            return None
+        help_text = exc.output or b''
     except (OSError, sp.SubprocessError):
         return None
     # Windows SDKs can ship Tint without the GLSL writer.
@@ -34,8 +39,8 @@ def bundle_name(source, entries, storage_slots):
 def storage_textures(source, bindings, slots):
     """WebGL 2 has texture fetches instead of read-only storage buffers.
 
-    A texel holds one aligned vec3f/vec4f field. Leave the original GPU upload
-    bytes intact, including the padding at the end of each vec3f.
+    A texel holds 16 bytes. Preserve vec3f padding and the bit pattern of
+    integer fields, even when that pattern would represent a floating NaN.
     """
     storage = r'var<storage,\s*read>\s+(\w+)\s*:\s*array<(\w+)>\s*;'
     for declaration in list(re.finditer(storage, source)):
@@ -43,15 +48,30 @@ def storage_textures(source, bindings, slots):
         if bindings.get(name) not in slots:
             # Compute-only resources have no draw bindings in the browser.
             continue
+        body = ''
         if element in ('vec3f', 'vec4f'):
             fields = [element]
         else:
             struct = re.search(r'struct\s+' + element + r'\s*\{([^}]+)\}', source)
-            fields = re.findall(r':\s*(\w+)', struct[1]) if struct else []
-        if not fields or set(fields) - {'vec3f', 'vec4f'}:
+            body = re.sub(r'//[^\n]*|/\*.*?\*/', '', struct[1], flags=re.S) if struct else ''
+            fields = re.findall(r':\s*(\w+)', body)
+        packed = fields == ['vec4f', 'vec2f', 'u32', 'u32'] and not re.search(r'@(align|size)\s*\(', body)
+        if not packed and (not fields or set(fields) - {'vec3f', 'vec4f'}):
             raise ValueError(f'WebGL 2 不支持存储数组 {name} 的布局 {element}')
         load = f'wfRead_{name}'
         source = re.sub(r'\b' + name + r'\[([^\[\]]+)\]', rf'{load}(u32(\1))', source)
+        if packed:
+            source = source.replace(declaration[0], f"""var {name}: texture_2d<u32>;
+fn {load}Texel(i: u32) -> vec4u {{
+    let w = textureDimensions({name}).x;
+    return textureLoad({name}, vec2u(i % w, i / w), 0);
+}}
+fn {load}(i: u32) -> {element} {{
+    let a = {load}Texel(2u * i);
+    let b = {load}Texel(2u * i + 1u);
+    return {element}(bitcast<vec4f>(a), bitcast<vec2f>(b.xy), b.z, b.w);
+}}""")
+            continue
         columns = []
         for index, field in enumerate(fields):
             item = f'{load}Texel(base + {index}u)'
@@ -92,9 +112,11 @@ uint mix(uint a, uint b, bool chooseB) { return chooseB ? b : a; }
         blocks[symbol] = bindings[name]
     # Tint combines each texture and sampler into a single GLSL uniform.
     textures = {}
-    for symbol, pair in re.findall(r'uniform highp sampler\w+ ([vf]_(\w+));', glsl):
+    for sampler_type, symbol, pair in re.findall(r'uniform highp (u?sampler\w+) ([vf]_(\w+));', glsl):
         if pair in bindings:
             textures[symbol] = [bindings[pair], None]
+            if sampler_type == 'usampler2D':
+                textures[symbol].append('uint')
         else:
             (texture, sampler), = [(a, b) for a in bindings for b in bindings if pair == a + '_' + b]
             textures[symbol] = [bindings[texture], bindings[sampler]]

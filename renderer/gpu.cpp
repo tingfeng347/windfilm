@@ -12,10 +12,7 @@
 namespace windfilm {
 Pass::~Pass() { pass.End(); }
 
-Binding GPU::bindBuffer(uint32_t slot, Data kind, const void* data, size_t bytes) {
-    auto usage = kind == Data::Storage ? wgpu::BufferUsage::Storage : wgpu::BufferUsage::Uniform;
-    if (kind != Data::Camera || cubeFace < 0) return nativeBuffer(slot, usage, data, bytes);
-
+void GPU::orientFace(void* data) const {
     // FFmpeg c3x2, rludfb. Signed indices refer to right, up and ahead.
     // Rotate each view in its own basis so reflected cameras follow the main view.
     static constexpr int axes[6][3] = {
@@ -24,15 +21,22 @@ Binding GPU::bindBuffer(uint32_t slot, Data kind, const void* data, size_t bytes
     std::array<float,16> original;
     std::memcpy(original.data(), data, sizeof(original));
     auto view = original;
-    view[3] = view[7] = 1.f; // 90 degrees horizontally, square face
+    view[3] = cubeTangent; // 90 degrees plus optional overscan on both edges
+    view[7] = 1.f;
     for (int column = 0; column < 3; ++column) {
         const int axis = axes[cubeFace][column];
         for (int i = 0; i < 3; ++i)
             view[4*(column+1)+i] = original[4*std::abs(axis)+i] * (axis < 0 ? -1.f : 1.f);
     }
+    std::memcpy(data, view.data(), sizeof(view));
+}
+
+Binding GPU::bindBuffer(uint32_t slot, Data kind, const void* data, size_t bytes) {
+    auto usage = kind == Data::Storage ? wgpu::BufferUsage::Storage : wgpu::BufferUsage::Uniform;
+    if (kind != Data::Camera || cubeFace < 0) return nativeBuffer(slot, usage, data, bytes);
     std::vector<uint8_t> copy(bytes);
     std::memcpy(copy.data(), data, bytes);
-    std::memcpy(copy.data(), view.data(), sizeof(view));
+    orientFace(copy.data());
     auto camera = nativeBuffer(slot, usage, copy.data(), bytes);
     faceCameras.push_back(camera.buffer);
     return camera;

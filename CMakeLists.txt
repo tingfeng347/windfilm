@@ -21,6 +21,14 @@ if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8 AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(A
     endif()
 endif()
 include(CTest)
+# Keep the 16-bit projection filter independent of Dawn and film executables.
+add_executable(windfilm-stitch renderer/stitch.cpp)
+target_link_libraries(windfilm-stitch PRIVATE Threads::Threads)
+set_target_properties(windfilm-stitch PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${film_bin}")
+if(NOT BUILD_TESTING)
+    set_target_properties(windfilm-stitch PROPERTIES EXCLUDE_FROM_ALL TRUE)
+endif()
+
 if(BUILD_TESTING)
     add_executable(check-mesh tests/check-mesh.cpp)
     target_include_directories(check-mesh PRIVATE renderer)
@@ -68,6 +76,8 @@ if(BUILD_TESTING)
     if(Python3_Interpreter_FOUND)
         add_test(NAME check-cli COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s tests
                  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+        add_test(NAME check-projection COMMAND "${Python3_EXECUTABLE}" tests/check-projection.py
+                 "$<TARGET_FILE:windfilm-stitch>" WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
         add_test(NAME check-frames COMMAND "${Python3_EXECUTABLE}" tests/check-frames.py
                  "$<TARGET_FILE:check-film>" WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
         set_tests_properties(check-frames PROPERTIES LABELS gpu)

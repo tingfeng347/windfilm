@@ -33,6 +33,17 @@ class WebExport(unittest.TestCase):
             probe.side_effect = OSError()
             self.assertIsNone(glsl.compiler())
 
+    def test_tint_help_can_exit_with_status_one(self):
+        with patch.dict('os.environ', WINDFILM_TINT=sys.executable), \
+                patch.object(subprocess, 'check_output') as probe:
+            usage = b'Usage: tint [options] <input-file>\n--format <none|wgsl|ir|glsl>  Output format.'
+            probe.side_effect = subprocess.CalledProcessError(1, 'tint', output=usage)
+            self.assertEqual(glsl.compiler(), Path(sys.executable))
+            probe.side_effect = subprocess.CalledProcessError(1, 'tint', output=b'--format <hlsl>\n--glsl-desktop')
+            self.assertIsNone(glsl.compiler())
+            probe.side_effect = subprocess.CalledProcessError(2, 'tint', output=usage)
+            self.assertIsNone(glsl.compiler())
+
     def test_webgl_bundle_matches_only_its_shader_and_bindings(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(glsl, 'ROOT', Path(folder)), \
                 patch.dict('os.environ', WINDFILM_WRITE_GLSL='1'), \
@@ -82,6 +93,36 @@ fn fetch(i: u32) -> Vertex { return vertices[i]; }
         self.assertIn('var<storage, read> timeline: array<f32>', translated)
         with self.assertRaisesRegex(ValueError, 'timeline'):
             glsl.storage_textures(source, {'timeline': 26}, {26})
+
+    def test_packed_storage_restores_floats_and_preserves_integer_words(self):
+        source = """struct Point { pos: vec4f, uv: vec2f, normal: u32, tone: u32 }
+@binding(9) var<storage,read> mesh: array<Point>;
+@binding(1) var<storage, read> joints: array<vec4f>;
+fn fetch(i: u32) -> Point { return mesh[i + 2u]; }
+"""
+        translated = glsl.storage_textures(source, {'mesh': 9, 'joints': 1}, {1, 9})
+        self.assertIn('@binding(9) var mesh: texture_2d<u32>', translated)
+        self.assertIn('@binding(1) var joints: texture_2d<f32>', translated)
+        self.assertIn('fn wfRead_meshTexel(i: u32) -> vec4u', translated)
+        self.assertIn('let a = wfRead_meshTexel(2u * i)', translated)
+        self.assertIn('let b = wfRead_meshTexel(2u * i + 1u)', translated)
+        self.assertIn('Point(bitcast<vec4f>(a), bitcast<vec2f>(b.xy), b.z, b.w)', translated)
+        self.assertIn('return wfRead_mesh(u32(i + 2u))', translated)
+        with self.assertRaisesRegex(ValueError, 'mesh'):
+            glsl.storage_textures(source.replace('tone: u32', 'tone: vec3f'), {'mesh': 9}, {9})
+
+        # Custom strides cannot be fetched as two adjacent 16-byte words.
+        with self.assertRaisesRegex(ValueError, 'mesh'):
+            glsl.storage_textures(source.replace('uv: vec2f', '@size(16) uv: vec2f'), {'mesh': 9}, {9})
+
+    def test_unsigned_storage_marks_only_its_own_binding(self):
+        stage = glsl.es300("""#version 310 es
+uniform highp usampler2D v_mesh;
+uniform highp sampler2D v_joints;
+uniform highp sampler2D f_color_linearClamp;""",
+                           {'mesh': 9, 'joints': 1, 'color': 12, 'linearClamp': 4})
+        self.assertEqual(stage['textures'], {'v_mesh': [9, None, 'uint'], 'v_joints': [1, None],
+                                              'f_color_linearClamp': [12, 4]})
 
     def test_webgl_shader_bindings_and_depth_range(self):
         stage = glsl.es300("""#version 310 es
@@ -328,6 +369,10 @@ const document = {querySelector() {}, getElementById() {
         self.assertTrue(set(scene['sharedTextures']).issubset(scene['economy']['sharedTextures']))
         self.assertTrue(scene['sharedTextures'])
 
+    @unittest.skipUnless(shutil.which('node'), 'requires Node.js')
+    def test_camera_collisions(self):
+        subprocess.run(['node', render.ROOT / 'tests/check-collision.cjs'], check=True)
+
     def test_rejects_missing_frame_end(self):
         with self.assertRaises(ValueError):
             recording(b'["frame",0]\n["pass"]', 1)
@@ -340,6 +385,16 @@ const document = {querySelector() {}, getElementById() {
             self.assertNotIn('id="glsl"', page)
             self.assertNotIn('WindFilm.webm', page)
             self.assertIn('async function webGPU(', page)
+            self.assertNotIn('function cameraSlide(', page)
+            self.assertNotIn('collision', json.loads(unpack(page, 'scene')))
+            from web.export import package, prepare
+            sample = Path(folder)
+            collision = 'function createCollision() { return cameraSlide(({post}) => post(0,0,.2,0,3)); }'
+            (sample / 'collision.js').write_text(collision, encoding='utf8')
+            guarded = package(sample, *prepare(render.ROOT / 'tests'), None, render.dimensions)
+            self.assertTrue(json.loads(unpack(guarded, 'scene'))['collision'])
+            self.assertIn('function cameraSlide(', guarded)
+            self.assertIn(collision, guarded)
             with self.assertRaisesRegex(RuntimeError, 'Tint'):
                 export(render.ROOT / 'tests', Path(folder), None, render.dimensions, demo=True)
         scene = json.loads(unpack(page, 'scene'))

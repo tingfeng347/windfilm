@@ -31,6 +31,7 @@ struct Job {
     bool cubemap = false;
     int explore = -1;
     bool playback = false;
+    int cubeBorder = 0; // Overscan in pixels on each edge, included in width.
 };
 
 // A sample specifies a shutter offset, a subpixel shift and an aperture point.

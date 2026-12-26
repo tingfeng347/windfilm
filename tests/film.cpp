@@ -1,5 +1,6 @@
 #include "film.hpp"
 #include <cstdlib>
+#include <stdexcept>
 
 namespace windfilm {
 FilmInfo describe() { return {"test",256,128,1,false,3,24,2}; }
@@ -21,6 +22,18 @@ void render(Renderer& renderer) {
             let uv = p.xy / vec2f(textureDimensions(tex0));
             return mix(textureSample(tex0,linearClamp,uv),sampleGlow(0,uv),shot.color.a);
         }
+        @fragment fn gradeDeep(@builtin(position) p: vec4f) -> @location(0) vec4u {
+            // The CPU wrote the culling direction and tangent into color.
+            // A mismatch with the GPU uniform turns this face black.
+            let uv = p.xy / vec2f(textureDimensions(tex0));
+            let seen = textureSample(tex0,linearClamp,uv) + sampleGlow(0,uv);
+            if any(shot.color != vec4f(shot.ahead.xyz, shot.eye.w)) || seen.a < 0. {
+                return vec4u(0);
+            }
+            let xy = (uv * 2. - 1.) * shot.eye.w;
+            let ray = normalize(shot.ahead.xyz + xy.x * shot.right.xyz - xy.y * shot.up.xyz);
+            return vec4u(vec3u(round((ray + 1.) * 32767.5)), 65535u);
+        }
     )");
     struct Shot {
         float eye[4], right[4], up[4], ahead[4], color[4];
@@ -29,6 +42,16 @@ void render(Renderer& renderer) {
     renderer.frames([&](int frame) {
         renderer.gpu.pass(renderer.color,renderer.depth);
         Shot shot{{0,0,0,1},{1,0,0,1},{0,1,0,0},{0,0,-1,1},{float(frame),0,1,1}};
+        const auto view = renderer.gpu.cameraView(shot);
+        const int face = renderer.gpu.cubemapFace();
+        if ((face >= 0) != renderer.job.cubemap || face > 5 ||
+            view.eye[3] != float(renderer.width)/(renderer.width-2*renderer.job.cubeBorder) ||
+            view.right[3] != 1 || view.ahead[3] != 1 || view.color[0] != frame)
+            throw std::runtime_error("Unexpected CPU camera");
+        if (renderer.job.deep) {
+            for (int i=0; i<3; ++i) shot.color[i] = view.ahead[i];
+            shot.color[3] = view.eye[3];
+        }
         for (int i=0; i<renderer.job.samples; ++i) {
             if (badSample && i == 1) {
                 // A valid reflection must not authorize a plain uniform for the main view.

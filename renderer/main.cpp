@@ -43,6 +43,9 @@ Job arguments(int argc, char** argv, const FilmInfo& info) {
         };
         if (option == "--width") job.width = number();
         else if (option == "--height") job.height = number();
+#ifndef WINDFILM_WEB
+        else if (option == "--cube-border") job.cubeBorder = number();
+#endif
         else if (option == "--samples") job.samples = number();
         else if (option == "--frame") job.frames.push_back(number());
         else if (option == "--start") { first = number(); range = true; }
@@ -59,6 +62,8 @@ Job arguments(int argc, char** argv, const FilmInfo& info) {
         throw std::invalid_argument("Playback profiles require a single sample");
     if (job.cubemap && job.width != job.height)
         throw std::invalid_argument("Cubemap faces must be square");
+    if (job.cubeBorder && (!job.cubemap || job.cubeBorder > job.width/4))
+        throw std::invalid_argument("--cube-border needs a cubemap and cannot exceed one quarter of a face");
     if (job.frames.empty()) {
         if (count<1 || count>info.frames || first>info.frames-count)
             throw std::invalid_argument("Provide --frame N or --start N --count N within the timeline");
@@ -122,7 +127,10 @@ Renderer::Renderer(const FilmInfo& info, const Job& job)
       layers{gpu.texture(width,height),job.playback ? gpu.texture(1,1) : gpu.texture(width,height)},
       bloom(gpu.texture(width/2,height/2,hdr,true,1,info.bloomLevels)),
       output(gpu.texture(width,height,job.deep ? Format::RGBA16Uint : Format::BGRA8Unorm)) {
-    if (job.cubemap) gpu.cubeFace = 0;
+    if (job.cubemap) {
+        gpu.cubeFace = 0;
+        gpu.cubeTangent = float(width)/(width-2*job.cubeBorder);
+    }
 }
 
 void Renderer::load(std::initializer_list<std::string> shaders) {

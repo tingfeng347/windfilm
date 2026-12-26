@@ -7,6 +7,7 @@ async function start() {
   const store = recordingStore(scene);
   let recover;
   const camera = new OrbitCamera(scene.shots[0].floor);
+  if (scene.collision) camera.slide = createCollision();
   const keys = new Set(), pressed = new Set(), released = new Set();
   const moveKeys = new Set(['w','a','s','d','q','e','shift']);
   const held = name => Number(keys.has(name));

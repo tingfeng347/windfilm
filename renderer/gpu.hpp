@@ -115,11 +115,18 @@ public:
         static_assert(std::is_trivially_copyable_v<T>);
         return bindBuffer(binding, Data::Uniform, &value, sizeof(value));
     }
+    int cubemapFace() const { return cubeFace; } // -1 for ordinary and web cameras
+    // CPU culling needs the same frustum as the shader. Pass the original
+    // shot to camera(), not this copy, to avoid rotating it twice.
+    template<class T> T cameraView(T shot) const {
+        checkCamera<T>();
+#ifndef WINDFILM_WEB
+        if (cubeFace >= 0) orientFace(&shot);
+#endif
+        return shot;
+    }
     template<class T> Binding camera(const T& shot, uint32_t binding = 0) {
-        static_assert(std::is_standard_layout_v<T> && std::is_trivially_copyable_v<T>);
-        static_assert(offsetof(T, eye) == 0 && offsetof(T, right) == 16 &&
-                      offsetof(T, up) == 32 && offsetof(T, ahead) == 48 && sizeof(shot.ahead) == 16,
-                      "A camera starts with four vec4s: eye, right, up, ahead");
+        checkCamera<T>();
         auto result = bindBuffer(binding, Data::Camera, &shot, sizeof(shot));
 #ifdef WINDFILM_WEB
         if constexpr (requires { shot.info.z; shot.info.w; shot.time.z; shot.time.w; }) {
@@ -142,14 +149,22 @@ public:
     Binding clamp, repeat, compare, mipClamp, mipRepeat;
 
 private:
+    template<class T> static constexpr void checkCamera() {
+        static_assert(std::is_standard_layout_v<T> && std::is_trivially_copyable_v<T>);
+        static_assert(offsetof(T, eye) == 0 && offsetof(T, right) == 16 &&
+                      offsetof(T, up) == 32 && offsetof(T, ahead) == 48 && sizeof(T::ahead) == 16,
+                      "A camera starts with four vec4s: eye, right, up, ahead");
+    }
     friend class Pass;
     friend class Renderer;
     int cubeFace = -1;
+    float cubeTangent = 1.f;
     Binding bindBuffer(uint32_t, Data, const void*, size_t);
 #ifdef WINDFILM_WEB
     uint32_t nextId = 1;
     void lens(Buffer, size_t offset, int index, int count);
 #else
+    void orientFace(void* data) const;
     std::vector<Buffer> faceCameras;
     wgpu::Instance instance;
     wgpu::Device device;

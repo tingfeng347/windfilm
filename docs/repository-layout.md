@@ -17,7 +17,8 @@ windworld/
 │   ├── model.hpp              # 检查网格、上传索引和顶点
 │   ├── models.py / .cmake     # 解析共享模型依赖，生成原生与网页共用的几何和材质声明
 │   ├── shaders/               # 通用 WGSL 与最终像素格式转换
-│   ├── panorama.py            # 六面拼接、球面元数据和全景验片
+│   ├── panorama.py            # 全景拍摄、分段缓存、球面元数据和逐帧验片
+│   ├── stitch.cpp             # 可选的 16 位六面投影与接缝混合
 │   ├── encode.py              # FFmpeg 编码、音轨、字幕与分段缓存
 │   └── dawn.cmake             # 本地 SDK 或带校验值的下载
 ├── models/                    # 跨影片复用的程序化模型，按影片清单加载
@@ -113,9 +114,22 @@ python3 render.py build before-rain
 - Linux 依次尝试 `hevc_nvenc`、`hevc_qsv`、`hevc_vaapi`、`hevc_amf`。VAAPI 会逐个尝试 `/dev/dri/renderD*`，通过 [hwupload](https://ffmpeg.org/ffmpeg-codecs.html#VAAPI-encoders) 上传帧。
 - 自动模式下硬件试编码均未通过时，使用 `libx265`。预览和兼容版使用 `libx264`。
 
-## 缓存和交付
+## 单目 360° 全景
 
-全景视频由 `python3 render.py panorama <片名>` 单独生成。用 `python3 render.py verify <片名> --panorama` 核对球面标记、视频时长、音轨和字幕，再解码整片。需要播放器时，给导出命令加 `--viewer`。本地有 Chrome 和 Playwright 时，可用 `node tests/check-panorama.cjs <片名>` 离线检查播放、静音切换、拖动、缩放与复位。Linux CI 使用三帧样片分别检查常规和全景输出。
+全景只在执行 `panorama` 时导出。默认仍用 FFmpeg 的 `tile` 和 `v360`。需要更细的檐口、栏杆和远处纹理时，可以先用同一帧检查精细模式。两种模式共用输出文件名，若要保留对照，请先另存。
+
+```sh
+python3 render.py panorama last-jump --frame 156 --width 2048 --quality high
+python3 render.py panorama last-jump --width 2048 --quality high --samples 2 --resume
+python3 render.py verify last-jump --panorama
+```
+
+- **精细模式**　[拼接器](../renderer/stitch.cpp)按 16 位 RGB 通道处理六面，在两面和三面相接处按方向混合。2K 输出时每面 1280 × 1280，四边各留 80 像素，先投影到 4096 × 2048 再缩小。为控制内存，每面最多 4096 像素，中间图最宽 8192。静帧为 16 位 RGB PNG，视频仍为 H.264、8 位 4:2:0。这个选项不增加每面快门采样次数。自定义着色器需要支持 `gradeDeep`，原有 `r.load` 会附加[公共输出阶段](../renderer/shaders/output.wgsl)。
+- **可见性**　场景做 CPU 裁剪时用 `auto view = gpu.cameraView(shot)` 取得当前面的实际相机。绑定时传原始 `gpu.camera(shot)`，避免转两次。反射相机同理。`gpu.cubemapFace()` 依次返回右、左、上、下、前、后对应的 0 到 5，普通影片与网页返回 −1。可见的背面和遮挡仍需由作品本身建模。
+- **中断续渲**　首次拍摄和重试都加 `--resume`，两种质量均支持。按 `FilmInfo::cuts` 划分独立片段，缓存到 `build/reels/<片名>/panorama/<质量>-<宽度>/`。没有切点时按一整段处理。切点应能独立重建光照、粒子等状态。源码、依赖、渲染程序、分辨率或采样改变会使相关缓存失效。混音和字幕在最终封装时重新读取。静帧禁用续渲。
+- **交付**　[全景导出器](../renderer/panorama.py)逐帧核对显示时间戳与持续时间，核对画幅、球面标记和音轨字幕后替换成片。精细模式或续渲在找到 `qt-faststart` 时前移索引并比对码流。没有该工具时索引保留在末尾。用 `verify <片名> --panorama` 进一步完整解码音视频。导出时可带 `--viewer` 生成离线环视页，本机有 Chrome 和 Playwright 时运行 `node tests/check-panorama.cjs <片名>` 验证交互。
+
+## 缓存和交付
 
 - `build/native/` 存放原生程序和构建依赖，`build/reels/<片名>/` 存放正式版的 HEVC 片段和校验信息。`--resume` 会校验片段内容、帧数和来源，新混音与字幕会在合成时重新读取。
 - `out/<片名>/` 存放 PNG、预览、4K 版、兼容版与 JSON 验片报告。画面的原始像素通过管道送入 FFmpeg，无需把整部片的原始帧序列落盘。

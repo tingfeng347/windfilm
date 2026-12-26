@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build and render a film from this checkout. Requires Python 3.9 or newer."""
 import argparse
+from contextlib import ExitStack
 import json
 import os
 from pathlib import Path
@@ -48,7 +49,7 @@ class Film:
         self.info = json.loads(sp.check_output([self.binary, '--info'], cwd=ROOT))
         self.output.mkdir(parents=True, exist_ok=True)
 
-    def pipe(self, size, samples, frames, encode, deep=False, master=False):
+    def pipe(self, size, samples, frames, encode, deep=False, master=False, *, projection=None):
         """Stream raw pixels to FFmpeg. A truncated render fails even if FFmpeg succeeds."""
         w, h = size
         command = [self.binary, '--width', str(w), '--height', str(h), '--samples', str(samples)]
@@ -56,16 +57,24 @@ class Film:
             command.append('--deep')
         if master:
             command.append('--master')
-        rate = self.info['fps'] * (6 if '--cubemap' in frames else 1)
+        rate = self.info['fps']
+        if projection:
+            filter_command, (w, h) = projection
+        elif '--cubemap' in frames:
+            rate *= 6
         video = ['-f', 'rawvideo', '-pixel_format', 'rgba64le' if deep else 'bgra',
                  '-video_size', f'{w}x{h}', '-framerate', str(rate), '-i', '-']
-        with sp.Popen(command + frames, cwd=ROOT, stdout=sp.PIPE) as proc:
-            try:
-                sp.run(FFMPEG + video + encode, stdin=proc.stdout, check=True)
-            finally:
-                proc.stdout.close()
-            if proc.wait():
-                raise sp.CalledProcessError(proc.returncode, proc.args)
+        with ExitStack() as stack:
+            source = stack.enter_context(sp.Popen(command + frames, cwd=ROOT, stdout=sp.PIPE))
+            last = source
+            if projection:
+                last = stack.enter_context(sp.Popen(filter_command, stdin=source.stdout, stdout=sp.PIPE))
+                source.stdout.close()
+            sp.run(FFMPEG + video + encode, stdin=last.stdout, check=True)
+            last.stdout.close()
+            for proc in ([last, source] if projection else [source]):
+                if proc.wait():
+                    raise sp.CalledProcessError(proc.returncode, proc.args)
 
     def still(self, frames, width, samples):
         if any(frame < 0 or frame >= self.info['frames'] for frame in frames):
@@ -139,6 +148,9 @@ def options(argv):
     sphere.add_argument('name', choices=names)
     sphere.add_argument('--width', type=int, default=4096, help='等距柱状投影宽度，默认 4096，高度为一半')
     sphere.add_argument('--samples', type=int, default=1)
+    sphere.add_argument('--quality', choices=('standard', 'high'), default='standard',
+                        help='high 使用带重叠边缘的六面、16 位拼接和超采样缩放')
+    sphere.add_argument('--resume', action='store_true', help='按影片定义的切点缓存并复用已验证的全景视频片段')
     mode = sphere.add_mutually_exclusive_group()
     mode.add_argument('--viewer', action='store_true', help='同时生成可离线拖动环视的 HTML 预览')
     mode.add_argument('--frame', type=int, help='只渲染这一帧的全景 PNG')
@@ -170,6 +182,8 @@ def options(argv):
             parser.error('端口范围为 0 至 65535')
     if args.action == 'panorama' and (not 1024 <= args.width <= 8192 or args.width % 8):
         parser.error('全景宽度须为 1024 至 8192 之间的 8 的倍数')
+    if args.action == 'panorama' and args.frame is not None and args.resume:
+        parser.error('--resume 仅适用于全景视频，不能与 --frame 同用')
     if args.action == 'movie':
         if args.web and args.compat:
             parser.error('--compat 只转换已有视频，不能同时导出网页')
@@ -237,7 +251,10 @@ def main(argv=None):
         film.still(args.frames, args.width, args.samples)
     elif args.action == 'panorama':
         from renderer import panorama
-        panorama.export(film, args.width, args.samples, args.frame, args.viewer)
+        if args.quality == 'high':
+            build('windfilm-stitch')
+        panorama.export(film, args.width, args.samples, args.frame, args.viewer,
+                        quality=args.quality, resume=args.resume)
     elif args.action == 'verify':
         if args.panorama:
             from renderer import panorama

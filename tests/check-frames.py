@@ -1,5 +1,7 @@
 """Validate the entire byte stream, including color order, padding and the black tail."""
 import json
+import math
+import struct
 import os
 from pathlib import Path
 import subprocess
@@ -49,6 +51,24 @@ if subprocess.check_output(cmd) != bytes([255, 0, 0, 255]) * (6 * 256**2):
 bad = subprocess.run(cmd, env=dict(os.environ, WINDFILM_TEST_BAD_CAMERA='1'), capture_output=True)
 if bad.returncode == 0 or bad.stdout or b'gpu.camera(shot)' not in bad.stderr:
     raise RuntimeError(f'Expected the second camera binding to be rejected: {bad.stderr!r}')
+
+# Exercise all six orientations through both the CPU and the GPU. Verify a
+# corner too, where a wrong tangent or a swapped right/up axis is visible.
+for bad_args in (['--cube-border', '8'], ['--cubemap', '--cube-border', '65']):
+    invalid = subprocess.run([binary, '--frame', '0', '--height', '256', *bad_args], capture_output=True)
+    if invalid.returncode == 0 or invalid.stdout or b'--cube-border' not in invalid.stderr:
+        raise RuntimeError(f'Accepted invalid cube border: {bad_args}')
+for margin in (0, 16):
+    data = subprocess.check_output([*cmd, '--deep', '--cube-border', str(margin)])
+    for x, y in ((128, 128), (1, 253)):
+        u, v = (x-127.5)/(128-margin), (127.5-y)/(128-margin)
+        length = math.sqrt(u*u + v*v + 1)
+        # The test scene faces -Z. Positive image Y points down.
+        rays = [(1,v,u), (-1,v,-u), (u,1,v), (u,-1,-v), (u,v,-1), (-u,v,1)]
+        for face, ray in enumerate(rays):
+            pixel = struct.unpack_from('<4H', data, ((face*256 + y)*256 + x)*8)
+            if pixel[3] != 65535 or any(abs(c-(a/length+1)*32767.5) > 2 for c, a in zip(pixel, ray)):
+                raise RuntimeError(f'Unexpected face {face} at {x}, {y} with border {margin}: {pixel}')
 
 # All six views must be rendered at one time, including six copies of black.
 jump = binary.with_name('last-jump' + binary.suffix)

@@ -407,6 +407,11 @@ def package(scene, binary, info, width, dimensions, navigation='', *, demo=False
             chunks = extra + '\n' + chunks
     logic = script.read_text('utf8') if custom else 'function createInteraction() { return {}; }'
     scripts = ['fullscreen.js', 'runtime.js', 'webgpu.js', 'camera.js', 'noise.js']
+    collision = scene / 'collision.js'
+    if collision.is_file():
+        scripts.append('collision.js')
+        logic += '\n' + collision.read_text('utf8')
+        data['collision'] = True
     try:
         stages = glsl.shaders(compiler, data['shader'], entries, storage_slots)
     except (OSError, sp.CalledProcessError, KeyError, ValueError) as exc:

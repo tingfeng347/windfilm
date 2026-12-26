@@ -18,15 +18,20 @@
 
 <table>
   <tr>
-    <td width="50%" valign="top">
+    <td width="33.33%" valign="top">
       <a href="films/last-jump/"><strong>最后一次跃迁</strong></a><br>
       <a href="https://tingfeng347.github.io/windworld/last-jump.html"><img src="films/last-jump/cover.jpg" width="100%" alt="最后一次跃迁"></a><br>
       <a href="https://tingfeng347.github.io/windworld/last-jump.html"><strong>在线体验 3D</strong> · 2.26 MB</a>
     </td>
-    <td width="50%" valign="top">
+    <td width="33.33%" valign="top">
       <a href="films/before-rain/"><strong>雨停之前</strong></a><br>
       <a href="https://tingfeng347.github.io/windworld/before-rain.html"><img src="assets/before-rain.jpg" width="100%" alt="雨停之前"></a><br>
       <a href="https://tingfeng347.github.io/windworld/before-rain.html"><strong>在线体验 3D</strong> · 23.53 MB</a>
+    </td>
+    <td width="33.33%" valign="top">
+      <a href="twins/chaochi/"><strong>潮尺 · 香港七站</strong></a><br>
+      <a href="https://tingfeng347.github.io/windworld/chaochi.html?site=tai_o&amp;view=walk&amp;archive=1055"><img src="assets/chaochi.jpg" width="100%" alt="潮尺，大澳栈桥和水尺的三维画面"></a><br>
+      <a href="https://tingfeng347.github.io/windworld/chaochi.html?site=tai_o&amp;view=walk&amp;archive=1055"><strong>在线体验 3D</strong> · 36.23 MB</a>
     </td>
   </tr>
 </table>
@@ -49,6 +54,8 @@ python3 render.py web last-jump
 
 打开 `out/last-jump/web/index.html` 即可体验。视频导出还需要 FFmpeg 和 ffprobe。
 
+[《潮尺》](docs/chaochi.md)可回看香港七站潮位，并通过本机服务接收新观测。运行 `python render.py twin chaochi` 缓存地图并生成 `out/chaochi/index.html`，之后可加 `--offline` 离线构建。[Unity 源码与构建](twins/chaochi/unity/README.md) · [GLB 与 Blender](twins/chaochi/exchange/README.md)
+
 ## 用 Agent 创作
 
 用支持项目技能的 Agent 打开仓库，试试这条提示词。
@@ -60,6 +67,7 @@ python3 render.py web last-jump
 | [`$windworld`](.agents/skills/windworld/SKILL.md) | 场景、动画、彩色定妆与交互网页 |
 | [`$windworld-character`](.agents/skills/windworld-character/SKILL.md) | 按明确要求精细建模指定角色 |
 | [`$windworld-360`](.agents/skills/windworld-360/SKILL.md) | 全景静帧、视频与离线环视预览 |
+| [`$windworld-twin`](.agents/skills/windworld-twin/SKILL.md) | 观测型三维数字孪生、历史回看与数据溯源 |
 
 ## 文档
 

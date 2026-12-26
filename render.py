@@ -107,16 +107,27 @@ def options(argv):
     commands = parser.add_subparsers(dest='action', required=True)
     names = films()
     commands.add_parser('list', help='列出影片')
-    resources = commands.add_parser('assets', help='缓存示例混音或离线演示')
+    resources = commands.add_parser('assets', help='缓存混音、离线演示或地理资源')
     target = resources.add_mutually_exclusive_group(required=True)
     target.add_argument('name', nargs='?', choices=names, help='仅获取指定影片的原始混音')
     target.add_argument('--all', action='store_true', help='获取所有示例资源')
     target.add_argument('--demos', action='store_true', help='仅获取网页与混剪')
+    target.add_argument('--chaochi', action='store_true', help='单独下载并校验《潮尺》地理资源')
     target.add_argument('--list', action='store_true', help='列出缓存大小与校验状态')
     target.add_argument('--clean', action='store_true', help='清理本版校验通过的资源缓存')
     web = commands.add_parser('web', help='导出独立 WebGPU 交互网页')
     web.add_argument('name', nargs='?', choices=names, help='省略时导出全部影片和场景切换入口')
     web.add_argument('--width', type=int, help='固定网页渲染宽度，省略时提供 2560 像素宽和原片画幅两档（原片更宽时）')
+    twin = commands.add_parser('twin', help='单独构建可离线使用的三维数字孪生')
+    twin.add_argument('name', choices=['chaochi'], help='chaochi 为香港七站潮位作品《潮尺》')
+    twin.add_argument('--exchange', action='store_true', help='同时导出 GLB、观测表和 Blender 导入脚本')
+    twin.add_argument('--offline', action='store_true', help='禁止下载地理资源或启动联网服务')
+    twin.add_argument('--geo', type=Path, metavar='FILE', help='从本地 XZ 文件校验并缓存地理资源')
+    twin.add_argument('--unity', type=Path, metavar='EDITOR', help='使用指定 Unity 编辑器从本次 GLB 生成并复验工程')
+    twin.add_argument('--unity-out', type=Path, metavar='DIR', help='新工程路径，默认 out/Chaochi-Unity')
+    twin.add_argument('--serve', action='store_true', help='构建后在本机启动天文台只读观测服务')
+    twin.add_argument('--port', type=int, help='本机端口，默认 8765，传入 0 自动分配')
+    twin.add_argument('--no-open', action='store_true', help='启动服务后不自动打开浏览器')
     build_cmd = commands.add_parser('build', help='构建指定影片，省略片名则构建全部')
     build_cmd.add_argument('name', nargs='?', choices=names)
     still = commands.add_parser('still', help='渲染一张或多张 PNG')
@@ -148,6 +159,15 @@ def options(argv):
     checks.add_argument('--panorama', action='store_true', help='验证 360° 全景视频')
     checks.add_argument('--preview', action='store_true', help='只检查预览')
     args = parser.parse_args(argv)
+    if args.action == 'twin':
+        if args.offline and args.serve:
+            parser.error('--offline 与 --serve 不能同时使用')
+        if args.unity_out and not args.unity:
+            parser.error('--unity-out 需要 --unity')
+        if not args.serve and (args.no_open or args.port is not None):
+            parser.error('--no-open 和 --port 需要 --serve')
+        if args.port is not None and not 0 <= args.port <= 65535:
+            parser.error('端口范围为 0 至 65535')
     if args.action == 'panorama' and (not 1024 <= args.width <= 8192 or args.width % 8):
         parser.error('全景宽度须为 1024 至 8192 之间的 8 的倍数')
     if args.action == 'movie':
@@ -179,6 +199,10 @@ def main(argv=None):
         return
     if args.action == 'assets':
         from renderer import assets
+        if args.chaochi:
+            from twins.chaochi.geo.resource import NAME
+            print(assets.fetch(NAME))
+            return
         assets.manage(args)
         return
     if args.action == 'build':
@@ -186,6 +210,19 @@ def main(argv=None):
         return
     if args.action == 'web':
         export_web(args.name, args.width)
+        return
+    if args.action == 'twin':
+        from twins.chaochi.bundle import build as build_twin
+        if args.unity:
+            from twins.chaochi import unity
+            destination = args.unity_out or OUT / 'Chaochi-Unity'
+            unity.preflight(args.unity, destination)
+        page = build_twin(args.exchange or bool(args.unity), geo=args.geo, offline=args.offline)
+        if args.unity:
+            print(unity.build(args.unity, destination, page.parent / 'exchange'))
+        if args.serve:
+            from twins.chaochi.server import PORT, serve
+            serve(page, PORT if args.port is None else args.port, not args.no_open)
         return
     require('ffmpeg')
     if args.action != 'still':

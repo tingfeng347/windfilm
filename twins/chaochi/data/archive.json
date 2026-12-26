@@ -1,0 +1,51 @@
+[
+  {
+    "version": "2025-09-24T10:34:00+08:00",
+    "file": "1034.csv",
+    "url": "https://app.data.gov.hk/v1/historical-archive/get-file?url=https%3A%2F%2Fdata.weather.gov.hk%2FweatherAPI%2Fhko_data%2Ftide%2FALL_sc.csv&time=20250924-1034",
+    "receivedAt": "2026-12-25T22:35:30.501+08:00",
+    "sha256": "11e0984b9d649c56c4d9c5c535f84a5892d42c664944bcbd36711329d80faa60"
+  },
+  {
+    "version": "2025-09-24T10:35:00+08:00",
+    "file": "1035.csv",
+    "url": "https://app.data.gov.hk/v1/historical-archive/get-file?url=https%3A%2F%2Fdata.weather.gov.hk%2FweatherAPI%2Fhko_data%2Ftide%2FALL_sc.csv&time=20250924-1035",
+    "receivedAt": "2026-12-25T22:35:30.525+08:00",
+    "sha256": "68eb6dc2d7b7f562a95bb30f5bd521e7df1680c8894cbc8bbab456e7d614861c"
+  },
+  {
+    "version": "2025-09-24T10:40:00+08:00",
+    "file": "1040.csv",
+    "url": "https://app.data.gov.hk/v1/historical-archive/get-file?url=https%3A%2F%2Fdata.weather.gov.hk%2FweatherAPI%2Fhko_data%2Ftide%2FALL_sc.csv&time=20250924-1040",
+    "receivedAt": "2026-12-25T22:35:30.575+08:00",
+    "sha256": "25641727f20c3d32f7e5e965801a0d3e7558336ded1ecfa12c4b62a270f902ab"
+  },
+  {
+    "version": "2025-09-24T10:41:00+08:00",
+    "file": "1041.csv",
+    "url": "https://app.data.gov.hk/v1/historical-archive/get-file?url=https%3A%2F%2Fdata.weather.gov.hk%2FweatherAPI%2Fhko_data%2Ftide%2FALL_sc.csv&time=20250924-1041",
+    "receivedAt": "2026-12-25T22:35:31.806+08:00",
+    "sha256": "aa725cdd0bf3fafe5cfea8ea0b9daebd574d1830726535b55b3d47b50cfa88a0"
+  },
+  {
+    "version": "2025-09-24T10:44:00+08:00",
+    "file": "1044.csv",
+    "url": "https://app.data.gov.hk/v1/historical-archive/get-file?url=https%3A%2F%2Fdata.weather.gov.hk%2FweatherAPI%2Fhko_data%2Ftide%2FALL_sc.csv&time=20250924-1044",
+    "receivedAt": "2026-12-25T22:35:31.798+08:00",
+    "sha256": "9947b2cb9db1a929bac38e9df91de1757b762a089556baf8a29e401de2686f9e"
+  },
+  {
+    "version": "2025-09-24T10:49:00+08:00",
+    "file": "1049.csv",
+    "url": "https://app.data.gov.hk/v1/historical-archive/get-file?url=https%3A%2F%2Fdata.weather.gov.hk%2FweatherAPI%2Fhko_data%2Ftide%2FALL_sc.csv&time=20250924-1049",
+    "receivedAt": "2026-12-25T22:35:31.821+08:00",
+    "sha256": "abf4f3a0e0c74ffe20b588e02ca0ef117e055e9e86c3faa9d2a3c0804f4c6cdb"
+  },
+  {
+    "version": "2025-09-24T10:55:00+08:00",
+    "file": "1055.csv",
+    "url": "https://app.data.gov.hk/v1/historical-archive/get-file?url=https%3A%2F%2Fdata.weather.gov.hk%2FweatherAPI%2Fhko_data%2Ftide%2FALL_sc.csv&time=20250924-1055",
+    "receivedAt": "2026-12-25T22:35:33.007+08:00",
+    "sha256": "2f7f64a7dfbd22411a1b027c3f2d4d02fa4afbbe2d13293c7dd5b68f22257679"
+  }
+]

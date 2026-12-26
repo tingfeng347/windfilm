@@ -47,6 +47,18 @@ jobs:
       - name: Check tracked file sizes
         if: runner.os == 'Linux'
         run: python3 tests/check-size.py
+      - name: Build Chaochi from the offline source kit and check all seven stations
+        if: runner.os == 'Linux'
+        run: |
+          python3 render.py assets --chaochi
+          python3 -m twins.chaochi.package --offline-source
+          python3 -m zipfile -e out/chaochi-source-offline.zip "$RUNNER_TEMP/chaochi"
+          cd "$RUNNER_TEMP/chaochi/windworld"
+          python3 render.py twin chaochi --offline
+          cmake --build build/chaochi/native --config Release --target check_chaochi_stations
+          build/chaochi/native/bin/check_chaochi_stations
+          node --test tests/check-chaochi-observations.cjs tests/check-chaochi-sync.cjs
+          node tests/check-chaochi-paths.cjs
       - name: Add the agent starter to this test checkout
         run: |
           mkdir films/ci-transit

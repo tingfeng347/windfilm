@@ -15,6 +15,16 @@
       "sha256": "f41d0804abc6119c33547c9ab7b104881649691b0d3035110221b406fcbeafdb",
       "asset": "before-rain-v4.html"
     },
+    "chaochi-hongkong.xz": {
+      "bytes": 252764,
+      "sha256": "9b21067e7a1ef58788d61ba3c3f1263d89e40e7eda12cc6f900f1101d57d5a7b",
+      "asset": "chaochi-hongkong-cc03-9b21067e7a1e.xz"
+    },
+    "chaochi.html": {
+      "bytes": 36232830,
+      "sha256": "2fb691e8fb83866cae12df126cc2e9de6a3d847db5916a8159080105aab1adf1",
+      "asset": "chaochi-v1-2fb691e8fb83.html"
+    },
     "knock-back.flac": {
       "bytes": 4108329,
       "sha256": "192408eed015861d0587e95ba6211159c254077009bd2e8b451ae47d1911d809",

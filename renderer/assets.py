@@ -1,4 +1,4 @@
-"""Fetch versioned demo files and lossless mixes without writing into film sources."""
+"""Fetch versioned resources without writing into the source tree."""
 import hashlib
 from http.client import HTTPException
 import json
@@ -107,5 +107,5 @@ def manage(args):
             else:
                 status = '已校验' if valid else '校验失败，保留文件'
                 print(f'{name} {path.stat().st_size} bytes {status} {path}')
-        elif args.all or (args.demos and not name.endswith('.flac')):
+        elif args.all or (args.demos and name.endswith(('.html', '.webm'))):
             print(fetch(name))

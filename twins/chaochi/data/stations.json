@@ -1,0 +1,72 @@
+[
+  {
+    "id": "qby",
+    "name": "鰂鱼涌",
+    "lon": 114.213333,
+    "lat": 22.291111,
+    "sourceName": "鰂鱼涌",
+    "en": "Quarry Bay",
+    "zhHant": "鰂魚涌",
+    "objectId": 1
+  },
+  {
+    "id": "sp",
+    "name": "石壁",
+    "lon": 113.894444,
+    "lat": 22.220278,
+    "sourceName": "石壁",
+    "en": "Shek Pik",
+    "zhHant": "石壁",
+    "objectId": 2
+  },
+  {
+    "id": "tsim",
+    "name": "尖鼻咀",
+    "lon": 114.014167,
+    "lat": 22.487222,
+    "sourceName": "尖鼻咀",
+    "en": "Tsim Bei Tsui",
+    "zhHant": "尖鼻咀",
+    "objectId": 3
+  },
+  {
+    "id": "tai_miu",
+    "name": "大庙湾",
+    "lon": 114.288611,
+    "lat": 22.269722,
+    "sourceName": "大庙湾",
+    "en": "Tai Miu Wan",
+    "zhHant": "大廟灣",
+    "objectId": 4
+  },
+  {
+    "id": "tai_po",
+    "name": "大埔滘",
+    "lon": 114.183889,
+    "lat": 22.4425,
+    "sourceName": "大埔滘",
+    "en": "Tai Po Kau",
+    "zhHant": "大埔滘",
+    "objectId": 5
+  },
+  {
+    "id": "tai_o",
+    "name": "大澳",
+    "lon": 113.865556,
+    "lat": 22.255,
+    "sourceName": "大澳",
+    "en": "Tai O",
+    "zhHant": "大澳",
+    "objectId": 6
+  },
+  {
+    "id": "wag",
+    "name": "横澜岛",
+    "lon": 114.302778,
+    "lat": 22.183056,
+    "sourceName": "横澜岛",
+    "en": "Waglan Island",
+    "zhHant": "橫瀾島",
+    "objectId": 7
+  }
+]

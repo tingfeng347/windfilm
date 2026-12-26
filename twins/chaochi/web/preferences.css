@@ -1,0 +1,74 @@
+/* Keep this panel legible even at full transparency so a change can always be reversed. */
+#preferences {
+  z-index: 26;
+  position: fixed;
+  top: var(--pref-top, 84px);
+  right: var(--edge, 24px);
+  width: min(338px, calc(100vw - 2 * var(--edge, 24px)));
+  max-height: calc(100dvh - var(--pref-top, 84px) - 112px);
+  padding: 15px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  color: white;
+  background: linear-gradient(145deg, #192023a6, #101517bc);
+  backdrop-filter: blur(30px) saturate(1.25);
+  -webkit-backdrop-filter: blur(30px) saturate(1.25);
+  border-radius: calc(14px + 15px * var(--curve, 1));
+  box-shadow: inset .65px 1px 1px #fffa, inset -.7px -.8px 1px #fff4, 0 16px 60px #0003;
+  font-size: 14px;
+  font-weight: 500;
+  color-scheme: dark;
+  transform-origin: 90% 0;
+  animation: pref-show .29s cubic-bezier(.23, .92, .24, 1.1);
+}
+#preferences[hidden], #preferences [hidden] { display: none }
+#preferences button { color: inherit; border: none; font: inherit; font-size: 13px; cursor: pointer }
+#preferences :focus-visible { outline: 2px solid white; outline-offset: 2px }
+.pref-main { padding: 4px 12px 6px; overflow: auto; scrollbar-width: thin; overscroll-behavior: contain }
+.pref-heading, .pref-actions { display: flex; align-items: center; justify-content: space-between }
+.pref-heading { padding: 0 8px 8px 12px }
+.pref-heading h2 { font-size: 19px; letter-spacing: .03em; font-weight: 600; margin: 0 }
+.pref-close { display: grid; place-items: center; border-radius: 50%; padding: 0; width: 29px; height: 29px; background: #ffffff26 }
+.pref-close svg { width: 16px; height: 16px }
+.pref-picks { display: flex; flex: none; padding: 4px; border-radius: 30px; background: #0003; margin: 0 12px 10px }
+.pref-picks button { flex: 1; padding: 5px 4px; border-radius: 30px; background: none }
+.pref-picks button[aria-pressed=true] { background: #ffffff38; box-shadow: inset .5px 1px 1px #fff8, inset -.5px -.5px .5px #fff4 }
+#preferences button:hover { background-color: #ffffff30 }
+.pref-field { display: grid; grid-template-columns: 1fr auto; align-items: center; padding-top: 4px; margin-top: 2px }
+.pref-field:has(:disabled) { opacity: .58 }
+.pref-field output { font-variant-numeric: tabular-nums; color: #ffffffe8; font-size: 13px }
+.pref-field input { -webkit-appearance: none; appearance: none; color: inherit; margin: 0; cursor: pointer; border: none }
+.pref-field input:disabled { cursor: default }
+.pref-field input[type=range] {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 29px;
+  background: linear-gradient(to right, white 0 var(--progress), #ffffff45 var(--progress) 100%) center / 100% 4px no-repeat;
+  border-radius: 14px;
+  touch-action: pan-y;
+}
+.pref-field input::-webkit-slider-thumb {
+  appearance: none; width: 17px; height: 17px;
+  border-radius: 50%; background: linear-gradient(140deg,#fffe,#ffffff50 54%,#fffb);
+  box-shadow: inset .5px 1px .8px white,inset -.5px -.5px 1px #ffffffe0,0 1px 7px #0006;
+  transition: transform .19s, background .19s;
+}
+.pref-field input:active::-webkit-slider-thumb { transform: scale(1.2); background: #fff8; box-shadow: inset 0 0 0 1px white, 0 2px 6px #0003 }
+.pref-field input::-moz-range-thumb { border-radius: 50%; width: 17px; height: 17px; border: none; background: white }
+.pref-rule { margin: 5px 0; border-top: 1px solid #ffffff30 }
+.pref-field.switch { min-height: 34px; margin-bottom: 8px; cursor: pointer }
+.pref-field input[type=checkbox] { height: 23px; width: 40px; padding: 3px; border-radius: 24px; background: #ffffff35 }
+.pref-field input[type=checkbox]:checked { background: #deede7cc }
+.pref-field input[type=checkbox]::before {
+  content: ""; display: block; width: 17px; height: 17px; border-radius: 50%;
+  background: white; box-shadow: 0 1px 4px #0005;
+  transition: transform .32s cubic-bezier(.2,1.36,.48,1), background .2s;
+}
+.pref-field input[type=checkbox]:checked::before { transform: translateX(17px); background: #1c3231 }
+.pref-actions { margin-top: 5px; padding-top: 10px; border-top: 1px solid #ffffff30 }
+.pref-actions small, .system-motion { font-size: 12px; color: #fffd }
+.pref-reset { padding: 5px 11px; background: #ffffff19; border-radius: 22px }
+.still-controls #preferences, .still-controls #preferences * { transition: none; animation: none }
+@keyframes pref-show { from { opacity: 0; transform: scale(.92) translateY(-5px) } }
+@media (max-width: 740px) { #preferences { --pref-top: max(70px, calc(env(safe-area-inset-top) + 54px)) } }
+@media (max-height: 520px) { #preferences { --pref-top: 65px; max-height: calc(100dvh - 82px) } }

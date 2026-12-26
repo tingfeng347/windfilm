@@ -1,4 +1,5 @@
 """360° export contracts, including a six-colour cube without a GPU."""
+import json
 from pathlib import Path
 import shutil
 import subprocess as sp
@@ -31,7 +32,90 @@ class Panorama(unittest.TestCase):
                 patch.object(panorama, 'export') as export:
             render.main(['panorama', name, '--quality', 'high', '--frame', '0'])
             self.assertEqual([call.args[0] for call in build.call_args_list], [name, 'windfilm-stitch'])
-            export.assert_called_once_with(film.return_value, 4096, 1, 0, False, quality='high')
+            export.assert_called_once_with(film.return_value, 4096, 1, 0, False, quality='high', resume=False)
+
+    def test_timing_accepts_reordering_but_rejects_missing_or_shortened_frames(self):
+        stream = dict(time_base='1/24000', duration_ts=3000)
+        for pts, last, valid in [([0, 2000, 1000], 1000, True), ([0, 0, 2000], 1000, False),
+                                 ([0, 1000, 2000], 992, False), ([0, 1000], 1000, False)]:
+            packets = [dict(pts=t, duration=last if t == 2000 else 1000) for t in pts]
+            with self.subTest(packets=packets), patch('subprocess.check_output',
+                                                       return_value=json.dumps(dict(packets=packets))):
+                if valid:
+                    panorama.check_timing('movie.mp4', stream, 3, 24)
+                else:
+                    with self.assertRaises(ValueError):
+                        panorama.check_timing('movie.mp4', stream, 3, 24)
+
+    def test_resume_only_with_movie_and_valid_boundaries(self):
+        name = render.films()[0]
+        self.assertTrue(render.options(['panorama', name, '--resume']).resume)
+        with self.assertRaises(SystemExit), patch('sys.stderr'):
+            render.options(['panorama', name, '--resume', '--frame', '0'])
+        for cuts in ([0], [10], [8, 3], [2, 2]):
+            film = SimpleNamespace(info=dict(frames=10, fps=30, cuts=cuts))
+            with self.assertRaisesRegex(ValueError, '分段'):
+                panorama.resume_movie(film, 1024, 1, 'high', None)
+
+    @unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'requires FFmpeg')
+    def test_resume_reuses_picture_repairs_one_clip_and_remuxes_subtitles(self):
+        # 92 / 24 does not fit an MP4 movie clock of 1000 ticks per second.
+        # Generate real H.264 packets without needing WebGPU for this test.
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / 'films' / 'test'
+            binary = root / 'build/native/bin/test'
+            source.mkdir(parents=True)
+            binary.parent.mkdir(parents=True)
+            (root / 'renderer').mkdir()
+            for path in (root / 'renderer/encode.py', root / 'render.py', root / 'CMakeLists.txt', binary):
+                path.touch()
+            film = SimpleNamespace(source=source, output=root, binary=binary, info=dict(
+                title='Sphere', cutBlack=96, frames=96, fps=24, cuts=[92]))
+            movie = root / 'Sphere-360.mp4'
+            calls = []
+
+            def capture(film, width, samples, quality, start, count, dest, *, mux):
+                self.assertFalse(mux)
+                calls.append((start, count))
+                sp.run([*encode.FFMPEG, '-f', 'lavfi', '-i', 'color=blue:s=1024x512:r=24',
+                        '-frames:v', str(count), '-c:v', 'libx264', '-preset', 'ultrafast',
+                        '-vf', encode.COLOR, *encode.BT709, *panorama.clocks(24), dest], check=True)
+
+            with patch.object(panorama, 'capture', side_effect=capture):
+                panorama.export(film, 1024, 1, resume=True)
+                self.assertEqual(calls, [(0, 92), (92, 4)])
+                calls.clear()
+                (source / 'zh.srt').write_text('1\n00:00:00,000 --> 00:00:02,100\n字幕\n', encoding='utf8')
+                with patch('shutil.which', return_value=None):
+                    panorama.export(film, 1024, 1, resume=True)
+                self.assertEqual(calls, [])
+                panorama.verify(film)
+                (source / 'audio').mkdir()
+                sp.run([*encode.FFMPEG, '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo',
+                        '-t', '4', source / 'audio/mix.wav'], check=True)
+                clip = next((root / 'build/reels').rglob('000092-000096.mp4'))
+                clip.write_bytes(b'truncated')
+                panorama.export(film, 1024, 1, resume=True)
+                self.assertEqual(calls, [(92, 4)])
+                panorama.verify(film)
+                if shutil.which('qt-faststart'):
+                    data = movie.read_bytes()
+                    self.assertLess(data.index(b'moov'), data.index(b'mdat'))
+                # A changed sample count must invalidate both segments.
+                calls.clear()
+                panorama.export(film, 1024, 2, resume=True)
+                self.assertEqual(calls, [(0, 92), (92, 4)])
+
+    def test_failed_projection_keeps_prior_file(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'Old-360.mp4'
+            path.write_bytes(b'original')
+            film = SimpleNamespace(info=dict(title='Old', frames=2, fps=25, cutBlack=2), output=path.parent)
+            with patch.object(panorama, 'capture', side_effect=sp.CalledProcessError(1, 'stitch')), \
+                    self.assertRaises(sp.CalledProcessError):
+                panorama.export(film, 1024, 1, quality='high')
+            self.assertEqual(path.read_bytes(), b'original')
 
     def test_illegal_moov_position_leaves_data_intact(self):
         with TemporaryDirectory() as temp:
@@ -55,7 +139,7 @@ class Panorama(unittest.TestCase):
             export.assert_not_called()
             verify.assert_not_called()
             render.main(['panorama', name])
-            export.assert_called_once_with(film.return_value, 4096, 1, None, False, quality='standard')
+            export.assert_called_once_with(film.return_value, 4096, 1, None, False, quality='standard', resume=False)
             render.main(['verify', name, '--panorama'])
             verify.assert_called_once_with(film.return_value)
 

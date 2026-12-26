@@ -139,6 +139,7 @@ def options(argv):
     sphere.add_argument('--samples', type=int, default=1)
     sphere.add_argument('--quality', choices=('standard', 'high'), default='standard',
                         help='high 使用带重叠边缘的六面、16 位拼接和超采样缩放')
+    sphere.add_argument('--resume', action='store_true', help='按影片定义的切点缓存并复用已验证的全景视频片段')
     mode = sphere.add_mutually_exclusive_group()
     mode.add_argument('--viewer', action='store_true', help='同时生成可离线拖动环视的 HTML 预览')
     mode.add_argument('--frame', type=int, help='只渲染这一帧的全景 PNG')
@@ -161,6 +162,8 @@ def options(argv):
     args = parser.parse_args(argv)
     if args.action == 'panorama' and (not 1024 <= args.width <= 8192 or args.width % 8):
         parser.error('全景宽度须为 1024 至 8192 之间的 8 的倍数')
+    if args.action == 'panorama' and args.frame is not None and args.resume:
+        parser.error('--resume 仅适用于全景视频，不能与 --frame 同用')
     if args.action == 'movie':
         if args.web and args.compat:
             parser.error('--compat 只转换已有视频，不能同时导出网页')
@@ -213,7 +216,8 @@ def main(argv=None):
         from renderer import panorama
         if args.quality == 'high':
             build('windfilm-stitch')
-        panorama.export(film, args.width, args.samples, args.frame, args.viewer, quality=args.quality)
+        panorama.export(film, args.width, args.samples, args.frame, args.viewer,
+                        quality=args.quality, resume=args.resume)
     elif args.action == 'verify':
         if args.panorama:
             from renderer import panorama

@@ -1,7 +1,9 @@
 """Render six synchronized perspective views and encode a mono 360° MP4."""
 from fractions import Fraction
+import json
 import mmap
 from pathlib import Path
+import shutil
 import struct
 import subprocess as sp
 from tempfile import TemporaryDirectory
@@ -83,13 +85,36 @@ def check(film, path):
                       or subtitles[0].get('tags', {}).get('language') != 'zho'
                       or subtitles[0].get('disposition', {}).get('default') != 0):
         raise ValueError('全景视频应包含默认关闭的中文 mov_text 字幕轨道')
+    return video
 
 
 def verify(film):
     path = film.output / (film.info['title'] + '-360.mp4')
-    check(film, path)
+    video = check(film, path)
+    check_timing(path, video, film.info['frames'], film.info['fps'])
     sp.run(encode.FFMPEG + ['-i', path, '-map', '0:v', '-map', '0:a?', '-f', 'null', '-'], check=True)
     print(path)
+
+
+def check_timing(path, video, count, fps):
+    """B-frames arrive in decode order. Verify the sorted presentation timeline."""
+    step = 1 / (Fraction(video['time_base']) * fps)
+    if step.denominator != 1 or int(video.get('duration_ts', -1)) != count * step:
+        raise ValueError(f'{path} 视频时间刻度或总时长错误')
+    packets = json.loads(sp.check_output([
+        'ffprobe', '-v', 'error', '-select_streams', 'v:0',
+        '-show_entries', 'packet=pts,duration', '-of', 'json', path]))['packets']
+    if len(packets) != count:
+        raise ValueError(f'{path} 视频包数与帧数不一致')
+    for i, packet in enumerate(sorted(packets, key=lambda p: int(p.get('pts', -1)))):
+        if int(packet.get('pts', -1)) != i * step or int(packet.get('duration', -1)) != step:
+            raise ValueError(f'{path} 第 {i} 帧的显示时间戳或时长错误')
+
+
+def clocks(fps):
+    # The default millisecond movie clock can truncate a 92-frame edit list.
+    scale = str(fps * 1000)
+    return ['-video_track_timescale', scale, '-movie_timescale', scale]
 
 
 def projection(width):
@@ -129,13 +154,77 @@ def capture(film, width, samples, quality, start, count, dest, *, still=False, m
     else:
         output = encode.tracks(film, False, faststart=False) if mux else ['-an']
         info = dict(film.info, frames=count, cutBlack=film.info['cutBlack'] - start)
-        output += convert + encode.avc_options(info)
+        output += convert + encode.avc_options(info) + clocks(info['fps'])
     film.pipe((face, face), samples, frames, output + [dest], **options)
 
 
-def export(film, width, samples, frame=None, with_viewer=False, *, quality='standard'):
+def resume_movie(film, width, samples, quality, dest):
+    info = film.info
+    fps = info['fps']
+    # Only the author knows when shadow maps and other temporal state can be
+    # reset. Never split a continuous shot into arbitrary fixed-size slices.
+    bounds = [0, *info['cuts'], info['frames']]
+    if sorted(set(bounds)) != bounds:
+        raise ValueError('影片的分段帧号必须严格递增且位于片长内')
+    cache = film.binary.parents[2] / 'reels' / film.source.name / 'panorama' / f'{quality}-{width}'
+    cache.mkdir(parents=True, exist_ok=True)
+    settings = [width, quality, encode.digest(Path(__file__))]
+    if quality == 'high':
+        settings.append(encode.digest(film.binary.with_name('windfilm-stitch' + film.binary.suffix)))
+    key = encode.fingerprint(film, samples, settings)
+    lines = ['ffconcat version 1.0']
+    for a, b in zip(bounds, bounds[1:]):
+        clip = cache / f'{a:06d}-{b:06d}.mp4'
+        stamp = f'{key}-{a}-{b}'
+        # Round endpoints, not individual durations, so errors never accumulate.
+        us = round(b * 1_000_000 / fps) - round(a * 1_000_000 / fps)
+        lines += [f"file '{clip.name}'", f'duration {us}us']
+        if encode.reusable(clip, stamp, b-a):
+            print(f'复用全景第 {a}–{b-1} 帧', flush=True)
+            continue
+        print(f'渲染全景第 {a}–{b-1} 帧', flush=True)
+        partial = clip.with_suffix('.part.mp4')
+        capture(film, width, samples, quality, a, b-a, partial, mux=False)
+        stream = encode.check_frames(partial, b-a)
+        if (stream['width'], stream['height'], stream['codec_name'], stream['pix_fmt']) != (
+                width, width//2, 'h264', 'yuv420p'):
+            raise ValueError(f'{partial} 全景片段画幅或编码错误')
+        check_timing(partial, stream, b-a, fps)
+        partial.replace(clip)
+        clip.with_suffix('.sha256').write_text(stamp + ' ' + encode.digest(clip), encoding='ascii')
+    playlist = cache / 'list.ffconcat'
+    playlist.write_text('\n'.join(lines) + '\n', encoding='ascii')
+    sp.run([*encode.FFMPEG, '-f', 'concat', '-safe', '1', '-i', playlist,
+            *encode.tracks(film, False, faststart=False), '-c:v', 'copy', *clocks(fps), dest], check=True)
+
+
+def progressive(path):
+    """Relocate moov without remuxing away sv3d. Missing qt-faststart is OK."""
+    move = shutil.which('qt-faststart')
+    if not move:
+        return
+
+    def hashes(file):
+        return sp.check_output([*encode.FFMPEG, '-i', file, '-map', '0', '-c', 'copy',
+                                '-f', 'streamhash', '-hash', 'sha256', '-'])
+
+    fast = path.with_suffix('.fast.mp4')
+    sp.run([move, path, fast], check=True, stdout=sp.DEVNULL)
+    with fast.open('rb') as file, mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ) as data:
+        moov, = encode.children(data, 0, len(data), b'moov')
+        media = next(encode.children(data, 0, len(data), b'mdat'), None)
+        if media is None or moov[1] > media[0]:
+            raise ValueError('全景 MP4 索引前移失败')
+    if hashes(path) != hashes(fast):
+        raise ValueError('全景 MP4 索引前移后码流不一致')
+    fast.replace(path)
+
+
+def export(film, width, samples, frame=None, with_viewer=False, *, quality='standard', resume=False):
     if quality not in ('standard', 'high'):
         raise ValueError('全景质量须为 standard 或 high')
+    if frame is not None and resume:
+        raise ValueError('全景静帧不能续渲')
     if frame is not None and with_viewer:
         raise ValueError('离线全景播放器需要视频')
     if frame is not None and not 0 <= frame < film.info['frames']:
@@ -147,9 +236,21 @@ def export(film, width, samples, frame=None, with_viewer=False, *, quality='stan
             print(dest.replace(film.output / dest.name))
             return
         dest = Path(folder) / (film.info['title'] + '-360.mp4')
-        capture(film, width, samples, quality, 0, film.info['frames'], dest)
+        if resume:
+            resume_movie(film, width, samples, quality, dest)
+        else:
+            capture(film, width, samples, quality, 0, film.info['frames'], dest)
         mark_spherical(dest)
-        target = encode.publish(film, dest, dest.name, validate=check)
+        if resume or quality == 'high':
+            progressive(dest)
+
+        def validate(film, path):
+            video = check(film, path)
+            if video['width'] != width:
+                raise ValueError('全景视频宽度与请求不一致')
+            check_timing(path, video, film.info['frames'], film.info['fps'])
+
+        target = encode.publish(film, dest, dest.name, validate=validate)
         if with_viewer:
             from web.panorama import viewer
             viewer(film, target, Path(folder))

@@ -358,6 +358,10 @@ const document = {querySelector() {}, getElementById() {
         self.assertTrue(set(scene['sharedTextures']).issubset(scene['economy']['sharedTextures']))
         self.assertTrue(scene['sharedTextures'])
 
+    @unittest.skipUnless(shutil.which('node'), 'requires Node.js')
+    def test_camera_collisions(self):
+        subprocess.run(['node', render.ROOT / 'tests/check-collision.cjs'], check=True)
+
     def test_rejects_missing_frame_end(self):
         with self.assertRaises(ValueError):
             recording(b'["frame",0]\n["pass"]', 1)
@@ -370,6 +374,16 @@ const document = {querySelector() {}, getElementById() {
             self.assertNotIn('id="glsl"', page)
             self.assertNotIn('WindFilm.webm', page)
             self.assertIn('async function webGPU(', page)
+            self.assertNotIn('function cameraSlide(', page)
+            self.assertNotIn('collision', json.loads(unpack(page, 'scene')))
+            from web.export import package, prepare
+            sample = Path(folder)
+            collision = 'function createCollision() { return cameraSlide(({post}) => post(0,0,.2,0,3)); }'
+            (sample / 'collision.js').write_text(collision, encoding='utf8')
+            guarded = package(sample, *prepare(render.ROOT / 'tests'), None, render.dimensions)
+            self.assertTrue(json.loads(unpack(guarded, 'scene'))['collision'])
+            self.assertIn('function cameraSlide(', guarded)
+            self.assertIn(collision, guarded)
             with self.assertRaisesRegex(RuntimeError, 'Tint'):
                 export(render.ROOT / 'tests', Path(folder), None, render.dimensions, demo=True)
         scene = json.loads(unpack(page, 'scene'))

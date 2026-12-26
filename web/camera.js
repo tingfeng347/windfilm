@@ -8,7 +8,7 @@ class OrbitCamera {
     this.distance = 1;
     this.minPitch = -1.36;
     this.offset = [0,0,0];
-    this.lastPose = this.anchor = null;
+    this.lastPose = this.anchor = this.eye = null;
   }
   setFirstPerson(enabled) {
     const current = this.lastPose;
@@ -40,6 +40,21 @@ class OrbitCamera {
   }
   travel(horizontal, vertical, forward) {
     const {right,up,ahead} = this.basis();
+    if (this.first && this.slide) {
+      // Only manual travel moves the eye. Reflections, repeated draws and
+      // camera samples must all reuse the accepted position without resweeping.
+      const base = this.anchor;
+      if (!base) return;
+      const start = this.eye || [base[0],base[1],base[2]];
+      if (this.floor != null) start[1] = Math.max(this.floor,start[1]);
+      const delta = right.map((x,i) => horizontal*x + vertical*up[i] + forward*ahead[i]);
+      const end = start.map((value,i) => value + base[15] *
+        (base[4+i]*delta[0] + base[8+i]*delta[1] + base[12+i]*delta[2]));
+      if (this.floor != null) end[1] = Math.max(this.floor,end[1]);
+      this.eye = this.slide(start,end);
+      if (this.floor != null) this.eye[1] = Math.max(this.floor,this.eye[1]);
+      return;
+    }
     this.offset = this.offset.map((value,axis) => value + horizontal*right[axis] +
       vertical*up[axis] + forward*ahead[axis]);
   }
@@ -109,7 +124,7 @@ class OrbitCamera {
     for (let axis = 0; axis < 3; axis++) {
       const flip = axis === 1 ? mirror : 1;
       const project = vector => base[4+axis]*vector[0] + base[8+axis]*vector[1] + base[12+axis]*vector[2];
-      values[axis] = flip*(base[axis] + base[15]*project(this.offset));
+      values[axis] = flip*(this.eye ? this.eye[axis] : base[axis] + base[15]*project(this.offset));
       values[4+axis] = flip*project(right);
       values[8+axis] = flip*project(up);
       values[12+axis] = flip*project(ahead);

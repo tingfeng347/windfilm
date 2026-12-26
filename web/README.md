@@ -106,6 +106,30 @@ C++ 的相机参数以四个连续的 `Vec4` 开头，WGSL 对应四个 `vec4f`�
 
 `frame` 从 0 开始严格递增。可选的 `still` 是本段内的代表帧，默认取中点。可选的 `floor` 是相机最低 Y 坐标，也能在顶层设置默认值。参见[雨中街道](../films/before-rain/interaction.json)。
 
+### 可选的第一人称避障
+
+当同一场景的手动漫游需要限制穿墙时，在影片目录里放一个 `collision.js`，定义 `createCollision()`。例如下面两段薄墙中间留出宽 2 个单位的门洞，门后有一根立柱。
+
+```js
+function createCollision() {
+  return cameraSlide(({block, post}) => {
+    block(-3, 0, 2, .08, 0, 3);
+    block( 3, 0, 2, .08, 0, 3);
+    post(1.5, -2, .3, 0, 4);
+  }, .12);
+}
+```
+
+[相机避障](collision.js)在导出时随该文件一起打包。所有尺寸都使用场景坐标，Y 轴向上。`cameraSlide` 的第二个参数为视点与各平面的间距，默认 0.145。可用以下三种方法声明障碍物。
+
+| 方法 | 形状 |
+| --- | --- |
+| `block(x,z,hx,hz,y0,y1)` | 中心在 (x,z)，半宽 hx，半深 hz，高度从 y0 到 y1 的长方体 |
+| `post(x,z,r,y0,y1)` | 外切于半径 r 圆的十二边形立柱 |
+| `solid(x0,x1,z0,z1,y0,y1,planes)` | 长方体与一组半空间相交，每个平面用 `[a,b,c,d]` 表示，保留 ax + by + cz ≤ d 的部分，适用于坡道和斜屋面 |
+
+移动时先检查整段路径，遇到障碍后沿接触面滑动。落在实体内部的旧机位可以先移出。只有第一人称手动位移使用它，影片镜头、环绕模式和反射视图不会另做碰撞。它只约束眼位，不自动读取三角网格，也不模拟重力或运动物体。各镜头使用不同布景时要分别检查世界坐标是否适用。用 `node tests/check-collision.cjs` 复核薄墙、转角、坡面、反射和旋转机位。
+
 ### 自定义交互
 
 脚本定义 `createInteraction({keys, width, height, status})`。宽高为导出的最高像素尺寸，`keys` 是当前按下的小写键名集合，`status({zone,hud,label,disabled})` 更新区域、读数和动作按钮。返回对象各字段均可选。参见[切换曝光](../.agents/skills/windworld/assets/interaction.js)。

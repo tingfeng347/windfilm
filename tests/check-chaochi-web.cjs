@@ -226,6 +226,11 @@ async function verify(browser,backend) {
       window.restoreGlass=()=>{proto[method]=send}
     },backend==='webgpu')
     async function slide(start,end){
+      // Both panels scale in. Measure their resting coordinates before tracking the drop.
+      await $(start).evaluate(async el=>{
+        const panel=el.closest('#preferences,.sheet')
+        await Promise.all(panel.getAnimations().map(animation=>animation.finished))
+      })
       const mid=async s=>{const r=await $(s).boundingBox();return r.x+r.width/2}
       const a=await mid(start),b=await mid(end)
       await page.evaluate(()=>slides.length=0)
@@ -261,6 +266,7 @@ async function verify(browser,backend) {
     await click('.pref-reset')
     assert.equal(await $('#pref-transparency').inputValue(),'82')
     await page.emulateMedia({reducedMotion:'no-preference'})
+    await page.waitForFunction(()=>!document.querySelector('.still-controls'))
     await snap('settings')
     await glass()
     const tab=async n=>$('#dock button').nth(n).boundingBox()

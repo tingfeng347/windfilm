@@ -131,6 +131,7 @@ python3 render.py verify last-jump --panorama
 
 ## 缓存和交付
 
+- [仓库体积检查](../tests/check-size.py)按当前提交中所有受 Git 跟踪的文件计算，合计上限为 30 MB（30,000,000 字节），单文件上限为 1 MB（1,000,000 字节）。大型交付物使用 Release 单独分发。历史提交和未跟踪的本地构建产物不计入总量。
 - `build/native/` 存放原生程序和构建依赖，`build/reels/<片名>/` 存放正式版的 HEVC 片段和校验信息。`--resume` 会校验片段内容、帧数和来源，新混音与字幕会在合成时重新读取。
 - `out/<片名>/` 存放 PNG、预览、4K 版、兼容版与 JSON 验片报告。画面的原始像素通过管道送入 FFmpeg，无需把整部片的原始帧序列落盘。
 - 原版位于 Git 标签 `metal-original`，也可以用提交 `86dde29` 取得。用 `git archive -o metal-original.zip metal-original` 即可导出旧工程及封面制作程序，不影响当前工作区。

@@ -18,15 +18,20 @@
 
 <table>
   <tr>
-    <td width="50%" valign="top">
+    <td width="33.33%" valign="top">
       <a href="films/last-jump/"><strong>The Last Jump</strong></a><br>
       <a href="https://tingfeng347.github.io/windworld/last-jump.html"><img src="films/last-jump/cover.jpg" width="100%" alt="The Last Jump"></a><br>
       <a href="https://tingfeng347.github.io/windworld/last-jump.html"><strong>Launch 3D demo</strong> · 2.26 MB</a>
     </td>
-    <td width="50%" valign="top">
+    <td width="33.33%" valign="top">
       <a href="films/before-rain/"><strong>Before the Rain Stops</strong></a><br>
       <a href="https://tingfeng347.github.io/windworld/before-rain.html"><img src="assets/before-rain.jpg" width="100%" alt="Before the Rain Stops"></a><br>
       <a href="https://tingfeng347.github.io/windworld/before-rain.html"><strong>Launch 3D demo</strong> · 23.53 MB</a>
+    </td>
+    <td width="33.33%" valign="top">
+      <a href="twins/chaochi/"><strong>Chaochi · Hong Kong Tides</strong></a><br>
+      <a href="https://tingfeng347.github.io/windworld/chaochi.html?site=tai_o&amp;view=walk&amp;archive=1055"><img src="assets/chaochi.jpg" width="100%" alt="Chaochi, a view of the tide gauge from Tai O pier"></a><br>
+      <a href="https://tingfeng347.github.io/windworld/chaochi.html?site=tai_o&amp;view=walk&amp;archive=1055"><strong>Launch 3D demo</strong> · 36.23 MB</a>
     </td>
   </tr>
 </table>
@@ -49,6 +54,8 @@ python3 render.py web last-jump
 
 Open `out/last-jump/web/index.html` to explore the scene. Video export also requires FFmpeg and ffprobe.
 
+[Chaochi](docs/chaochi.md) replays observations from seven Hong Kong tide stations. Run `python3 render.py twin chaochi` to cache the map and build `out/chaochi/index.html`. Use `--offline` for subsequent builds. [Unity source and setup](twins/chaochi/unity/README.md) · [GLB and Blender](twins/chaochi/exchange/README.md)
+
 ## Create with an agent
 
 Open the repository in an agent that supports project skills and try this prompt.
@@ -60,6 +67,7 @@ Open the repository in an agent that supports project skills and try this prompt
 | [`$windworld`](.agents/skills/windworld/SKILL.md) | Scenes, animation, color references and interactive pages |
 | [`$windworld-character`](.agents/skills/windworld-character/SKILL.md) | Detailed modeling for a specified character on request |
 | [`$windworld-360`](.agents/skills/windworld-360/SKILL.md) | Panoramic stills, 360° video and offline previews |
+| [`$windworld-twin`](.agents/skills/windworld-twin/SKILL.md) | Observation-based 3D twins, historical replay and data provenance |
 
 ## Documentation
 

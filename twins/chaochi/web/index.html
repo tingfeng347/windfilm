@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<!--CHAOCHI_SERVICE-->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>潮尺 · 香港七站潮位观测网</title>
+<style>/*STYLES*/</style>
+</head>
+<body>
+<noscript>潮尺需要 JavaScript 才能显示观测记录。</noscript>
+<canvas id="stage" tabindex="0" aria-label="香港测站三维场景。拖动观察，滚轮缩放，数字一至五切换机位，栈桥用 W A S D 移动。"></canvas>
+<div id="loading" role="status"><span></span>正在载入三维站网</div>
+<div id="underlay">
+<header>
+<div class="brand"><svg viewBox="0 0 28 34" aria-hidden="true"><rect x="1" y="1" width="26" height="32" rx="4" fill="#a4382c" stroke="#c25544"/><g stroke="#fff8e9" stroke-width="1.45"><path d="M5 7q3-3 6 0t6 0t6 0M5 11q3-3 6 0t6 0t6 0M7 27V16h14v11M11 20h4m-4 4h2m4-8v13"/></g></svg><b>潮尺</b><span class="title">香港七站潮位观测网</span></div>
+<div class="line">
+<button id="when" aria-controls="timeline" aria-expanded="false" class="meta" title="查看档案版本及取数状态">
+  <span id="mode"></span><span id="day"></span><time id="edition"></time>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+</button>
+<button id="stats" data-optic class="glass optic" aria-label="七站读数" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.4M3 12h.4M3 18h.4"/></svg><span>七站读数</span></button>
+<button data-optic class="glass square optic" id="preferences-button" aria-label="界面设置"></button>
+<button id="screen" data-optic class="glass square optic" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 10V5a1 1 0 011-1h5m4 0h5a1 1 0 011 1v5m0 4v5a1 1 0 01-1 1h-5m-4 0H5a1 1 0 01-1-1v-5"/></svg></button>
+</div>
+</header>
+<button id="counts" aria-controls="sheet" title="打开七站读数"></button>
+<button id="notice" hidden aria-live="polite" aria-controls="timeline"></button>
+<main id="landscape" aria-label="测站位置">
+  <!--RELIEF-->
+  <svg id="pointer" aria-hidden="true">
+    <g id="map-lines"></g>
+    <g id="near-line" hidden><path id="stem"/><circle id="halo" r="9" fill="#ffffff38" stroke="#fff9"/><circle id="mark" r="4" fill="white" stroke="#fff"/></g>
+  </svg>
+  <div id="markers"></div>
+  <button id="badge" class="card glass optic" hidden aria-controls="sheet">
+    <span><strong id="label-name"></strong><em id="label-value"></em><small id="label-m"></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span>
+    <span class="sub"><span id="label-time"></span><span id="label-state"></span></span>
+  </button>
+  <div id="move" hidden aria-label="栈桥移动">
+    <button data-step="a" aria-label="向左走"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button data-step="w" aria-label="向前走"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button data-step="d" aria-label="向右走"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button data-step="s" aria-label="向后走"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+  </div>
+</main>
+<div id="fallback" hidden role="status"><span></span><button id="retry">重试三维</button></div>
+<button id="compare" data-optic class="glass optic" aria-controls="sheet">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16h4V4ZM15 4v16h4V4ZM5 8h2m-2 4h2m-2 4h2m12-8h-2m2 4h-2m2 4h-2"/></svg><span id="compare-pair"></span><strong id="decision" aria-live="polite"></strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+</button>
+<footer>
+  <button id="place-button" class="under" aria-controls="sheet" title="查看来源、比例和操作说明">
+    <svg viewBox="0 0 42 50" aria-hidden="true"><g id="compass">
+      <path d="m18 9V2l6 7V2" stroke-width="1.25"/>
+      <circle cx="21" cy="26" r="14" stroke-width=".75" opacity=".66"/>
+      <path d="M21 11 27 36 21 32 15 36Z" fill="#fff4" stroke-width="1"/>
+      <path d="M21 11v21l-6 4Z" fill="white" stroke="none"/></g>
+    </svg>
+    <span><strong id="place">香港</strong><span id="scale"></span><span id="context">场景示意 · 资料出处</span></span>
+  </button>
+  <nav id="dock" class="glass optic" aria-label="镜头切换，左右拖动或按数字一至五"><div id="lens"></div></nav>
+  <div id="transport" data-optic class="glass optic" role="group" aria-label="资料版本切换">
+    <button id="prev" aria-label="上一版" title="上一版（←）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button id="versions" aria-label="选择资料版本" aria-expanded="false" aria-controls="timeline">
+      <span id="version-label"></span><span id="dots" aria-hidden="true"></span>
+    </button>
+    <button id="next" aria-label="下一版" title="下一版（→）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+  </div>
+</footer>
+</div>
+<nav id="stations-menu" class="sheet" aria-label="切换测站" hidden></nav>
+<section id="timeline" class="sheet" hidden aria-labelledby="time-heading">
+  <div class="sheet-title"><h2 id="time-heading">观测档案</h2><button class="close" aria-label="关闭时间选择"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+  <div class="scroll">
+    <div id="online" hidden>
+      <button id="latest" class="primary">返回最新观测</button>
+      <p id="sync-message"></p>
+      <button id="refresh" class="inline">检查更新</button>
+    </div>
+    <p class="section-label">历史回看　2025 年 9 月 24 日</p>
+    <div id="files" role="group" aria-label="选择档案版本"></div>
+    <p>档案版本是文件发布的时刻。各站的测量时刻请看读数旁的时间。全页采用香港时间（UTC+8）。</p>
+    <p id="offline-note">当前为离线档案。Windows 双击随包的「联网观测.cmd」可另开最新观测页面，需 Python 3.9 或更高版本。</p>
+  </div>
+</section>
+<aside id="sheet" hidden class="sheet" aria-label="测站观测核对">
+  <div class="sheet-title"><h2 id="sheet-heading">七站读数</h2><button class="close" aria-label="关闭读数"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+  <nav id="pages" aria-label="观测工具">
+    <button data-page="stations">七站</button>
+    <button data-page="pair">对照</button>
+    <button data-page="detail">溯源</button>
+    <button data-page="handover">交接</button>
+    <button data-page="about">说明</button>
+  </nav>
+  <div id="pages-body" class="scroll">
+    <section id="stations" aria-label="七站列表">
+      <p class="eyebrow" id="sheet-version"></p>
+      <table aria-label="测站潮位和观测时刻">
+        <thead><tr><th>测站</th><th>潮位 / 米</th><th>观测</th><th>状态</th></tr></thead>
+        <tbody id="list"></tbody>
+      </table>
+      <p id="station-note"></p>
+      <div class="pair-actions">
+        <button id="to-station" class="primary">进入测站</button><button id="to-detail" class="minor">查看原始行</button>
+      </div>
+      <button id="to-pair" class="strip"></button>
+    </section>
+    <section id="pair" hidden aria-label="正视双尺">
+      <div class="selectors">
+        <label><span>A</span><select id="station-a" aria-label="选择 A 站"></select></label>
+        <button id="swap" aria-label="交换两个测站"><svg viewBox="0 0 24 24"><path d="M3 8h18l-5-5M21 16H3l5 5"/></svg></button>
+        <label><span>B</span><select id="station-b" aria-label="选择 B 站"></select></label>
+      </div>
+      <div id="gauges"></div>
+      <div class="pair-actions">
+        <button class="minor" id="zoom" aria-pressed="false">放大刻度</button>
+        <button class="minor" id="align" hidden></button>
+      </div>
+      <p id="caveat"></p>
+      <button class="strip" id="to-handover">生成交接摘要 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    </section>
+    <section id="detail" hidden aria-label="单站资料">
+      <div class="selectors"><select id="station-detail" aria-label="选择溯源测站"></select><button id="fly-here" class="minor">进入测站</button></div>
+      <p id="coordinates"></p><p id="current-reading"></p>
+      <div id="trend"></div>
+      <div id="source-detail" tabindex="-1"></div>
+    </section>
+    <section id="handover" hidden aria-label="交接摘要">
+      <div class="pair-actions"><button id="copy" class="primary">复制摘要</button><button id="download" class="minor">保存文本</button></div>
+      <p role="status" id="copy-status">摘要在本机生成，包含本次核对依据。</p>
+      <textarea id="summary" readonly aria-label="交接摘要正文" spellcheck="false"></textarea>
+    </section>
+    <section id="about" hidden aria-label="资料说明">
+      <h3>场景操作</h3>
+      <p>点地图上的站名进入测站。按住拖动观察，滚轮或双指缩放，再点当前机位回到默认构图。全域下按住 Shift 拖动可平移。</p>
+      <p>数字 1 至 5 切换机位，栈桥用 W A S D 行走。进入测站后点左下站名，或按 Page Up 和 Page Down，保留当前机位切换至另一站。左右方向键翻看档案，机位栏聚焦时切换镜头。按 Esc 关闭面板。</p>
+      <p id="graphics"></p>
+      <h3>观测与边界</h3>
+      <p>潮位以米为单位，相对海图基准面。异时、缺测或过期时暂停当前比较。联网读数距测量超过 15 分钟即标记过期，属于本项目的复核规则。</p>
+      <p>地图采用香港 1980 方格网，正北和比例尺随镜头更新。鸟瞰为突出地势，远景垂直放大最高 3.25 倍。近景水尺按实际单位刻画。光影、波纹和船只用于场景示意。</p>
+      <div id="credits"></div>
+    </section>
+  </div>
+</aside>
+<div id="toast" role="status" aria-live="polite"></div>
+<!--RESOURCES-->
+<script>
+'use strict'
+/*CODE*/
+</script>
+</body>
+</html>

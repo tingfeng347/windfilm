@@ -32,7 +32,7 @@ jobs:
           mkdir site
           python3 render.py assets --demos
           cache=$(python3 -c 'from renderer.assets import CACHE; print(CACHE)')
-          cp "$cache"/{last-jump,before-rain,transit}.html site/
+          cp "$cache"/{last-jump,before-rain,chaochi,transit}.html site/
           cp "$cache/WindFilm.webm" site/
           # Keep old bookmarks useful without shipping the two large exports.
           for film in sunrise-mechanic knock-back; do

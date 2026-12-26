@@ -1,0 +1,113 @@
+/* Coordinates inside the two SVGs are percentages horizontally and CSS pixels vertically. */
+.cc-gauges, .cc-trend {
+  width: 100%;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.cc-neutral { --cc-ink: #fff }
+.cc-A { --cc-ink: #b6e1d4 }
+.cc-B { --cc-ink: #fad6ac }
+.cc-gauges:focus-visible { outline: 2px solid white; outline-offset: 1px; border-radius: 14px }
+.cc-gauge-plot, .cc-trend-plot {
+  display: block;
+  width: 100%;
+  height: 201px;
+  fill: none;
+  stroke: none;
+  text-anchor: middle;
+  pointer-events: none;
+}
+.cc-gauge-plot text, .cc-trend-plot text { fill: #fffd; font-size: 12px }
+.cc-gauge-plot .cc-station, .cc-gauge-plot .cc-number { fill: var(--cc-ink); font-weight: 600 }
+.cc-gauge-plot .cc-station { font-size: 14px }
+.cc-gauge-plot .cc-number { font-size: 18px }
+.cc-gauge-plot .cc-wide { font-size: 14px }
+.cc-gauge-plot .cc-major { stroke: #fffc }
+.cc-gauge-plot .cc-minor { stroke: #fff7 }
+.cc-gauge-plot .cc-rail { fill: #0002; stroke: #fff6; rx: 2px }
+.cc-gauge-plot .cc-empty { fill: none; stroke-dasharray: 3 4 }
+.cc-gauge-plot .cc-water { fill: var(--cc-ink); fill-opacity: .42; rx: 2px }
+.cc-gauge-plot .cc-stale .cc-water { fill-opacity: .2 }
+.cc-gauge-plot .cc-leader, .cc-gauge-plot .cc-level { stroke: var(--cc-ink) }
+.cc-gauge-plot .cc-level { stroke-width: 2.5; stroke-linecap: round }
+.cc-gauge-result { text-align: center; font-size: 14px; line-height: 24px; font-weight: 550 }
+
+.cc-trend-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  padding: 0 2px 3px;
+}
+.cc-trend-key b, .cc-trend-key strong { color: var(--cc-ink); font-weight: 600; font-size: 14px }
+.cc-trend-body { display: grid; grid-template-columns: max-content minmax(0, 1fr) }
+.cc-trend-axis { position: relative; font-size: 11px; color: #fffd }
+.cc-trend-axis span {
+  position: relative;
+  display: block;
+  height: 0;
+  line-height: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.cc-trend-window {
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  padding: 0 20px;
+  scrollbar-width: thin;
+  scrollbar-color: #fff6 transparent;
+}
+.cc-trend-strip { position: relative; height: 99px }
+.cc-trend-plot { height: 100%; overflow: visible }
+.cc-trend-plot .cc-grid { stroke: #fff4; stroke-dasharray: 3 3 }
+.cc-trend-plot .cc-segment { stroke: var(--cc-ink); stroke-width: 1.7 }
+.cc-trend-plot .cc-time { font-size: 11px }
+.cc-trend-plot .cc-break { font-size: 15px; fill: white }
+.cc-trend .cc-trend-strip button.cc-point {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  color: var(--cc-ink);
+  background: none;
+  box-shadow: none;
+  border: none;
+  border-radius: 50%;
+  touch-action: manipulation;
+}
+.cc-point::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: currentColor;
+}
+.cc-point.cc-absent::before { border: 1.5px solid; background: none; width: 11px; height: 11px }
+.cc-point.cc-absent::after { content: ""; position: absolute; width: 10px; border-top: 1.5px solid; transform: rotate(-45deg) }
+.cc-point.cc-revised::before { transform: rotate(45deg); border-radius: 1px }
+.cc-point.cc-current::before { box-shadow: 0 0 0 4px #ffffff24 }
+.cc-trend .cc-trend-strip button.cc-point:focus-visible { outline: none }
+.cc-point:focus-visible::before { outline: 2px solid white; outline-offset: 3px }
+
+@media (pointer: coarse) {
+  .cc-trend .cc-trend-strip button.cc-point { width: 34px; height: 32px }
+}
+
+/* Keep the axes and markers visible when the OS replaces the dark panel. */
+@media (forced-colors: active) {
+  .cc-A, .cc-B, .cc-neutral { --cc-ink: CanvasText }
+  .cc-gauge-plot text, .cc-trend-plot text, .cc-trend-plot .cc-break { fill: CanvasText }
+  .cc-gauge-plot .cc-rail, .cc-gauge-plot .cc-major, .cc-gauge-plot .cc-minor,
+  .cc-trend-plot .cc-grid { stroke: CanvasText }
+  .cc-point { forced-color-adjust: none }
+  .cc-point.cc-current::before { box-shadow: none; outline: 1px dashed currentColor; outline-offset: 2px }
+  .cc-point:focus-visible::before { outline: 2px solid currentColor; outline-offset: 3px }
+}

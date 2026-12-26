@@ -75,7 +75,8 @@ class ResourceTests(unittest.TestCase):
             assets.fetch('custom.flac')
         self.assertFalse(list(self.cache.iterdir()))
 
-    def test_demos_do_not_fetch_audio(self):
+    def test_demos_do_not_fetch_audio_or_builder_inputs(self):
+        self.files['chaochi-hongkong.xz'] = self.files['test.html']
         self.files['custom.flac'] = dict(self.files['test.html'], wav_sha256='0'*64)
         with patch.object(assets, 'fetch') as get:
             render.main(['assets', '--demos'])

@@ -29,18 +29,29 @@ function webGL(stages) {
     return {handle,target,width,height,levels,format};
   }
 
-  function buffer(type,size) {
+  const packedSlots = new Set();
+  for (const stage of Object.values(stages)) {
+    for (const [slot,,kind] of Object.values(stage.textures)) {
+      if (kind === 'uint') packedSlots.add(slot);
+    }
+  }
+
+  function buffer(type,size,slot) {
     if (type === 'STORAGE') {
-      // One RGBA32F texel per aligned vector in a vertex or pose record.
+      // Keep packed normals and material words intact on integer uploads.
+      const packed = packedSlots.has(slot);
+      const Vector = packed ? Uint32Array : Float32Array;
+      const format = packed ? gl.RGBA_INTEGER : gl.RGBA;
+      const scalar = packed ? gl.UNSIGNED_INT : gl.FLOAT;
       const cells = size/16, width = Math.min(maxSize,4096,cells);
-      const storage = texture(width,Math.ceil(cells/width),1,1,gl.RGBA32F);
+      const storage = texture(width,Math.ceil(cells/width),1,1,packed ? gl.RGBA32UI : gl.RGBA32F);
       return {storage, destroy:() => gl.deleteTexture(storage.handle), write(bytes) {
         gl.bindTexture(gl.TEXTURE_2D,storage.handle);
-        const data = new Float32Array(bytes.buffer,bytes.byteOffset,size/4);
+        const data = new Vector(bytes.buffer,bytes.byteOffset,size/4);
         const rows = Math.floor(cells/width);
-        gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,width,rows,gl.RGBA,gl.FLOAT,data);
+        gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,width,rows,format,scalar,data);
         if (cells % width)
-          gl.texSubImage2D(gl.TEXTURE_2D,0,0,rows,cells%width,1,gl.RGBA,gl.FLOAT,data,rows*width*4);
+          gl.texSubImage2D(gl.TEXTURE_2D,0,0,rows,cells%width,1,format,scalar,data,rows*width*4);
       }};
     }
     const target = type === 'INDEX' ? gl.ELEMENT_ARRAY_BUFFER : gl.UNIFORM_BUFFER;

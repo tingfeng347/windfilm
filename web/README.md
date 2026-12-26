@@ -29,7 +29,7 @@ Start-Process .\out\last-jump\web\index.html
 
 [打包器](glsl.py)检查 `WINDFILM_TINT` 指定的程序或原生构建目录中的 Tint。若其 `--format` 包含 `glsl`，就实时编译 WGSL。缺少 Tint 或 SDK 未启用 GLSL 时，打包器按 WGSL 源码、绘制入口、存储绑定和转换版本计算 SHA-256，只使用完全匹配的着色器包。浏览器优先使用 WebGPU，无法使用时尝试 WebGL 2。
 
-新建影片或修改 WGSL 后，如果没有匹配包，请将 `WINDFILM_TINT` 指向支持 GLSL 的 Tint。普通导出无法转换时会提示原因并保留 WebGPU 单文件。发布演示要求 WebGL 2 成功。WebGL 2 会将按 16 字节对齐的 `vec3f`、`vec4f` 和由它们组成的只读存储数组映射为浮点纹理。
+新建影片或修改 WGSL 后，如果没有匹配包，请将 `WINDFILM_TINT` 指向支持 GLSL 的 Tint。普通导出无法转换时会提示原因并保留 WebGPU 单文件。发布演示要求 WebGL 2 成功。WebGL 2 会将按 16 字节对齐的 `vec3f`、`vec4f` 和由它们组成的只读存储数组映射为浮点纹理。对自然对齐的 `vec4f, vec2f, u32, u32` 顶点格式，每条记录使用两个 `RGBA32UI` 纹素，用位转换读回位置和 UV，保留法线与材质的整数位。
 
 ### 更新随项目分发的着色器
 
@@ -152,5 +152,7 @@ node tests/check-fallback.cjs --compare
 ```
 
 不指定片名的交互检查要求四部片的独立页都已生成。检查会比较同一帧的浏览器截图与原生单样本 RGB、松手前后的截图，以及实际 GPU 纹理尺寸。循环测试使用合集页面逐片检查所有镜头。
+
+在已设置支持 GLSL 的 `WINDFILM_TINT` 且能加载 `playwright-core` 的环境中，运行 `node tests/check-packed.cjs` 可在本机 Chrome 中核对压缩顶点与浮点数组共用的着色器，覆盖纹理末行和整数位保留。旧影片可继续沿用浮点布局。压缩布局须由影片自己提供，打包器不会自动量化顶点。
 
 `node tests/check-fallback.cjs` 用 Chrome 和 Playwright 检查三个演示的 WebGL 2 交互及无图形设备时的混剪播放。加 `--compare` 会对照《最后一次跃迁》和《雨停之前》各个镜头的原生单样本画面，需要已构建的原生程序和 FFmpeg。可设置 `WINDFILM_SITE=https://tingfeng347.github.io/windworld/` 检查线上版本。

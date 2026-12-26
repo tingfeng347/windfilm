@@ -238,7 +238,7 @@ async function playback(scene, store, backend, geometry) {
       let entry = buffers.get(key);
       const fresh = !entry;
       if (fresh) {
-        entry = {dynamic,resource:backend.buffer(type,size)};
+        entry = {dynamic,resource:backend.buffer(type,size,slot)};
         buffers.set(key,entry);
       }
       const constants = dynamic && kind === 'CAMERA' && profile.cameraWords;

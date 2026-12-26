@@ -83,6 +83,36 @@ fn fetch(i: u32) -> Vertex { return vertices[i]; }
         with self.assertRaisesRegex(ValueError, 'timeline'):
             glsl.storage_textures(source, {'timeline': 26}, {26})
 
+    def test_packed_storage_restores_floats_and_preserves_integer_words(self):
+        source = """struct Point { pos: vec4f, uv: vec2f, normal: u32, tone: u32 }
+@binding(9) var<storage,read> mesh: array<Point>;
+@binding(1) var<storage, read> joints: array<vec4f>;
+fn fetch(i: u32) -> Point { return mesh[i + 2u]; }
+"""
+        translated = glsl.storage_textures(source, {'mesh': 9, 'joints': 1}, {1, 9})
+        self.assertIn('@binding(9) var mesh: texture_2d<u32>', translated)
+        self.assertIn('@binding(1) var joints: texture_2d<f32>', translated)
+        self.assertIn('fn wfRead_meshTexel(i: u32) -> vec4u', translated)
+        self.assertIn('let a = wfRead_meshTexel(2u * i)', translated)
+        self.assertIn('let b = wfRead_meshTexel(2u * i + 1u)', translated)
+        self.assertIn('Point(bitcast<vec4f>(a), bitcast<vec2f>(b.xy), b.z, b.w)', translated)
+        self.assertIn('return wfRead_mesh(u32(i + 2u))', translated)
+        with self.assertRaisesRegex(ValueError, 'mesh'):
+            glsl.storage_textures(source.replace('tone: u32', 'tone: vec3f'), {'mesh': 9}, {9})
+
+        # Custom strides cannot be fetched as two adjacent 16-byte words.
+        with self.assertRaisesRegex(ValueError, 'mesh'):
+            glsl.storage_textures(source.replace('uv: vec2f', '@size(16) uv: vec2f'), {'mesh': 9}, {9})
+
+    def test_unsigned_storage_marks_only_its_own_binding(self):
+        stage = glsl.es300("""#version 310 es
+uniform highp usampler2D v_mesh;
+uniform highp sampler2D v_joints;
+uniform highp sampler2D f_color_linearClamp;""",
+                           {'mesh': 9, 'joints': 1, 'color': 12, 'linearClamp': 4})
+        self.assertEqual(stage['textures'], {'v_mesh': [9, None, 'uint'], 'v_joints': [1, None],
+                                              'f_color_linearClamp': [12, 4]})
+
     def test_webgl_shader_bindings_and_depth_range(self):
         stage = glsl.es300("""#version 310 es
 layout(binding = 0, std140)

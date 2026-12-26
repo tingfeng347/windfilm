@@ -19,6 +19,20 @@ class Panorama(unittest.TestCase):
         self.assertEqual(render.options(['panorama', film, '--frame', '0']).frame, 0)
         self.assertTrue(render.options(['verify', film, '--panorama']).panorama)
 
+    def test_optional_high_quality_stitch(self):
+        name = render.films()[0]
+        self.assertEqual(render.options(['panorama', name]).quality, 'standard')
+        self.assertEqual(panorama.projection(2048), (1280, 80, 4096))
+        for w in range(1024, 8193, 8):
+            face, border, projected = panorama.projection(w)
+            self.assertTrue(256 <= face <= 4096 and 4 <= border <= face//4)
+            self.assertTrue(w <= projected <= 8192 and projected % 2 == 0)
+        with patch('render.require'), patch('render.build') as build, patch('render.Film') as film, \
+                patch.object(panorama, 'export') as export:
+            render.main(['panorama', name, '--quality', 'high', '--frame', '0'])
+            self.assertEqual([call.args[0] for call in build.call_args_list], [name, 'windfilm-stitch'])
+            export.assert_called_once_with(film.return_value, 4096, 1, 0, False, quality='high')
+
     def test_illegal_moov_position_leaves_data_intact(self):
         with TemporaryDirectory() as temp:
             path = Path(temp) / 'bad.mp4'
@@ -41,7 +55,7 @@ class Panorama(unittest.TestCase):
             export.assert_not_called()
             verify.assert_not_called()
             render.main(['panorama', name])
-            export.assert_called_once_with(film.return_value, 4096, 1, None, False)
+            export.assert_called_once_with(film.return_value, 4096, 1, None, False, quality='standard')
             render.main(['verify', name, '--panorama'])
             verify.assert_called_once_with(film.return_value)
 

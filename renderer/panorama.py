@@ -92,29 +92,62 @@ def verify(film):
     print(path)
 
 
-def export(film, width, samples, frame=None, with_viewer=False):
+def projection(width):
+    # Preserve the 1280 / 80 / 4096 recipe at 2K. Bound the working set for
+    # larger outputs to six 4096-pixel faces and an 8192-pixel projection.
+    face = min(4096, 16 * round(width * 5 / 128))
+    return face, face // 16, min(8192, width * 2)
+
+
+def capture(film, width, samples, quality, start, count, dest, *, still=False, mux=True):
+    frames = ['--cubemap']
+    if still:
+        frames += ['--frame', str(start)]
+    else:
+        frames += ['--start', str(start), '--count', str(count)]
+    options = {}
+    if quality == 'high':
+        # Keep the six faces, the interpolation and the final scale in RGB
+        # until the one conversion to YUV for the video encoder.
+        face, border, projected = projection(width)
+        stitch = film.binary.with_name('windfilm-stitch' + film.binary.suffix)
+        cmd = [stitch, str(face), str(border), str(projected), str(count), '5']
+        frames.extend(['--cube-border', str(border)])
+        options = dict(deep=True, projection=(cmd, (projected, projected // 2)))
+        scale = (f'scale={width}:{width//2}:in_range=full:'
+                 'flags=lanczos+accurate_rnd+full_chroma_int:sws_dither=ed')
+        filters = scale + ':out_range=full,format=rgb48be' if still else (
+            scale + ':out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1,' + encode.COLOR)
+        convert = ['-vf', filters] if still else ['-vf', filters, *encode.BT709]
+    else:
+        face = width // 4
+        filters = ('format=gbrp,tile=3x2,v360=input=c3x2:in_forder=rludfb:output=e'
+                   f':w={width}:h={width//2}:interp=cubic')
+        convert = ['-vf', filters + ',format=rgb24'] if still else encode.convert('yuv420p', prefilter=filters)
+    if still:
+        output = convert + ['-frames:v', '1']
+    else:
+        output = encode.tracks(film, False, faststart=False) if mux else ['-an']
+        info = dict(film.info, frames=count, cutBlack=film.info['cutBlack'] - start)
+        output += convert + encode.avc_options(info)
+    film.pipe((face, face), samples, frames, output + [dest], **options)
+
+
+def export(film, width, samples, frame=None, with_viewer=False, *, quality='standard'):
+    if quality not in ('standard', 'high'):
+        raise ValueError('全景质量须为 standard 或 high')
     if frame is not None and with_viewer:
         raise ValueError('离线全景播放器需要视频')
     if frame is not None and not 0 <= frame < film.info['frames']:
         raise ValueError('全景帧号超出影片范围')
-    face = width // 4
-    # Project in full-resolution RGB before converting to subsampled YUV.
-    filters = ('format=gbrp,tile=3x2,v360=input=c3x2:in_forder=rludfb:output=e'
-               f':w={width}:h={width//2}:interp=cubic')
     with TemporaryDirectory(dir=film.output) as folder:
         if frame is not None:
             dest = Path(folder) / f'{frame}-360.png'
-            frames = ['--frame', str(frame)]
-            output = ['-vf', filters + ',format=rgb24', '-frames:v', '1']
-        else:
-            dest = Path(folder) / (film.info['title'] + '-360.mp4')
-            frames = ['--start', '0', '--count', str(film.info['frames'])]
-            output = encode.tracks(film, False, faststart=False)
-            output += encode.convert('yuv420p', prefilter=filters) + encode.avc_options(film.info)
-        film.pipe((face, face), samples, ['--cubemap', *frames], output + [dest])
-        if frame is not None:
+            capture(film, width, samples, quality, frame, 1, dest, still=True)
             print(dest.replace(film.output / dest.name))
             return
+        dest = Path(folder) / (film.info['title'] + '-360.mp4')
+        capture(film, width, samples, quality, 0, film.info['frames'], dest)
         mark_spherical(dest)
         target = encode.publish(film, dest, dest.name, validate=check)
         if with_viewer:

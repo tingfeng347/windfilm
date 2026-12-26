@@ -19,6 +19,11 @@ def compiler():
         return None
     try:
         help_text = sp.check_output([binary, '--help'], stderr=sp.STDOUT, timeout=10)
+    except sp.CalledProcessError as exc:
+        # Some Tint builds print the full help but return 1 without an input file.
+        if exc.returncode != 1:
+            return None
+        help_text = exc.output or b''
     except (OSError, sp.SubprocessError):
         return None
     # Windows SDKs can ship Tint without the GLSL writer.

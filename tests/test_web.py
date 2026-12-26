@@ -33,6 +33,17 @@ class WebExport(unittest.TestCase):
             probe.side_effect = OSError()
             self.assertIsNone(glsl.compiler())
 
+    def test_tint_help_can_exit_with_status_one(self):
+        with patch.dict('os.environ', WINDFILM_TINT=sys.executable), \
+                patch.object(subprocess, 'check_output') as probe:
+            usage = b'Usage: tint [options] <input-file>\n--format <none|wgsl|ir|glsl>  Output format.'
+            probe.side_effect = subprocess.CalledProcessError(1, 'tint', output=usage)
+            self.assertEqual(glsl.compiler(), Path(sys.executable))
+            probe.side_effect = subprocess.CalledProcessError(1, 'tint', output=b'--format <hlsl>\n--glsl-desktop')
+            self.assertIsNone(glsl.compiler())
+            probe.side_effect = subprocess.CalledProcessError(2, 'tint', output=usage)
+            self.assertIsNone(glsl.compiler())
+
     def test_webgl_bundle_matches_only_its_shader_and_bindings(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(glsl, 'ROOT', Path(folder)), \
                 patch.dict('os.environ', WINDFILM_WRITE_GLSL='1'), \
